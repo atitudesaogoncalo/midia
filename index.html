@@ -46,7 +46,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 .turn h2{font-size:clamp(38px,11.6vw,54px);line-height:.95}
 .turn .who{margin-top:8px;max-width:17em;font-weight:550}
 .mine{align-self:start;background:var(--on);color:var(--c);border-radius:99px;padding:3px 11px;font-size:14px;font-weight:750;margin-bottom:8px;display:inline-block}
-.next{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.next{margin:0 0 12px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .next b{font-weight:750}
 .sec{margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .sec span{color:var(--mut);font-size:15px}
@@ -58,6 +58,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #inst p{margin:6px 0 10px}#inst button{border-radius:10px;font-weight:750;padding:0 16px;margin-right:6px;box-shadow:inset 0 0 0 2px currentColor}
 #brief ul{padding-left:20px;display:grid;gap:8px}#brief li::marker{color:var(--red)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.next h2{margin:2px 0 4px}.datas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.datas button{border-radius:11px;padding:0 13px;background:var(--c);color:var(--on);font-weight:750}
+.datas button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#ag{margin:auto auto 0;width:100%;max-width:480px;border:0;border-radius:22px 22px 0 0;padding:22px 18px max(22px,env(safe-area-inset-bottom));background:var(--card);color:var(--ink)}
+#ag::backdrop{background:#0009}#ag p{margin:8px 0 14px}#ag .act{width:100%;justify-content:center;margin-top:8px}
+#ag .act.p{background:var(--red);border-color:var(--red);color:light-dark(#fff6e6,#1d0f0b)}
 #meu .act{flex:1;justify-content:center;padding:0 8px;font-size:15px;white-space:nowrap}
 .act{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:11px;border:1.5px solid var(--line);font-weight:700;color:var(--ink);text-decoration:none;background:var(--bg)}
 #novo{width:100%;text-align:start;margin-bottom:12px;padding:12px 16px;border-radius:14px;background:var(--red);color:light-dark(#fff6e6,#1d0f0b);font-weight:750}
@@ -69,9 +75,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
     <button id="prev" aria-label="Domingo anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="nxt" aria-label="Próximo domingo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <button id="novo" hidden></button>
+  <div class="next" id="meu"></div>
   <div id="turnos"></div>
   <div id="inst" hidden><h2>Coloque no seu celular</h2><p id="insttxt"></p><button id="instbt" hidden>Instalar agora</button><button id="instx">Agora não</button></div>
-  <div class="next" id="meu"></div>
   <div class="sec"><h2>Checklist do dia</h2><span id="cont"></span></div>
   <div class="check" id="check"></div>
   <div class="sec"><h2>Brief</h2></div>
@@ -105,13 +111,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 .team ul{list-style:none;padding:0;margin:34px 0 14px;display:flex;flex-wrap:wrap;gap:6px}
 .team li{background:var(--c);border:1.5px solid var(--on);border-radius:99px;padding:4px 12px;font-weight:650}
 .team li.l{background:var(--on);color:var(--c)}
-.team .act{width:100%;justify-content:center;margin-top:8px;background:transparent;color:var(--on);border-color:var(--on);border-radius:12px}
+.team .ok{font-weight:750;margin-bottom:10px}.team .tirar{background:none;color:var(--on);text-decoration:underline}
 .team button{width:100%;border-radius:12px;background:var(--on);color:var(--c);font-weight:750}
-.team button[aria-pressed=true]{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px var(--on)}
 </style>
 <section class="view" id="v-times" hidden>
   <h1>Times</h1>
-  <p style="color:var(--mut);margin-top:6px">Escolha o seu para ver a sua próxima data. Serve em dois times? Marque os dois.</p>
+  <p style="color:var(--mut);margin-top:6px">Toque no seu para ver os seus dias. Serve em dois? Volte aqui e marque o outro.</p>
   <div id="times"></div>
 </section>
 
@@ -127,6 +132,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
   <h1>Guias</h1>
   <div id="guias" style="margin-top:8px"></div>
 </section>
+<dialog id="ag" aria-labelledby="agt"><h2 id="agt"></h2><p id="agp"></p><div id="agb"></div></dialog>
 </main>
 
 <style>
@@ -169,16 +175,29 @@ const base=location.href.split(/[?#]/)[0].replace(/[^/]*$/,'');
 const hora=h=>{const[a,b]=h.split('h');return[+a,+b||0]};
 const turno=p=>p=='Manhã'?'de manhã':p=='Noite'?'à noite':'';
 const semana=d=>{const x=fmt(d,{weekday:'long'}).replace('-feira','');return x[0].toUpperCase()+x.slice(1)};
-// iPhone assina a agenda do time (atualiza sozinha); nos outros abre a data no Google Agenda
-function agenda(k){
- if(ios)return base.replace(/^https?/,'webcal')+'agenda/'+k+'.ics';
- const d=DIAS.find(d=>d.dt>=hoje&&d.s.some(s=>s.t==k));if(!d)return'';
- const s=d.s.find(s=>s.t==k),z=(h,m)=>{const x=new Date(d.dt);x.setHours(h+m,hora(m?s.cu:s.ch)[1]);return x.toISOString().replace(/[-:]|\.\d+/g,'')};
- return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Mídia: '+T[k].n,dates:z(hora(s.ch)[0],0)+'/'+z(hora(s.cu)[0],2),details:`Chegada ${s.ch}, culto ${s.cu}. ${base}`,location:'Igreja Batista Atitude São Gonçalo'});
-}
 const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o),curto=d=>fmt(d,{day:'2-digit',month:'2-digit'});
 const sty=t=>`style="--c:${t.c};--on:${t.on}"`;
 const vazio={n:'A combinar',c:'#6b5149',on:'#fff6e6',a:''};
+const ICS={},minhas=()=>DIAS.flatMap((d,k)=>d.dt>=hoje?d.s.filter(s=>meus.includes(s.t)).map(s=>({d,k,s,t:T[s.t]})):[]);
+const baixar=()=>meus.forEach(k=>fetch('agenda/'+k+'.ics').then(r=>r.ok?r.text():'').then(x=>ICS[k]=x).catch(()=>{}));
+function google({d,s,t}){
+ const z=(h,m)=>{const x=new Date(d.dt);x.setHours(hora(h)[0]+m,hora(h)[1]);return x.toISOString().replace(/[-:]|\.\d+/g,'')};
+ return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Mídia: '+t.n,dates:z(s.ch,0)+'/'+z(s.cu,2),details:`Chegada ${s.ch}, culto ${s.cu}. ${base}`,location:'Igreja Batista Atitude São Gonçalo'});
+}
+function agenda(){
+ const l=minhas();$('agt').textContent='Pôr na agenda';
+ $('agp').textContent=ios?'No Calendário do iPhone entram todas as suas datas. Na tela que abrir, toque em Calendário e confirme.':'Toque em cada data para salvar no Google Agenda.';
+ $('agb').innerHTML=(ios?'<button class="act p" id="agi">Calendário do iPhone</button><p style="margin:16px 0 0">Usa o Google Agenda? Toque na data:</p>':'')+l.map(x=>`<a class="act" target="_blank" rel="noopener" href="${esc(google(x))}">${curto(x.d.dt)}, ${turno(x.s.p)}</a>`).join('')+'<button class="act" id="agf" style="border-color:transparent">Fechar</button>';
+ $('agf').onclick=()=>$('ag').close();
+ if(ios)$('agi').onclick=async()=>{
+  const v=meus.map(k=>ICS[k]).filter(Boolean),ev=v.flatMap(x=>x.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT\r\n/g)||[]);
+  if(!ev.length){$('agp').textContent='Conecte à internet e tente de novo.';baixar();return}
+  const f=new File([v[0].split('BEGIN:VEVENT')[0]+ev.join('')+'END:VCALENDAR\r\n'],'escala-midia.ics',{type:'text/calendar'});
+  try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]});$('ag').close()}
+  catch(e){if(e?.name!='AbortError')$('agp').textContent='Este iPhone não abriu o Calendário por aqui. Use as datas abaixo.'}};
+ $('ag').showModal();
+}
+$('ag').onclick=e=>{if(e.target==$('ag'))$('ag').close()};
 
 function inicio(){
  const d=DIAS[i],dif=Math.round((d.dt-hoje)/864e5);
@@ -186,11 +205,11 @@ function inicio(){
  $('rel').textContent=semana(d.dt)+(dif==0?', é hoje':dif==1?', é amanhã':dif>1?`, faltam ${dif} dias`:', já passou');
  $('prev').disabled=i==0;$('nxt').disabled=i==DIAS.length-1;
  $('turnos').innerHTML=d.s.map(s=>{const t=T[s.t]||vazio;return`<article class="turn" ${sty(t)}>${art(t)}<div class="when"><span>${s.p}<br>Chegada ${s.ch}, culto ${s.cu}</span></div><div>${meus.includes(s.t)?'<span class="mine">É o seu time</span>':''}<h2>${t.n}</h2><p class="who">${t.lid?[t.lid,...t.g].join(', '):s.t?'Serve quem puder,<br>de todos os times':'5º domingo do mês'}</p></div></article>`}).join('');
- if(!meus.length)$('meu').innerHTML='Qual é o seu time? <button id="esc" style="color:var(--red);font-weight:750;min-height:0;padding:0;text-decoration:underline">Escolher agora</button>';
- else{const n=DIAS.find(d=>d.dt>=hoje&&d.s.some(s=>meus.includes(s.t)));
-  if(!n)$('meu').innerHTML='As próximas datas do seu time ainda vão entrar.';
-  else{const s=n.s.find(s=>meus.includes(s.t)),t=T[s.t],q=`${curto(n.dt)}, ${turno(s.p)}`;
-   $('meu').innerHTML=`Sua próxima vez: <b>${q}</b>, com o time ${t.n}. Chegada ${s.ch}.<div class="acts"><a class="act" href="${esc(agenda(s.t))}" ${ios?'':'target="_blank" rel="noopener"'}>Pôr na agenda</a><a class="act" target="_blank" rel="noopener" href="${esc(zap(`Oi! Não vou conseguir servir na mídia no dia ${q} (time ${t.n}). Consegue me ajudar a ver alguém para o meu lugar?`))}">Não vou conseguir ir</a></div>`}}
+ const l=minhas();
+ if(!meus.length)$('meu').innerHTML='<h2>De qual time você é?</h2>Escolha uma vez e veja aqui os seus dias.<div class="acts"><button class="act" id="esc">Escolher meu time</button></div>';
+ else if(!l.length)$('meu').innerHTML='As próximas datas do seu time ainda vão entrar.';
+ else{const x=l[0],q=`${curto(x.d.dt)}, ${turno(x.s.p)}`;
+  $('meu').innerHTML=`Sua próxima vez<h2>${semana(x.d.dt)}, ${fmt(x.d.dt,{day:'numeric',month:'long'})}, ${turno(x.s.p)}</h2>${x.t.n}. Chegada ${x.s.ch}, culto ${x.s.cu}.<div class="datas">${l.slice(0,6).map(y=>`<button data-i="${y.k}" aria-pressed="${y.k==i}" ${sty(y.t)}>${curto(y.d.dt)}</button>`).join('')}</div><div class="acts"><button class="act" id="pag">Pôr na agenda</button><a class="act" target="_blank" rel="noopener" href="${esc(zap(`Oi! Não vou conseguir servir na mídia no dia ${q} (time ${x.t.n}). Consegue me ajudar a ver alguém para o meu lugar?`))}">Não vou conseguir ir</a></div>`}
  const f=store.get('chk.'+d.id,[]);let k=0;
  $('check').innerHTML=LISTA.map(([g,l])=>`<h3>${g}</h3>`+l.map(x=>`<label><input type="checkbox" id="c${k++}" ${f.includes(x)?'checked':''}><span>${x}</span></label>`).join('')).join('');
  conta(f);
@@ -204,11 +223,11 @@ function mes(){
  let u='',h='';
  DIAS.forEach((d,k)=>{const m=fmt(d.dt,{month:'long',year:'numeric'}).replace(' de ',' ');
   if(m!=u){h+=`<h2 class="mes">${m[0].toUpperCase()+m.slice(1)}</h2>`;u=m}
-  h+=`<button class="row ${d.dt<hoje?'past':''}" data-i="${k}"><span class="d">${fmt(d.dt,{day:'2-digit'})}<small>${semana(d.dt).toLowerCase()}</small></span>${d.s.map(s=>{const t=T[s.t]||vazio;return`<span class="cell ${d.s.length==1?'full':''} ${s.t?'':'vago'}" ${sty(t)}><small>${s.p}</small>${t.n}</span>`}).join('')}</button>`});
+  h+=`<button class="row ${d.dt<hoje?'past':''}" data-i="${k}"><span class="d">${fmt(d.dt,{day:'2-digit'})}<small>${semana(d.dt).toLowerCase()}</small></span>${d.s.map(s=>{const t=T[s.t]||vazio;return`<span class="cell ${d.s.length==1?'full':''} ${s.t?'':'vago'}" ${sty(t)}><small>${s.p}${meus.includes(s.t)?', <b>você</b>':''}</small>${t.n}</span>`}).join('')}</button>`});
  $('meses').innerHTML=h;
 }
 function times(){
- $('times').innerHTML=['manha','sent','inc','ecos'].map(k=>{const t=T[k];return`<article class="team" ${sty(t)}>${art(t)}<h2>${t.n}</h2><p>${t.q}</p><ul><li class="l">${t.lid}, líder</li>${t.g.map(x=>`<li>${x}</li>`).join('')}</ul><button data-t="${k}" aria-pressed="${meus.includes(k)}">${meus.includes(k)?'Este é o meu time':'Escolher este time'}</button>${meus.includes(k)&&agenda(k)?`<a class="act" href="${esc(agenda(k))}" ${ios?'':'target="_blank" rel="noopener"'}>${ios?'Colocar todas as datas na agenda':'Colocar a próxima data na agenda'}</a>`:''}</article>`}).join('');
+ $('times').innerHTML=['manha','sent','inc','ecos'].map(k=>{const t=T[k];return`<article class="team" ${sty(t)}>${art(t)}<h2>${t.n}</h2><p>${t.q}</p><ul><li class="l">${t.lid}, líder</li>${t.g.map(x=>`<li>${x}</li>`).join('')}</ul>${meus.includes(k)?`<p class="ok">✓ Este é o seu time</p><button data-ver>Ver minhas datas</button><button class="tirar" data-t="${k}">Não sou deste time</button>`:`<button data-t="${k}">Escolher este time</button>`}</article>`}).join('');
 }
 function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l],k)=>`<details class="g" ${k?'':'open'}><summary><div><h2>${a}</h2><p>${b}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
 const ABAS=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['mes','Escala','<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/>'],['times','Times','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>'],['guias','Guias','<path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/>']];
@@ -219,9 +238,11 @@ const ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v};
 addEventListener('hashchange',()=>abrir(location.hash.slice(1)));
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.v=='inicio'){i=prox;inicio()}ir(b.dataset.v)}};
 $('prev').onclick=()=>{i--;inicio()};$('nxt').onclick=()=>{i++;inicio()};
-$('meu').onclick=e=>{if(e.target.id=='esc')ir('times')};
+$('meu').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='esc')ir('times');else if(b.id=='pag')agenda();else{i=+b.dataset.i;inicio();$('turnos').scrollIntoView({block:'start',behavior:'smooth'})}};
 $('meses').onclick=e=>{const b=e.target.closest('.row');if(b){i=+b.dataset.i;inicio();ir('inicio')}};
-$('times').onclick=e=>{const b=e.target.closest('button');if(b){const k=b.dataset.t;meus=meus.includes(k)?meus.filter(x=>x!=k):[...meus,k];store.set('time',meus);times();inicio()}};
+$('times').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ const k=b.dataset.t,sai=meus.includes(k);if(k){meus=sai?meus.filter(x=>x!=k):[...meus,k];store.set('time',meus);baixar()}
+ times();mes();i=prox;inicio();if(!sai)ir('inicio')};
 $('check').onchange=()=>{const f=itens().filter((_,k)=>$('c'+k).checked);store.set('chk.'+DIAS[i].id,f);conta(f)};
 $('env').onclick=async()=>{const d=DIAS[i],b=BRIEF[d.id],el=document.createElement('i');
  el.innerHTML=`*Mídia, ${semana(d.dt).toLowerCase()}, ${fmt(d.dt,{day:'numeric',month:'long'})}*\n`+d.s.map(s=>`${s.p}: ${(T[s.t]||vazio).n}, chegada ${s.ch}`).join('\n');
@@ -230,10 +251,10 @@ $('env').onclick=async()=>{const d=DIAS[i],b=BRIEF[d.id],el=document.createEleme
 let texto='';
 const estado=on=>$('estado').textContent=`Escala atualizada em ${QUANDO}.`+(on?'':' Você está sem internet, então esta é a última versão salva.');
 function usar(t,primeira){if(t==texto)return;texto=t;const sel=DIAS[i]?.id;carregar(JSON.parse(t));calc();
- const k=DIAS.findIndex(d=>d.id==sel);i=primeira||k<0?prox:k;inicio();mes();times();guias();novo()}
+ const k=DIAS.findIndex(d=>d.id==sel);i=primeira||k<0?prox:k;inicio();mes();times();guias();novo();baixar()}
 async function sincronizar(primeira){
  try{const r=await fetch('dados.json',{cache:'no-cache'});const on=r.ok&&!r.headers.get('x-salvo');usar(await r.text(),primeira);estado(on&&navigator.onLine)}
- catch{if(texto)estado(false);else $('rel').textContent='Conecte à internet para abrir pela primeira vez.'}
+ catch(e){if(!(e instanceof TypeError&&/fetch|load|network/i.test(e.message)))console.error(e);if(texto)estado(false);else $('rel').textContent='Conecte à internet para abrir pela primeira vez.'}
 }
 sincronizar(true).then(()=>abrir(location.hash.slice(1)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});addEventListener('online',()=>sincronizar());
