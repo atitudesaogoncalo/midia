@@ -23,11 +23,11 @@ service cloud.firestore {
     }
     match /eventos/{id} {
       allow read: if ativo();
-      allow write: if lider();
-      match /respostas/{uid} {
-        allow read: if ativo();
-        allow write: if lider() || (ativo() && request.auth.uid == uid);
-      }
+      allow create, delete: if lider();
+      // Voluntário só mexe na própria resposta (campo r.<uid>)
+      allow update: if lider() || (ativo()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
+        && request.resource.data.r.diff(resource.data.get('r', {})).affectedKeys().hasOnly([request.auth.uid]));
     }
     match /config/{id} {
       allow read: if ativo();

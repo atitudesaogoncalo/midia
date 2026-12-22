@@ -1,7 +1,7 @@
 // Conta, cadastro e aprovação. Gera o conta.js da raiz (ver fonte/LEIA.md).
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signOut} from 'firebase/auth';
-import {initializeFirestore,persistentLocalCache,doc,setDoc,updateDoc,deleteDoc,onSnapshot,collection,serverTimestamp} from 'firebase/firestore';
+import {initializeFirestore,persistentLocalCache,doc,setDoc,addDoc,updateDoc,deleteDoc,writeBatch,onSnapshot,collection,query,where,serverTimestamp} from 'firebase/firestore';
 
 const app=initializeApp({apiKey:'AIzaSyD8_k4WdZdyaY9VYo7ylY9HiKOgbt9wuck',authDomain:'midia-atitude-sg.firebaseapp.com',projectId:'midia-atitude-sg',storageBucket:'midia-atitude-sg.firebasestorage.app',messagingSenderId:'849204226968',appId:'1:849204226968:web:90d7f3167522f6cc2419ed'});
 const auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence],popupRedirectResolver:browserPopupRedirectResolver});
@@ -10,7 +10,7 @@ const M=window.MIDIA,$=i=>document.getElementById(i),esc=M.esc;
 const PAPEL={voluntario:'Voluntário',lider:'Líder',admin:'Coordenação'};
 const ERROS={'auth/invalid-credential':'E-mail ou senha não conferem.','auth/wrong-password':'E-mail ou senha não conferem.','auth/user-not-found':'E-mail ou senha não conferem.','auth/email-already-in-use':'Esse e-mail já tem conta. Toque em Entrar.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.','auth/invalid-email':'Confira o e-mail.','auth/missing-password':'Digite a senha.','auth/network-request-failed':'Sem internet. Tente de novo.','auth/too-many-requests':'Muitas tentativas. Espere um pouco.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'A janela do Google foi bloqueada. Use e-mail e senha.','auth/operation-not-supported-in-this-environment':'O Google não abre por aqui. Use e-mail e senha.'};
 const erro=e=>{console.warn(e);return ERROS[e.code]??(e.code=='permission-denied'?'Você não tem permissão para isso.':'Não deu certo. Tente de novo.')};
-let user=null,eu=null,gente=[],pEu=null,pGente=null,pronto=false;
+let user=null,eu=null,gente=[],evs=null,pEu=null,pGente=null,pEv=null,pronto=false;
 const lider=()=>eu?.status=='ativo'&&['lider','admin'].includes(eu.papel),admin=()=>eu?.status=='ativo'&&eu.papel=='admin';
 const nomesTimes=t=>(t||[]).filter(k=>M.T[k]).map(k=>M.T[k].n).join(' e ');
 
@@ -51,8 +51,18 @@ function pessoa(x){if(!x)return;let t=[...(x.times||[])];
  if($('px'))$('px').onclick=()=>{if($('px').dataset.c)ok(deleteDoc(doc(db,'pessoas',x.id)));else{$('px').dataset.c=1;$('px').textContent='Toque de novo para remover'}};
 }
 
-function ouvirGente(){const quer=lider();if(quer&&!pGente)pGente=onSnapshot(collection(db,'pessoas'),s=>{gente=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));pintar()},e=>console.warn(e));
- if(!quer&&pGente){pGente();pGente=null;gente=[]}}
+// Avisa o app: conta aprovada, pessoas ativas e eventos do banco (null enquanto não carregou)
+const avisar=()=>M.nuvem(eu?.status=='ativo'?{eu:{uid:user.uid,nome:eu.nome,papel:eu.papel,times:eu.times||[]},gente:gente.filter(p=>p.status=='ativo'),eventos:evs}:null);
+function ouvir(){const on=eu?.status=='ativo';
+ if(on&&!pGente)pGente=onSnapshot(collection(db,'pessoas'),s=>{gente=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));avisar();pintar()},e=>console.warn(e));
+ if(on&&!pEv){const c=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
+  pEv=onSnapshot(query(collection(db,'eventos'),where('data','>=',c)),s=>{evs=s.docs.map(d=>({id:d.id,...d.data()}));avisar()},e=>console.warn(e))}
+ if(!on){pGente?.();pEv?.();pGente=pEv=null;gente=[];evs=null}}
+M.acoes={
+ responder:(id,p)=>updateDoc(doc(db,'eventos',id),Object.fromEntries(Object.entries(p).map(([k,v])=>[`r.${user.uid}.${k}`,v]))),
+ salvar:(id,d)=>id?updateDoc(doc(db,'eventos',id),d):addDoc(collection(db,'eventos'),{...d,r:{},criado:serverTimestamp()}),
+ excluir:id=>deleteDoc(doc(db,'eventos',id)),
+ importar:l=>{const b=writeBatch(db);l.forEach(d=>b.set(doc(collection(db,'eventos')),{...d,r:{},criado:serverTimestamp()}));return b.commit()}};
 onAuthStateChanged(auth,u=>{user=u;pEu?.();pEu=null;eu=null;pronto=true;
- if(!u){ouvirGente();M.definir(null);pintar();return}
- pEu=onSnapshot(doc(db,'pessoas',u.uid),s=>{eu=s.exists()?s.data():null;M.definir(eu?.status=='ativo'?eu.times||[]:null);ouvirGente();pintar()},e=>{console.warn(e);pintar()})});
+ if(!u){ouvir();avisar();pintar();return}
+ pEu=onSnapshot(doc(db,'pessoas',u.uid),s=>{eu=s.exists()?s.data():null;ouvir();avisar();pintar()},e=>{console.warn(e);pintar()})});
