@@ -103,6 +103,10 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--ink);font-
 #v-dia .acts{margin:16px 0 8px}#v-dia .acts .act{flex:1}
 .g summary h2{font-size:17px}.g summary span{color:var(--mut);font-size:14px;margin-left:auto}
 .g .check{padding-bottom:12px}.g #brief{margin:0 0 18px}
+.campo{display:grid;gap:6px;margin-top:14px;font-size:14px;color:var(--mut)}
+.campo input,.campo select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:48px;padding:0 12px;width:100%}
+.aviso{color:var(--red);font-size:14px;margin-top:10px}.aviso:empty{display:none}
+#conta .lin{cursor:default}#conta button.lin{cursor:pointer}
 .fim{display:block;margin:18px 0 0;color:var(--mut);text-decoration:underline;font-size:14px;padding:0}
 </style>
 </head>
@@ -166,7 +170,7 @@ function carregar(d){
 }
 let hoje,prox=0,i=0;
 function calc(){hoje=new Date();hoje.setHours(0,0,0,0);prox=DIAS.findIndex(d=>d.dt>=hoje);if(prox<0)prox=DIAS.length-1}
-let meus=[].concat(store.get('time',[])).filter(k=>T[k]&&k!='todos');
+let meus=[].concat(store.get('time',[])).filter(k=>T[k]&&k!='todos'),travado=false;
 const ios=/iPhone|iPad/.test(navigator.userAgent),zap=t=>'https://wa.me/?text='+encodeURIComponent(t);
 const base=location.href.split(/[?#]/)[0].replace(/[^/]*$/,'');
 const hora=h=>{const[a,b]=h.split('h');return[+a,+b||0]};
@@ -231,7 +235,7 @@ function mes(){
  $('meses').innerHTML=h;
 }
 function times(){
- $('times').innerHTML=ORD.map(k=>{const t=T[k],m=meus.includes(k);return`<button class="lin" data-t="${k}" aria-pressed="${m}"><span><span class="t">${sq(t)}${t.n}</span><small>${[t.lid+' (líder)',...t.g].join(', ')}</small></span>${m?certo:''}</button>`}).join('');
+ $('times').innerHTML=ORD.map(k=>{const t=T[k],m=meus.includes(k);return`<button class="lin" ${travado?'disabled style="cursor:default"':`data-t="${k}"`} aria-pressed="${m}"><span><span class="t">${sq(t)}${t.n}</span><small>${[t.lid+' (líder)',...t.g].join(', ')}</small></span>${m?certo:''}</button>`}).join('')+(travado?'<p class="note">Seu time é definido pela liderança.</p>':'');
 }
 function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l])=>`<details class="g"><summary><div><h2>${a}</h2><p>${b}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
 const tudo=()=>{inicio();mes();times();guias();novo();if(DIAS[i])dia()};
@@ -261,6 +265,8 @@ $('env').onclick=async()=>{const d=DIAS[i],b=BRIEF[d.id],el=document.createEleme
  const t=el.textContent+(b?.length?'\n\nO brief já está no app.':'')+'\n\n'+base;
  if(navigator.share)try{await navigator.share({text:t})}catch{}else open(zap(t),'_blank')};
 
+window.MIDIA={T,ORD,esc,sq,seta,certo,folha,fechar:()=>$('ag').close(),get meus(){return meus},
+ definir(t){const era=travado;travado=!!t;if(t){meus=t.filter(k=>T[k]&&k!='todos');store.set('time',meus)}if(t||era){baixar();if(DIAS.length)tudo()}}};
 let texto='';
 const estado=on=>$('estado').textContent=`Atualizada em ${QUANDO}.`+(on?'':' Sem internet: esta é a última versão salva.');
 function usar(t){if(t==texto)return;texto=t;const sel=DIAS[i]?.id;carregar(JSON.parse(t));calc();
@@ -269,7 +275,7 @@ async function sincronizar(){
  try{const r=await fetch('dados.json',{cache:'no-cache'});const on=r.ok&&!r.headers.get('x-salvo');usar(await r.text());estado(on&&navigator.onLine)}
  catch(e){if(!(e instanceof TypeError&&/fetch|load|network/i.test(e.message)))console.error(e);if(texto)estado(false);else $('meu').innerHTML='<h1>Sem internet</h1><p class="sub">Conecte uma vez para o app guardar a escala no celular.</p>'}
 }
-sincronizar().then(()=>abrir(location.hash.slice(1)));
+sincronizar().then(()=>{abrir(location.hash.slice(1));import('./conta.js').catch(e=>console.warn('conta',e))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});addEventListener('online',()=>sincronizar());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let pedir;

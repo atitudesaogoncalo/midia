@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function eu() { return get(/databases/$(database)/documents/pessoas/$(request.auth.uid)).data; }
+    function ativo() { return request.auth != null && exists(/databases/$(database)/documents/pessoas/$(request.auth.uid)) && eu().status == 'ativo'; }
+    function lider() { return ativo() && eu().papel in ['lider', 'admin']; }
+    function admin() { return ativo() && eu().papel == 'admin'; }
+    function nomeOk() { return request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 40; }
+
+    match /pessoas/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || ativo());
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'times', 'papel', 'status', 'criado'])
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.papel == 'voluntario'
+        && request.resource.data.email == request.auth.token.email
+        && nomeOk()
+        && request.resource.data.times is list && request.resource.data.times.size() <= 4;
+      allow update: if admin()
+        || (lider() && resource.data.papel == 'voluntario' && request.resource.data.papel == 'voluntario')
+        || (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome']) && nomeOk());
+      allow delete: if admin();
+    }
+    match /eventos/{id} {
+      allow read: if ativo();
+      allow write: if lider();
+      match /respostas/{uid} {
+        allow read: if ativo();
+        allow write: if lider() || (ativo() && request.auth.uid == uid);
+      }
+    }
+    match /config/{id} {
+      allow read: if ativo();
+      allow write: if admin();
+    }
+  }
+}
