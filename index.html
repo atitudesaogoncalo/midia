@@ -37,15 +37,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 .top button{width:44px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center}
 .top button:disabled{opacity:.3;cursor:default}
 #novo{width:100%;text-align:start;margin-bottom:12px;padding:12px 14px;border-radius:8px;border:1px solid var(--ink);font-weight:600}
-#meu{margin-bottom:8px;padding:18px;border-radius:12px;background:var(--ink);color:var(--bg)}
-#meu .lbl{font-size:14px;opacity:.75}
-#meu h2{font-size:24px;margin:6px 0 4px}
-#meu .act{flex:1;border-color:color-mix(in srgb,var(--bg) 35%,transparent);color:var(--bg)}
-#meu .act.p{background:var(--bg);border-color:var(--bg);color:var(--ink)}
-.datas{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.datas button{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);font-size:14px;font-weight:600}
-.datas .sq{width:8px;height:8px;margin-right:7px}
-.datas button[aria-pressed=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 .turn{display:grid;grid-template-columns:68px 1fr;gap:4px;padding:18px 0;border-bottom:1px solid var(--line)}
 .turn .hr b{display:block;font-size:22px;font-weight:650;line-height:1.1}
 .turn .hr span,.turn .per{font-size:13px;color:var(--mut)}
@@ -96,47 +87,60 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--
 nav button{display:grid;justify-items:center;gap:3px;padding:9px 0 6px;font-size:12px;font-weight:500;color:var(--mut);border-top:2px solid transparent;margin-top:-1px}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--ink);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.lin{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;text-align:start;padding:14px 0;border-bottom:1px solid var(--line);min-height:60px}
+.lin .t{display:flex;align-items:center;font-weight:600}
+.lin small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.lin .tm{display:flex;align-items:center;font-size:15px;color:var(--mut)}
+.lin svg{color:var(--mut)}
+.lin[aria-pressed=true] svg{color:var(--ink)}
+.cartao{display:grid;gap:6px;width:100%;text-align:start;padding:20px;border-radius:12px;background:var(--ink);color:var(--bg)}
+.cartao .lbl{font-size:14px;opacity:.75}
+.cartao .quando{font-size:27px;font-weight:650;line-height:1.12;letter-spacing:-.02em;margin-top:2px}
+.cartao .act{margin-top:14px;justify-self:start;background:var(--bg);border-color:var(--bg);color:var(--ink)}
+#depois h3,#v-perfil h3{margin:30px 0 2px}
+.volta{display:inline-flex;align-items:center;gap:4px;color:var(--mut);padding:0;margin:-6px 0 10px}
+#v-dia .acts{margin:16px 0 8px}#v-dia .acts .act{flex:1}
+.g summary h2{font-size:17px}.g summary span{color:var(--mut);font-size:14px;margin-left:auto}
+.g .check{padding-bottom:12px}.g #brief{margin:0 0 18px}
+.fim{display:block;margin:18px 0 0;color:var(--mut);text-decoration:underline;font-size:14px;padding:0}
 </style>
 </head>
 <body>
 <div id="app">
 <main style="min-height:0">
-
 <section class="view" id="v-inicio">
-  <div class="top"><div><p id="rel"></p><h1 id="dia"></h1></div>
-    <button id="prev" aria-label="Domingo anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button id="nxt" aria-label="Próximo domingo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <button id="novo" hidden></button>
-  <div class="next" id="meu"></div>
-  <div id="turnos"></div>
-  <div id="inst" hidden><h2>Coloque no seu celular</h2><p id="insttxt"></p><button class="act p" id="instbt" hidden>Instalar agora</button><button class="act" id="instx">Agora não</button></div>
-  <div class="sec"><h2>Checklist do dia</h2><span id="cont"></span></div>
-  <div class="check" id="check"></div>
-  <div class="sec"><h2>Brief</h2></div>
-  <div id="brief"></div>
-  <div class="acts" style="margin-top:22px"><button class="act" id="env">Compartilhar este dia</button></div>
-  <p class="note" id="estado"></p>
+  <div id="meu"></div>
+  <div id="depois"></div>
+  <button class="lin" id="instlin" hidden><span class="t">Instalar no celular</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
 </section>
-
+<section class="view" id="v-dia" hidden>
+  <button class="volta" id="volta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
+  <p class="sub" id="rel" style="margin:0"></p><h1 id="dia"></h1>
+  <div id="turnos" style="margin-top:8px"></div>
+  <div class="acts" id="diaacts"></div>
+  <details class="g" id="dbrief"><summary><h2>Brief</h2><span id="bst"></span></summary><div id="brief"></div></details>
+  <details class="g" id="dcheck"><summary><h2>Checklist</h2><span id="cont"></span></summary><div class="check" id="check"></div></details>
+  <button class="fim" id="env">Compartilhar este dia</button>
+</section>
 <section class="view" id="v-mes" hidden>
   <h1>Escala</h1>
-  <p class="sub">Toque em um dia para abrir.</p>
   <div id="meses"></div>
+  <p class="note" id="estado"></p>
 </section>
-
-<section class="view" id="v-times" hidden>
-  <h1>Times</h1>
-  <p class="sub">Marque o seu para ver os seus dias. Serve em dois? Marque os dois.</p>
-  <div id="times"></div>
-</section>
-
 <section class="view" id="v-guias" hidden>
   <h1>Guias</h1>
   <div id="guias" style="margin-top:8px"></div>
 </section>
+<section class="view" id="v-perfil" hidden>
+  <h1>Perfil</h1>
+  <div id="conta"></div>
+  <h3>Seu time</h3>
+  <div id="times"></div>
+</section>
 <dialog id="ag" aria-labelledby="agt"><h2 id="agt"></h2><p id="agp"></p><div id="agb"></div></dialog>
 </main>
-
 <nav aria-label="Principal" id="nav"></nav>
 </div>
 
@@ -152,6 +156,7 @@ const T={
  ecos:{n:'Ecos',c:'#8a5fd0',lid:'Raphael',g:['Caio','Sandy'],q:'2º e 4º domingo, à noite'},
  todos:{n:'Times misturados',c:'#8c8c88'}
 };
+const ORD=['manha','sent','inc','ecos'];
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let DIAS=[],LISTA=[],GUIAS=[],BRIEF={},QUANDO='';
 function carregar(d){
@@ -166,51 +171,58 @@ const ios=/iPhone|iPad/.test(navigator.userAgent),zap=t=>'https://wa.me/?text='+
 const base=location.href.split(/[?#]/)[0].replace(/[^/]*$/,'');
 const hora=h=>{const[a,b]=h.split('h');return[+a,+b||0]};
 const turno=p=>p=='Manhã'?'de manhã':p=='Noite'?'à noite':'';
+const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o),curto=d=>fmt(d,{day:'2-digit',month:'2-digit'}),longo=d=>fmt(d,{day:'numeric',month:'long'});
 const semana=d=>{const x=fmt(d,{weekday:'long'}).replace('-feira','');return x[0].toUpperCase()+x.slice(1)};
-const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o),curto=d=>fmt(d,{day:'2-digit',month:'2-digit'});
+const falta=d=>Math.round((d.dt-hoje)/864e5);
 const sty=t=>`style="--c:${t.c}"`,sq=t=>`<i class="sq" ${sty(t)}></i>`;
 const vazio={n:'A combinar',c:'transparent'};
+const seta='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>',certo='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l5 5 9-11"/></svg>';
 const ICS={},minhas=()=>DIAS.flatMap((d,k)=>d.dt>=hoje?d.s.filter(s=>meus.includes(s.t)).map(s=>({d,k,s,t:T[s.t]})):[]);
 const baixar=()=>meus.forEach(k=>fetch('agenda/'+k+'.ics').then(r=>r.ok?r.text():'').then(x=>ICS[k]=x).catch(()=>{}));
 function google({d,s,t}){
  const z=(h,m)=>{const x=new Date(d.dt);x.setHours(hora(h)[0]+m,hora(h)[1]);return x.toISOString().replace(/[-:]|\.\d+/g,'')};
  return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Mídia: '+t.n,dates:z(s.ch,0)+'/'+z(s.cu,2),details:`Chegada ${s.ch}, culto ${s.cu}. ${base}`,location:'Igreja Batista Atitude São Gonçalo'});
 }
+function folha(t,p,h){$('agt').textContent=t;$('agp').textContent=p;$('agb').innerHTML=h+'<button class="act" id="agf" style="border-color:transparent;color:var(--mut)">Fechar</button>';$('agf').onclick=()=>$('ag').close();$('ag').showModal()}
+$('ag').onclick=e=>{if(e.target==$('ag'))$('ag').close()};
 function agenda(){
- const l=minhas();$('agt').textContent='Pôr na agenda';
- $('agp').textContent=ios?'No Calendário do iPhone entram todas as suas datas. Na tela que abrir, toque em Calendário e confirme.':'Toque em cada data para salvar no Google Agenda.';
- $('agb').innerHTML=(ios?'<button class="act p" id="agi">Calendário do iPhone</button><p style="margin:16px 0 0">Usa o Google Agenda? Toque na data:</p>':'')+l.map(x=>`<a class="act" target="_blank" rel="noopener" href="${esc(google(x))}">${curto(x.d.dt)}, ${turno(x.s.p)}</a>`).join('')+'<button class="act" id="agf" style="border-color:transparent;color:var(--mut)">Fechar</button>';
- $('agf').onclick=()=>$('ag').close();
+ const l=minhas();
+ folha('Pôr na agenda',ios?'Entram todas as suas datas. Na tela que abrir, toque em Calendário.':'Toque na data para salvar no Google Agenda.',
+  (ios?'<button class="act p" id="agi">Calendário do iPhone</button><p style="margin:16px 0 0">Usa o Google Agenda?</p>':'')+l.map(x=>`<a class="act" target="_blank" rel="noopener" href="${esc(google(x))}">${curto(x.d.dt)}, ${turno(x.s.p)}</a>`).join(''));
  if(ios)$('agi').onclick=async()=>{
   const v=meus.map(k=>ICS[k]).filter(Boolean),ev=v.flatMap(x=>x.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT\r\n/g)||[]);
   if(!ev.length){$('agp').textContent='Conecte à internet e tente de novo.';baixar();return}
   const f=new File([v[0].split('BEGIN:VEVENT')[0]+ev.join('')+'END:VCALENDAR\r\n'],'escala-midia.ics',{type:'text/calendar'});
   try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]});$('ag').close()}
   catch(e){if(e?.name!='AbortError')$('agp').textContent='Este iPhone não abriu o Calendário por aqui. Use as datas abaixo.'}};
- $('ag').showModal();
 }
-$('ag').onclick=e=>{if(e.target==$('ag'))$('ag').close()};
 
 function inicio(){
- const d=DIAS[i],dif=Math.round((d.dt-hoje)/864e5);
- $('dia').textContent=fmt(d.dt,{day:'numeric',month:'long'});
- $('rel').textContent=semana(d.dt)+(dif==0?', é hoje':dif==1?', é amanhã':dif>1?`, faltam ${dif} dias`:', já passou');
- $('prev').disabled=i==0;$('nxt').disabled=i==DIAS.length-1;
- $('turnos').innerHTML=d.s.map(s=>{const t=T[s.t]||vazio;return`<article class="turn"><div class="hr"><b>${s.ch}</b><span>culto ${s.cu}</span></div><div><p class="per">${s.p}${meus.includes(s.t)?'<span class="vez"><i class="tally"></i>você serve</span>':''}</p><h2>${s.t?sq(t):''}${t.n}</h2><p class="who">${t.lid?[t.lid,...t.g].join(', '):s.t?'Serve quem puder, de todos os times':'5º domingo do mês'}</p></div></article>`}).join('');
+ if(!meus.length){$('depois').innerHTML='';
+  $('meu').innerHTML=`<h1 style="margin-bottom:10px">Qual é o seu time?</h1>`+ORD.map(k=>`<button class="lin" data-t="${k}"><span><span class="t">${sq(T[k])}${T[k].n}</span><small>${T[k].q}</small></span>${seta}</button>`).join('');return}
  const l=minhas();
- if(!meus.length)$('meu').innerHTML='<h2>De qual time você é?</h2>Escolha uma vez e veja aqui os seus dias.<div class="acts"><button class="act p" id="esc">Escolher meu time</button></div>';
- else if(!l.length)$('meu').innerHTML='As próximas datas do seu time ainda vão entrar.';
- else{const x=l[0],q=`${curto(x.d.dt)}, ${turno(x.s.p)}`;
-  $('meu').innerHTML=`<p class="lbl"><i class="tally"></i>Sua próxima vez</p><h2>${semana(x.d.dt)}, ${fmt(x.d.dt,{day:'numeric',month:'long'})}</h2><p>${x.s.p=='Manhã'?'De manhã':x.s.p=='Noite'?'À noite':x.s.p}, com ${x.t.n}. Chegada ${x.s.ch}, culto ${x.s.cu}.</p><div class="datas">${l.slice(0,6).map(y=>`<button data-i="${y.k}" aria-pressed="${y.k==i}">${sq(y.t)}${curto(y.d.dt)}</button>`).join('')}</div><div class="acts"><button class="act p" id="pag">Pôr na agenda</button><a class="act" target="_blank" rel="noopener" href="${esc(zap(`Oi! Não vou conseguir servir na mídia no dia ${q} (time ${x.t.n}). Consegue me ajudar a ver alguém para o meu lugar?`))}">Não vou conseguir ir</a></div>`}
- const f=store.get('chk.'+d.id,[]);let k=0;
- $('check').innerHTML=LISTA.map(([g,l])=>`<h3>${g}</h3>`+l.map(x=>`<label><input type="checkbox" id="c${k++}" ${f.includes(x)?'checked':''}><span>${x}</span></label>`).join('')).join('');
- conta(f);
- const b=BRIEF[d.id];$('brief').innerHTML=b?.length?`<ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Ainda não saiu. Quando sair, aparece aqui e fica salvo no celular.</p>';
+ if(!l.length){$('depois').innerHTML='';$('meu').innerHTML='<h1>Sem datas por enquanto</h1><p class="sub">As próximas datas do seu time ainda vão entrar.</p>';return}
+ const x=l[0],n=falta(x.d);
+ $('meu').innerHTML=`<button class="cartao" data-i="${x.k}"><span class="lbl"><i class="tally"></i>${n==0?'Você serve hoje':n==1?'Você serve amanhã':`Sua próxima vez, em ${n} dias`}</span><span class="quando">${semana(x.d.dt)}, ${longo(x.d.dt)}</span><span>Chegada ${x.s.ch}, com ${x.t.n}</span><span class="act p">Ver o dia</span></button>`;
+ $('depois').innerHTML=l.length>1?'<h3>Depois</h3>'+l.slice(1,5).map(y=>`<button class="lin" data-i="${y.k}"><span class="t">${curto(y.d.dt)}<small style="margin:0 0 0 8px;font-weight:400">${semana(y.d.dt).toLowerCase().slice(0,3)}, ${turno(y.s.p)}</small></span><span class="tm">${sq(y.t)}${y.t.n}</span>${seta}</button>`).join(''):'';
 }
 const itens=()=>LISTA.flatMap(g=>g[1]),conta=f=>$('cont').textContent=`${itens().filter(x=>f.includes(x)).length} de ${itens().length}`;
+function dia(){
+ const d=DIAS[i],n=falta(d),m=d.s.find(s=>meus.includes(s.t));
+ $('dia').textContent=`${semana(d.dt)}, ${longo(d.dt)}`;
+ $('rel').textContent=n==0?'Hoje':n==1?'Amanhã':n>1?`Em ${n} dias`:'Já passou';
+ $('turnos').innerHTML=d.s.map(s=>{const t=T[s.t]||vazio;return`<article class="turn"><div class="hr"><b>${s.ch}</b><span>culto ${s.cu}</span></div><div><p class="per">${s.p}${meus.includes(s.t)?'<span class="vez"><i class="tally"></i>você serve</span>':''}</p><h2>${s.t?sq(t):''}${t.n}</h2><p class="who">${t.lid?[t.lid,...t.g].join(', '):s.t?'Serve quem puder, de todos os times':'5º domingo do mês'}</p></div></article>`}).join('');
+ $('diaacts').innerHTML=m&&n>=0?`<a class="act" target="_blank" rel="noopener" href="${esc(zap(`Oi! Não vou conseguir servir na mídia no dia ${curto(d.dt)}, ${turno(m.p)} (time ${T[m.t].n}). Consegue me ajudar a ver alguém para o meu lugar?`))}">Não vou conseguir ir</a><button class="act" id="pag">Pôr na agenda</button>`:'';
+ const b=BRIEF[d.id],tem=b?.length>0;
+ $('bst').textContent=tem?'':'ainda não saiu';$('dbrief').open=tem;
+ $('brief').innerHTML=tem?`<ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Quando sair, aparece aqui e fica salvo no celular.</p>';
+ if(tem){store.set('lido.'+d.id,JSON.stringify(b));novo()}
+ const f=store.get('chk.'+d.id,[]);let k=0;
+ $('check').innerHTML=LISTA.map(([g,l])=>`<h3>${g}</h3>`+l.map(x=>`<label><input type="checkbox" id="c${k++}" ${f.includes(x)?'checked':''}><span>${x}</span></label>`).join('')).join('');
+ conta(f);$('dcheck').open=n==0;
+}
 function novo(){const d=DIAS.find(d=>d.dt>=hoje&&BRIEF[d.id]?.length&&store.get('lido.'+d.id,'')!=JSON.stringify(BRIEF[d.id]));
- $('novo').hidden=!d;if(d){$('novo').innerHTML=`<i class="tally"></i>Brief novo para ${fmt(d.dt,{day:'numeric',month:'long'})}. Toque para ler.`;
-  $('novo').onclick=()=>{store.set('lido.'+d.id,JSON.stringify(BRIEF[d.id]));i=DIAS.indexOf(d);inicio();novo();$('brief').scrollIntoView({block:'center'})}}}
+ $('novo').hidden=!d;if(d){$('novo').innerHTML=`<i class="tally"></i>Saiu o brief de ${longo(d.dt)}`;$('novo').onclick=()=>ver(DIAS.indexOf(d))}}
 function mes(){
  let u='',h='';
  DIAS.forEach((d,k)=>{const m=fmt(d.dt,{month:'long',year:'numeric'}).replace(' de ',' ');
@@ -219,43 +231,49 @@ function mes(){
  $('meses').innerHTML=h;
 }
 function times(){
- $('times').innerHTML=['manha','sent','inc','ecos'].map(k=>{const t=T[k],m=meus.includes(k);return`<article class="team"><h2>${sq(t)}${t.n}</h2><p class="q">${t.q}${m?', <b style="color:var(--ink)">seu time</b>':''}</p><p class="gente">${t.lid} (líder)${t.g.length?', '+t.g.join(', '):''}</p><div class="acts">${m?`<button class="act p" data-ver>Ver minhas datas</button><button class="tirar" data-t="${k}">Não sou deste time</button>`:`<button class="act" data-t="${k}">Este é o meu time</button>`}</div></article>`}).join('');
+ $('times').innerHTML=ORD.map(k=>{const t=T[k],m=meus.includes(k);return`<button class="lin" data-t="${k}" aria-pressed="${m}"><span><span class="t">${sq(t)}${t.n}</span><small>${[t.lid+' (líder)',...t.g].join(', ')}</small></span>${m?certo:''}</button>`}).join('');
 }
-function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l],k)=>`<details class="g" ${k?'':'open'}><summary><div><h2>${a}</h2><p>${b}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
-const ABAS=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['mes','Escala','<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/>'],['times','Times','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>'],['guias','Guias','<path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/>']];
-$('nav').innerHTML=ABAS.map(([k,n,p])=>`<button data-v="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${p}</svg>${n}</button>`).join('');
-function abrir(v){if(!ABAS.some(a=>a[0]==v))v='inicio';ABAS.forEach(([k])=>$('v-'+k).hidden=k!=v);
- document.querySelectorAll('#nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('v-'+v).scrollTop=0}
-const ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v};
+function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l])=>`<details class="g"><summary><div><h2>${a}</h2><p>${b}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
+const tudo=()=>{inicio();mes();times();guias();novo();if(DIAS[i])dia()};
+
+const ABAS=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['mes','Escala','<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/>'],['guias','Guias','<path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/>'],['perfil','Perfil','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.600-7 8-7s8 2.600 8 7"/>']];
+$('nav').innerHTML=ABAS.map(([k,n,p])=>`<button data-v="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round">${p}</svg>${n}</button>`).join('');
+let aba='inicio';
+function abrir(h){
+ let[v,id]=(h||'').split('/');
+ if(v=='dia'){const k=DIAS.findIndex(d=>d.id==id);if(k<0)v='inicio';else{i=k;dia()}}
+ else if(!ABAS.some(a=>a[0]==v))v='inicio';
+ if(v!='dia')aba=v;
+ ['dia',...ABAS.map(a=>a[0])].forEach(k=>$('v-'+k).hidden=k!=v);
+ document.querySelectorAll('#nav button').forEach(b=>bconst ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v},ver=k=>ir('dia/'+DIAS[k].id);
 addEventListener('hashchange',()=>abrir(location.hash.slice(1)));
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.v=='inicio'){i=prox;inicio()}ir(b.dataset.v)}};
-$('prev').onclick=()=>{i--;inicio()};$('nxt').onclick=()=>{i++;inicio()};
-$('meu').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='esc')ir('times');else if(b.id=='pag')agenda();else{i=+b.dataset.i;inicio();$('turnos').scrollIntoView({block:'start',behavior:'smooth'})}};
-$('meses').onclick=e=>{const b=e.target.closest('.row');if(b){i=+b.dataset.i;inicio();ir('inicio')}};
-$('times').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- const k=b.dataset.t,sai=meus.includes(k);if(k){meus=sai?meus.filter(x=>x!=k):[...meus,k];store.set('time',meus);baixar()}
- times();mes();i=prox;inicio();if(!sai)ir('inicio')};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)ir(bconst toque=e=>{const b=e.target.closest('[data-i],[data-t]');if(!b)return;
+ if(b const k=b['meu','depois','meses','times'].forEach(x=>$(x).onclick=toque);
+$('volta').onclick=()=>ir(aba);
+$('diaacts').onclick=e=>{if(e.target.id=='pag')agenda()};
 $('check').onchange=()=>{const f=itens().filter((_,k)=>$('c'+k).checked);store.set('chk.'+DIAS[i].id,f);conta(f)};
 $('env').onclick=async()=>{const d=DIAS[i],b=BRIEF[d.id],el=document.createElement('i');
- el.innerHTML=`*Mídia, ${semana(d.dt).toLowerCase()}, ${fmt(d.dt,{day:'numeric',month:'long'})}*\n`+d.s.map(s=>`${s.p}: ${(T[s.t]||vazio).n}, chegada ${s.ch}`).join('\n');
+ el.innerHTML=`*Mídia, ${semana(d.dt).toLowerCase()}, ${longo(d.dt)}*\n`+d.s.map(s=>`${s.p}: ${(T[s.t]||vazio).n}, chegada ${s.ch}`).join('\n');
  const t=el.textContent+(b?.length?'\n\nO brief já está no app.':'')+'\n\n'+base;
  if(navigator.share)try{await navigator.share({text:t})}catch{}else open(zap(t),'_blank')};
+
 let texto='';
-const estado=on=>$('estado').textContent=`Escala atualizada em ${QUANDO}.`+(on?'':' Você está sem internet, então esta é a última versão salva.');
-function usar(t,primeira){if(t==texto)return;texto=t;const sel=DIAS[i]?.id;carregar(JSON.parse(t));calc();
- const k=DIAS.findIndex(d=>d.id==sel);i=primeira||k<0?prox:k;inicio();mes();times();guias();novo();baixar()}
-async function sincronizar(primeira){
- try{const r=await fetch('dados.json',{cache:'no-cache'});const on=r.ok&&!r.headers.get('x-salvo');usar(await r.text(),primeira);estado(on&&navigator.onLine)}
- catch(e){if(!(e instanceof TypeError&&/fetch|load|network/i.test(e.message)))console.error(e);if(texto)estado(false);else $('rel').textContent='Conecte à internet para abrir pela primeira vez.'}
+const estado=on=>$('estado').textContent=`Atualizada em ${QUANDO}.`+(on?'':' Sem internet: esta é a última versão salva.');
+function usar(t){if(t==texto)return;texto=t;const sel=DIAS[i]?.id;carregar(JSON.parse(t));calc();
+ const k=DIAS.findIndex(d=>d.id==sel);i=k<0?prox:k;tudo();baixar()}
+async function sincronizar(){
+ try{const r=await fetch('dados.json',{cache:'no-cache'});const on=r.ok&&!r.headers.get('x-salvo');usar(await r.text());estado(on&&navigator.onLine)}
+ catch(e){if(!(e instanceof TypeError&&/fetch|load|network/i.test(e.message)))console.error(e);if(texto)estado(false);else $('meu').innerHTML='<h1>Sem internet</h1><p class="sub">Conecte uma vez para o app guardar a escala no celular.</p>'}
 }
-sincronizar(true).then(()=>abrir(location.hash.slice(1)));
+sincronizar().then(()=>abrir(location.hash.slice(1)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});addEventListener('online',()=>sincronizar());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let pedir;if(inst)navigator.storage?.persist?.();
-if(!inst&&!store.get('instx',0)){$('inst').hidden=false;$('insttxt').textContent=ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Se abriu pelo WhatsApp, abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".'}
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedir=e;$('instbt').hidden=false});
-$('instbt').onclick=()=>pedir?.prompt();$('instx').onclick=()=>{$('inst').hidden=true;store.set('instx',1)};
-addEventListener('appinstalled',()=>$('inst').hidden=true);
+const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let pedir;
+if(inst)navigator.storage?.persist?.();else $('instlin').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedir=e});
+addEventListener('appinstalled',()=>$('instlin').hidden=true);
+$('instlin').onclick=()=>{folha('Instalar no celular',ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abriu pelo WhatsApp? Abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".',pedir?'<button class="act p" id="agins">Instalar agora</button>':'');
+ if(pedir)$('agins').onclick=()=>{pedir.prompt();$('ag').close()}};
 }
 </script>
 </body>
