@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mídia Atitude SG</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff6e6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#170d0a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mídia SG">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff6e6,#170d0a);--card:light-dark(#fffdf8,#241612);--ink:light-dark(#1d0f0b,#fbeedd);--mut:light-dark(#6b5149,#c3a99c);--line:light-dark(#e3cfb8,#3f2a23);--red:light-dark(#c3260f,#ff6a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2{font-weight:800;font-stretch:86%;letter-spacing:-.02em;line-height:1.02;text-wrap:balance}
+h1{font-size:34px}h2{font-size:22px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #1b6cff;outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;max-width:480px;margin:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--bg);border-inline:1px solid var(--line)}
+.view{height:100%;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px 28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<main style="min-height:0">
+
+<style>
+.top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px;margin-bottom:12px}
+.top p{color:var(--mut);font-size:15px}.top h1{font-size:30px}
+.top button{width:44px;border:1px solid var(--line);border-radius:50%;background:var(--card);display:grid;place-items:center}
+.top button:disabled{opacity:.35;cursor:default}
+.turn{position:relative;overflow:hidden;min-height:204px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;color:var(--on);background:var(--c)}
+.turn:first-child{border-radius:20px 20px 0 0}.turn:last-child{border-radius:0 0 20px 20px}.turn:only-child{border-radius:20px;min-height:300px}
+.turn svg{position:absolute;right:0;bottom:0;height:100%;width:auto}
+.turn>*:not(svg){position:relative}
+.turn .when{display:flex;justify-content:space-between;gap:10px;font-weight:650}
+.turn h2{font-size:clamp(38px,11.6vw,54px);line-height:.95}
+.turn .who{margin-top:8px;max-width:17em;font-weight:550}
+.mine{align-self:start;background:var(--on);color:var(--c);border-radius:99px;padding:3px 11px;font-size:14px;font-weight:750;margin-bottom:8px;display:inline-block}
+.next{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.next b{font-weight:750}
+.sec{margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sec span{color:var(--mut);font-size:15px}
+.check label{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{appearance:none;width:28px;height:28px;border:2px solid var(--mut);border-radius:8px;cursor:pointer}
+.check input:checked{border-color:var(--red);background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 13l5 5 9-11'/%3E%3C/svg%3E") center/20px no-repeat}
+.check input:checked+span{color:var(--mut);text-decoration:line-through}
+#inst{margin-top:14px;padding:16px;border-radius:14px;background:var(--red);color:light-dark(#fff6e6,#1d0f0b)}
+#inst p{margin:6px 0 10px}#inst button{border-radius:10px;font-weight:750;padding:0 16px;margin-right:6px;box-shadow:inset 0 0 0 2px currentColor}
+#brief ul{padding-left:20px;display:grid;gap:8px}#brief li::marker{color:var(--red)}
+.note{color:var(--mut);font-size:14px;margin-top:22px}
+</style>
+<section class="view" id="v-inicio">
+  <div class="top"><div><p id="rel"></p><h1 id="dia"></h1></div>
+    <button id="prev" aria-label="Domingo anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="nxt" aria-label="Próximo domingo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div id="turnos"></div>
+  <div id="inst" hidden><h2>Coloque no seu celular</h2><p id="insttxt"></p><button id="instbt" hidden>Instalar agora</button><button id="instx">Agora não</button></div>
+  <p class="next" id="meu"></p>
+  <div class="sec"><h2>Checklist do dia</h2><span id="cont"></span></div>
+  <div class="check" id="check"></div>
+  <div class="sec"><h2>Brief</h2></div>
+  <div id="brief"></div>
+  <p class="note" id="estado"></p>
+</section>
+
+<style>
+.mes{margin:22px 0 6px}
+.row{width:100%;display:grid;grid-template-columns:52px 1fr 1fr;gap:6px;padding:5px 0;text-align:start;align-items:stretch}
+.row .d{align-self:center;font-size:30px;font-weight:800;font-stretch:80%;line-height:1}
+.row .d small{display:block;font-size:13px;font-weight:550;font-stretch:100%;color:var(--mut);margin-top:3px}
+.cell{border-radius:10px;padding:10px 12px;background:var(--c);color:var(--on);font-weight:750;line-height:1.15}
+.cell small{display:block;font-size:13px;font-weight:500}
+.cell.full{grid-column:2/4}
+.past{opacity:.45}
+.vago{background:none!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--line)}
+</style>
+<section class="view" id="v-mes" hidden>
+  <h1>Escala</h1>
+  <p style="color:var(--mut);margin-top:6px">Toque em um dia para abrir.</p>
+  <div id="meses"></div>
+</section>
+
+<style>
+.team{position:relative;overflow:hidden;border-radius:18px;background:var(--c);color:var(--on);padding:16px 18px;margin-top:12px}
+.team svg{position:absolute;right:0;top:0;height:130px;width:auto}
+.team>*:not(svg){position:relative}
+.team h2{font-size:32px}
+.team ul{list-style:none;padding:0;margin:34px 0 14px;display:flex;flex-wrap:wrap;gap:6px}
+.team li{background:var(--c);border:1.5px solid var(--on);border-radius:99px;padding:4px 12px;font-weight:650}
+.team li.l{background:var(--on);color:var(--c)}
+.team button{width:100%;border-radius:12px;background:var(--on);color:var(--c);font-weight:750}
+.team button[aria-pressed=true]{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px var(--on)}
+</style>
+<section class="view" id="v-times" hidden>
+  <h1>Times</h1>
+  <p style="color:var(--mut);margin-top:6px">Escolha o seu, e o app avisa quando é a sua vez.</p>
+  <div id="times"></div>
+</section>
+
+<style>
+.g{border-bottom:1px solid var(--line)}
+.g summary{list-style:none;cursor:pointer;padding:18px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.g summary::-webkit-details-marker{display:none}
+.g summary p{color:var(--mut);margin-top:4px}
+.g summary svg{flex:none;transition:transform .2s}.g[open] summary svg{transform:rotate(180deg)}
+.g ul{padding:0 0 20px 20px;display:grid;gap:9px}.g li::marker{color:var(--red)}
+</style>
+<section class="view" id="v-guias" hidden>
+  <h1>Guias</h1>
+  <div id="guias" style="margin-top:8px"></div>
+</section>
+</main>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+nav button{display:grid;justify-items:center;gap:3px;padding:6px 0;font-size:13px;font-weight:600;color:var(--mut);border-radius:12px}
+nav button[aria-current=page]{color:var(--red)}
+</style>
+<nav aria-label="Principal" id="nav"></nav>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('midia.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('midia.'+k,JSON.stringify(v))}catch{}}};
+
+const T={
+ manha:{n:'Faíscas',c:'#f4b51e',on:'#2a1400',lid:'Bruna',g:['Dio','Rufino','Rafael'],q:'1º e 3º domingo, de manhã',
+  a:'<path d="M138 32Q146 84 198 92Q146 100 138 152Q130 100 78 92Q130 84 138 32Z" fill="#d1330f"/><path d="M138 58Q143 87 172 92Q143 97 138 126Q133 97 104 92Q133 87 138 58Z" fill="#fff6e6"/><path d="M182 8Q185 27 204 30Q185 33 182 52Q179 33 160 30Q179 27 182 8Z" fill="#fff6e6"/><path d="M84 25Q86 38 99 40Q86 42 84 55Q82 42 69 40Q82 38 84 25Z" fill="#d1330f"/><path d="M180 132Q184 154 206 158Q184 162 180 184Q176 162 154 158Q176 154 180 132Z" fill="#e8860c"/><g stroke="#2a1400" stroke-width="5" stroke-linecap="round"><path d="M100 132l-10 10M182 66l8-7M112 24l-3-10M150 168l4 12"/></g>'},
+ sent:{n:'Sentinelas',c:'#0f5560',on:'#fff6e6',lid:'Isa',g:['Thays','Fabio','André','Luani'],q:'2º e 4º domingo, de manhã',
+  a:'<path d="M138 62L62 38V84Z" fill="#ffd879" fill-opacity=".3"/><path d="M122 200L130 84H158L166 200Z" fill="#fff6e6"/><path d="M144 84H158L166 200H148Z" fill="#c9d8d3"/><path d="M127 128H161L163 152H125Z" fill="#d1330f"/><path d="M128 48H160V80H128Z" fill="#ffd879"/><path d="M122 80H166V88H122ZM124 48L144 30 164 48Z" fill="#082f36"/>'},
+ inc:{n:'Incendiários',c:'#d1330f',on:'#fff6e6',lid:'Caio',g:['Daniel'],q:'1º e 3º domingo, à noite',
+  a:'<g transform="translate(66 2) scale(.66)"><path d="M146 14c10 40 46 58 46 112 0 44-30 76-66 76s-64-30-64-70c0-32 20-46 26-74 14 8 20 20 22 34 18-18 34-42 36-78Z" fill="#8f1707" fill-opacity=".75"/><path d="M134 84c6 24 32 38 32 72 0 28-18 46-42 46s-40-18-40-42c0-20 12-28 16-44 10 6 14 14 14 22 10-12 18-30 20-54Z" fill="#ff8a1f"/><path d="M128 138c4 14 16 20 16 38 0 16-9 26-21 26s-20-10-20-22c0-16 18-20 25-42Z" fill="#ffd879"/></g>'},
+ ecos:{n:'Ecos',c:'#4e2166',on:'#fff6e6',lid:'Raphael',g:['Caio','Sandy'],q:'2º e 4º domingo, à noite',
+  a:'<g fill="none" stroke="#e58bd0" stroke-width="10"><circle cx="190" cy="190" r="46"/><circle cx="190" cy="190" r="78" stroke-opacity=".7"/><circle cx="190" cy="190" r="110" stroke-opacity=".45"/><circle cx="190" cy="190" r="142" stroke-opacity=".25"/></g><circle cx="190" cy="190" r="22" fill="#ffd879"/>'},
+ todos:{n:'Times misturados',c:'#1d0f0b',on:'#fff6e6',a:'<path d="M200 200V20L176 44V200Z" fill="#f4b51e"/><path d="M176 200V64L152 88V200Z" fill="#0f7a88"/><path d="M152 200V108L128 132V200Z" fill="#d1330f"/><path d="M128 200V152L104 176V200Z" fill="#8a45ad"/>'}
+};
+const art=t=>`<svg viewBox="0 0 200 200" aria-hidden="true">${t.a}</svg>`;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let DIAS=[],LISTA=[],GUIAS=[],BRIEF={},QUANDO='';
+function carregar(d){
+ for(const[k,v]of Object.entries(d.times))if(T[k])Object.assign(T[k],{n:esc(v.nome),lid:esc(v.lider),g:(v.gente||[]).map(esc),q:esc(v.quando)});
+ DIAS=d.dias.map(x=>{const[y,m,z]=x.data.split('-').map(Number);return{id:x.data,dt:new Date(y,m-1,z),s:x.cultos.map(c=>({p:esc(c.nome),ch:esc(c.chegada),cu:esc(c.culto),t:c.time}))}});
+ LISTA=d.checklist.map(esc);GUIAS=d.guias.map(g=>[esc(g.titulo),esc(g.resumo),g.itens.map(esc)]);BRIEF=d.briefs||{};QUANDO=esc(d.atualizado);
+}
+let hoje,prox=0,i=0;
+function calc(){hoje=new Date();hoje.setHours(0,0,0,0);prox=DIAS.findIndex(d=>d.dt>=hoje);if(prox<0)prox=DIAS.length-1}
+let meu=store.get('time',null);if(!T[meu])meu=null;
+const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o),curto=d=>fmt(d,{day:'2-digit',month:'2-digit'});
+const sty=t=>`style="--c:${t.c};--on:${t.on}"`;
+const vazio={n:'A combinar',c:'#6b5149',on:'#fff6e6',a:''};
+
+function inicio(){
+ const d=DIAS[i],dif=Math.round((d.dt-hoje)/864e5);
+ $('dia').textContent=fmt(d.dt,{day:'numeric',month:'long'});
+ $('rel').textContent=(d.dt.getDay()?'Quinta':'Domingo')+(dif==0?', é hoje':dif==1?', é amanhã':dif>1?`, faltam ${dif} dias`:', já passou');
+ $('prev').disabled=i==0;$('nxt').disabled=i==DIAS.length-1;
+ $('turnos').innerHTML=d.s.map(s=>{const t=T[s.t]||vazio;return`<article class="turn" ${sty(t)}>${art(t)}<div class="when"><span>${s.p}<br>Chegada ${s.ch}, culto ${s.cu}</span></div><div>${meu&&s.t==meu?'<span class="mine">É o seu time</span>':''}<h2>${t.n}</h2><p class="who">${t.lid?[t.lid,...t.g].join(', '):s.t?'Serve quem puder,<br>de todos os times':'5º domingo do mês'}</p></div></article>`}).join('');
+ if(!meu)$('meu').innerHTML='Qual é o seu time? <button id="esc" style="color:var(--red);font-weight:750;min-height:0;padding:0;text-decoration:underline">Escolher agora</button>';
+ else{const n=DIAS.find(d=>d.dt>=hoje&&d.s.some(s=>s.t==meu));$('meu').innerHTML=n?`Sua próxima vez: <b>${curto(n.dt)}, ${n.s.find(s=>s.t==meu).p=='Manhã'?'de manhã':'à noite'}</b>, com o time ${T[meu].n}.`:'Os próximos domingos do seu time ainda vão entrar.'}
+ const f=store.get('chk.'+d.id,[]);
+ $('check').innerHTML=LISTA.map((x,k)=>`<label><input type="checkbox" id="c${k}" ${f.includes(k)?'checked':''}><span>${x}</span></label>`).join('');
+ $('cont').textContent=`${f.length} de ${LISTA.length}`;
+ const b=BRIEF[d.id];$('brief').innerHTML=b?.length?`<ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Ainda não saiu. Quando sair, aparece aqui e fica salvo no celular.</p>';
+}
+function mes(){
+ let u='',h='';
+ DIAS.forEach((d,k)=>{const m=fmt(d.dt,{month:'long',year:'numeric'}).replace(' de ',' ');
+  if(m!=u){h+=`<h2 class="mes">${m[0].toUpperCase()+m.slice(1)}</h2>`;u=m}
+  h+=`<button class="row ${d.dt<hoje?'past':''}" data-i="${k}"><span class="d">${fmt(d.dt,{day:'2-digit'})}<small>${d.dt.getDay()?'quinta':'domingo'}</small></span>${d.s.map(s=>{const t=T[s.t]||vazio;return`<span class="cell ${d.s.length==1?'full':''} ${s.t?'':'vago'}" ${sty(t)}><small>${s.p}</small>${t.n}</span>`}).join('')}</button>`});
+ $('meses').innerHTML=h;
+}
+function times(){
+ $('times').innerHTML=['manha','sent','inc','ecos'].map(k=>{const t=T[k];return`<article class="team" ${sty(t)}>${art(t)}<h2>${t.n}</h2><p>${t.q}</p><ul><li class="l">${t.lid}, líder</li>${t.g.map(x=>`<li>${x}</li>`).join('')}</ul><button data-t="${k}" aria-pressed="${meu==k}">${meu==k?'Este é o meu time':'Escolher este time'}</button></article>`}).join('');
+}
+function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l],k)=>`<details class="g" ${k?'':'open'}><summary><div><h2>${a}</h2><p>${b}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
+const ABAS=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['mes','Escala','<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/>'],['times','Times','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>'],['guias','Guias','<path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/>']];
+$('nav').innerHTML=ABAS.map(([k,n,p])=>`<button data-v="${k}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>${n}</button>`).join('');
+function abrir(v){if(!ABAS.some(a=>a[0]==v))v='inicio';ABAS.forEach(([k])=>$('v-'+k).hidden=k!=v);
+ document.querySelectorAll('#nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('v-'+v).scrollTop=0}
+const ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v};
+addEventListener('hashchange',()=>abrir(location.hash.slice(1)));
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.v=='inicio'){i=prox;inicio()}ir(b.dataset.v)}};
+$('prev').onclick=()=>{i--;inicio()};$('nxt').onclick=()=>{i++;inicio()};
+$('meu').onclick=e=>{if(e.target.id=='esc')ir('times')};
+$('meses').onclick=e=>{const b=e.target.closest('.row');if(b){i=+b.dataset.i;inicio();ir('inicio')}};
+$('times').onclick=e=>{const b=e.target.closest('button');if(b){meu=meu==b.dataset.t?null:b.dataset.t;store.set('time',meu);times();inicio()}};
+$('check').onchange=()=>{const f=LISTA.map((_,k)=>k).filter(k=>$('c'+k).checked);store.set('chk.'+DIAS[i].id,f);$('cont').textContent=`${f.length} de ${LISTA.length}`};
+let texto='';
+const estado=on=>$('estado').textContent=`Escala atualizada em ${QUANDO}.`+(on?'':' Você está sem internet, então esta é a última versão salva.');
+function usar(t,primeira){if(t==texto)return;texto=t;const sel=DIAS[i]?.id;carregar(JSON.parse(t));calc();
+ const k=DIAS.findIndex(d=>d.id==sel);i=primeira||k<0?prox:k;inicio();mes();times();guias()}
+async function sincronizar(primeira){
+ try{const r=await fetch('dados.json',{cache:'no-cache'});const on=r.ok&&!r.headers.get('x-salvo');usar(await r.text(),primeira);estado(on&&navigator.onLine)}
+ catch{if(texto)estado(false);else $('rel').textContent='Conecte à internet para abrir pela primeira vez.'}
+}
+sincronizar(true).then(()=>abrir(location.hash.slice(1)));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});addEventListener('online',()=>sincronizar());
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent);let pedir;
+if(!inst&&!store.get('instx',0)){$('inst').hidden=false;$('insttxt').textContent=ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Se abriu pelo WhatsApp, abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedir=e;$('instbt').hidden=false});
+$('instbt').onclick=()=>pedir?.prompt();$('instx').onclick=()=>{$('inst').hidden=true;store.set('instx',1)};
+addEventListener('appinstalled',()=>$('inst').hidden=true);
+}
+</script>
+</body>
+</html>

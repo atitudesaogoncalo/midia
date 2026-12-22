@@ -1,0 +1,200 @@
+{
+ "atualizado": "21/12/2026",
+ "times": {
+  "manha": {
+   "nome": "Faíscas",
+   "lider": "Bruna",
+   "gente": [
+    "Dio",
+    "Rufino",
+    "Rafael"
+   ],
+   "quando": "1º e 3º domingo, de manhã"
+  },
+  "sent": {
+   "nome": "Sentinelas",
+   "lider": "Isa",
+   "gente": [
+    "Thays",
+    "Fabio",
+    "André",
+    "Luani"
+   ],
+   "quando": "2º e 4º domingo, de manhã"
+  },
+  "inc": {
+   "nome": "Incendiários",
+   "lider": "Caio",
+   "gente": [
+    "Daniel"
+   ],
+   "quando": "1º e 3º domingo, à noite"
+  },
+  "ecos": {
+   "nome": "Ecos",
+   "lider": "Raphael",
+   "gente": [
+    "Caio",
+    "Sandy"
+   ],
+   "quando": "2º e 4º domingo, à noite"
+  }
+ },
+ "dias": [
+  {
+   "data": "2026-12-27",
+   "cultos": [
+    {
+     "nome": "Manhã",
+     "chegada": "9h",
+     "culto": "10h",
+     "time": "sent"
+    },
+    {
+     "nome": "Noite",
+     "chegada": "17h",
+     "culto": "18h",
+     "time": "ecos"
+    }
+   ]
+  },
+  {
+   "data": "2026-12-31",
+   "cultos": [
+    {
+     "nome": "Culto da Virada",
+     "chegada": "20h",
+     "culto": "21h",
+     "time": "todos"
+    }
+   ]
+  },
+  {
+   "data": "2027-01-03",
+   "cultos": [
+    {
+     "nome": "Manhã",
+     "chegada": "9h",
+     "culto": "10h",
+     "time": "manha"
+    },
+    {
+     "nome": "Noite",
+     "chegada": "17h",
+     "culto": "18h",
+     "time": "inc"
+    }
+   ]
+  },
+  {
+   "data": "2027-01-10",
+   "cultos": [
+    {
+     "nome": "Manhã",
+     "chegada": "9h",
+     "culto": "10h",
+     "time": "sent"
+    },
+    {
+     "nome": "Noite",
+     "chegada": "17h",
+     "culto": "18h",
+     "time": "ecos"
+    }
+   ]
+  },
+  {
+   "data": "2027-01-17",
+   "cultos": [
+    {
+     "nome": "Manhã",
+     "chegada": "9h",
+     "culto": "10h",
+     "time": "manha"
+    },
+    {
+     "nome": "Noite",
+     "chegada": "17h",
+     "culto": "18h",
+     "time": "inc"
+    }
+   ]
+  },
+  {
+   "data": "2027-01-24",
+   "cultos": [
+    {
+     "nome": "Manhã",
+     "chegada": "9h",
+     "culto": "10h",
+     "time": "sent"
+    },
+    {
+     "nome": "Noite",
+     "chegada": "17h",
+     "culto": "18h",
+     "time": "ecos"
+    }
+   ]
+  },
+  {
+   "data": "2027-01-31",
+   "cultos": [
+    {
+     "nome": "Manhã",
+     "chegada": "9h",
+     "culto": "10h",
+     "time": null
+    },
+    {
+     "nome": "Noite",
+     "chegada": "17h",
+     "culto": "18h",
+     "time": null
+    }
+   ]
+  }
+ ],
+ "briefs": {},
+ "checklist": [
+  "Chegar 1 hora antes para orar com a intercessão",
+  "Colete fechado e roupa adequada (bermuda não)",
+  "Conversa rápida com o líder antes do culto",
+  "Celular carregado e com espaço",
+  "15 fotos destaque até 20 min depois do culto",
+  "As outras 45 fotos até o dia seguinte"
+ ],
+ "guias": [
+  {
+   "titulo": "Fotografia",
+   "resumo": "O que entregar e como circular",
+   "itens": [
+    "Três momentos: templo antes do culto, altar e adoração, e o pós-culto.",
+    "15 destaques até 20 minutos depois do culto. As outras 45 até o dia seguinte.",
+    "Antes de subir: endireitar, ajustar a luz e corrigir a cor. Sem filtro pesado.",
+    "Circular sem atrapalhar quem está cultuando e evitar ficar muito tempo na frente das pessoas."
+   ]
+  },
+  {
+   "titulo": "Stories",
+   "resumo": "Contar o culto do começo ao fim",
+   "itens": [
+    "O que não pode faltar: chegada, louvor, um trecho da palavra e o convite para o próximo culto.",
+    "Gravar na vertical, com o som ambiente.",
+    "Mandar os vídeos para quem edita ao longo do culto, não só no final.",
+    "Não pedir para ninguém repetir uma reação.",
+    "Revisar o texto antes de publicar. Na dúvida, perguntar à liderança.",
+    "É só um guia. Fiquem livres, cuidando da história que contam."
+   ]
+  },
+  {
+   "titulo": "Quem está chegando",
+   "resumo": "As duas primeiras escalas",
+   "itens": [
+    "Você serve ao lado de alguém mais experiente nas duas primeiras vezes.",
+    "Todo mundo faz um pouco: foto e stories.",
+    "Não vai conseguir ir? Avise o líder do seu time o quanto antes."
+   ]
+  }
+ ]
+}
