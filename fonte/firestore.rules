@@ -18,7 +18,8 @@ service cloud.firestore {
         && request.resource.data.times is list && request.resource.data.times.size() <= 4;
       allow update: if admin()
         || (lider() && resource.data.papel == 'voluntario' && request.resource.data.papel == 'voluntario')
-        || (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome']) && nomeOk());
+        || (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'funcoes']) && nomeOk()
+            && request.resource.data.get('funcoes', []) is list && request.resource.data.get('funcoes', []).size() <= 4);
       allow delete: if admin();
     }
     match /eventos/{id} {

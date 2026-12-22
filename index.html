@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="versao" content="9">
 <title>Mídia Atitude SG</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
@@ -124,12 +125,36 @@ dialog#ag{max-height:92dvh;overflow:auto}
 button.cell{text-align:start;min-height:44px;display:block}.cell .n{display:flex;align-items:center}
 #mat .act{width:100%;margin-top:8px}#mat{padding-bottom:14px}
 #ag form .act{width:100%;margin-top:8px}
+html,body{overscroll-behavior:none}
+.view{overflow-x:hidden;overscroll-behavior:contain}
+dialog#ag{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+#atual{width:100%;text-align:start;margin-bottom:12px;padding:12px 14px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+#ed{width:100%;max-width:480px;height:100dvh;max-height:100dvh;margin:0 auto;border:0;padding:0;background:var(--bg);color:var(--ink);overflow:hidden}
+#ed::backdrop{background:var(--bg)}
+#ff{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.edh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) 18px 6px;border-bottom:1px solid var(--line)}
+.edh button{font-weight:650;padding:0}.edh #edx{justify-self:start;color:var(--mut);font-weight:400}.edh #eds{justify-self:end}
+.edc{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:2px 18px max(32px,env(safe-area-inset-bottom))}
+.edc>.act{width:100%;margin-top:22px}
+.edc h3{margin:24px 0 2px}.edc .duo{margin-bottom:0}
+.campo input,.campo textarea{display:block;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;line-height:1.3}
+.campo input[type=date],.campo input[type=time]{padding-block:12px}
+.campo input::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
+.eu{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.av{width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:650;font-size:20px}
+.fx{display:grid;gap:10px;margin:18px 0 0;padding:14px 0;border-block:1px solid var(--line)}
+.fx div{display:grid;grid-template-columns:76px 1fr;align-items:baseline}
+.fx dt{color:var(--mut);font-size:14px}.fx dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:600}.fx dd span{display:inline-flex;align-items:center}
+#pf h3,#equipe h3{margin:30px 0 2px}#equipe h3.th{display:flex;align-items:center;font-size:17px;font-weight:650;color:var(--ink);letter-spacing:-.015em}
+#pfrod{margin-top:26px;border-top:1px solid var(--line)}
+div.lin{cursor:default}
 </style>
 </head>
 <body>
 <div id="app">
 <main style="min-height:0">
 <section class="view" id="v-inicio">
+  <button id="atual" hidden></button>
   <button id="novo" hidden></button>
   <div id="meu"></div>
   <div id="depois"></div>
@@ -156,11 +181,17 @@ button.cell{text-align:start;min-height:44px;display:block}.cell .n{display:flex
   <div id="guias" style="margin-top:8px"></div>
 </section>
 <section class="view" id="v-perfil" hidden>
-  <h1>Perfil</h1>
+  <div id="pf"></div>
   <div id="conta"></div>
-  <h3>Seu time</h3>
-  <div id="times"></div>
+  <div id="pftime"><h3>Seu time</h3><div id="times"></div></div>
+  <div id="pfrod"></div>
 </section>
+<section class="view" id="v-equipe" hidden>
+  <button class="volta" id="volta2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
+  <h1>Equipe</h1>
+  <div id="equipe"></div>
+</section>
+<dialog id="ed" aria-labelledby="edt"><form id="ff"><div class="edh"><button type="button" id="edx">Cancelar</button><b id="edt"></b><button id="eds">Salvar</button></div><div class="edc" id="edb"></div></form></dialog>
 <dialog id="ag" aria-labelledby="agt"><h2 id="agt"></h2><p id="agp"></p><div id="agb"></div></dialog>
 </main>
 <nav aria-label="Principal" id="nav"></nav>
@@ -181,7 +212,8 @@ const T={
 const ORD=['manha','sent','inc','ecos'];
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // LOCAL = escala do dados.json; NUVEM = eventos do banco (só com conta aprovada); EV = o que está valendo
-let LISTA=[],GUIAS=[],QUANDO='',LOCAL=[],NUVEM=null,EV=[],GENTE=[],eu=null,hoje,sel=null;
+let LISTA=[],GUIAS=[],QUANDO='',LOCAL=[],NUVEM=null,EV=[],GENTE=[],PEND=[],eu=null,hoje,sel=null;
+const V=+document.querySelector('meta[name=versao]').content,FUN={fotografia:'Fotografia',stories:'Stories'},PAPEL={voluntario:'Voluntário',lider:'Líder',admin:'Coordenação'};
 let meus=[].concat(store.get('time',[])).filter(k=>T[k]&&k!='todos'),travado=false;
 const hhmm=x=>{const m=/^(\d{1,2})(?:h|:)(\d{2})?$/.exec(String(x||'').trim());return m?m[1].padStart(2,'0')+':'+(m[2]||'00'):'00:00'};
 const hr=x=>{const[h,m]=x.split(':');return +h+'h'+(m!='00'?m:'')};
@@ -281,8 +313,35 @@ function times(){
  $('times').innerHTML=ORD.map(k=>{const t=T[k],m=meus.includes(k),g=doTime(k),nomes=g.map((p,j)=>esc(p.nome)+(!p.id&&j==0&&t.lid?' (líder)':'')).join(', ');
   return`<button class="lin" ${travado?'disabled style="cursor:default"':`data-t="${k}"`} aria-pressed="${m}"><span><span class="t">${sq(t)}${esc(t.n)}</span><small>${nomes}</small></span>${m?certo:''}</button>`}).join('')+(travado?'<p class="note">Seu time é definido pela liderança.</p>':'');
 }
+function perfil(){
+ const on=!!eu;$('pftime').hidden=on;$('conta').hidden=on;
+ if(!on)$('pf').innerHTML='<h1>Perfil</h1>';
+ else{const l=minhas(),fs=(eu.funcoes||[]).map(f=>FUN[f]).filter(Boolean),ini=eu.nome.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  $('pf').innerHTML=`<div class="eu"><span class="av">${esc(ini)}</span><div><h1>${esc(eu.nome)}</h1><p class="sub" style="margin:2px 0 0">${PAPEL[eu.papel]||''}</p></div><button class="tirar" data-a="eu">Editar</button></div>
+<dl class="fx"><div><dt>Time</dt><dd>${meus.map(k=>`<span>${sq(T[k])}${esc(T[k].n)}</span>`).join('')||'Sem time ainda'}</dd></div><div><dt>Funções</dt><dd>${fs.length?esc(fs.join(', ')):'<button class="tirar" style="padding:0;min-height:0" data-a="eu">Escolher</button>'}</dd></div></dl>
+<h3>Minhas escalas</h3>${l.slice(0,3).map(e=>{const x=e.nuvem&&e.r[eu.uid];return`<button class="lin" data-e="${esc(e.id)}"><span><span class="t">${curto(e.dt)}<small style="display:inline;margin:0 0 0 8px;font-weight:400">${sem3(e.dt)}, ${hr(e.ch)}</small></span><small>${esc(com(e))}${x&&x.vai?', confirmado':e.nuvem?', falta confirmar':''}</small></span>${seta}</button>`}).join('')||'<p class="sub">Nenhuma por enquanto.</p>'}
+<button class="lin" data-a="mes"><span class="t">Escala completa</span>${seta}</button>
+<button class="lin" data-a="equipe"><span><span class="t">Equipe</span>${lider()&&PEND.length?`<small><i class="tally"></i>${PEND.length} para aprovar</small>`:''}</span>${seta}</button>`}
+ $('pfrod').innerHTML=`<button class="lin" data-a="atualizar"><span class="t">Atualizar o app</span>${seta}</button>${inst?'':`<button class="lin" data-a="instalar"><span class="t">Instalar no celular</span>${seta}</button>`}${on?'<button class="lin" data-a="sair"><span class="t">Sair da conta</span></button>':''}<p class="note">Versão ${V}</p>`;
+}
+function equipe(){
+ const pl=p=>{const d=[p.status!='ativo'?'Aguardando aprovação':'',p.papel&&p.papel!='voluntario'?PAPEL[p.papel]:'',...(p.funcoes||[]).map(f=>FUN[f]).filter(Boolean)].filter(Boolean).join(', '),tag=lider()?'button':'div';
+  return`<${tag} class="lin" data-p="${esc(p.id)}"><span><span class="t">${p.status!='ativo'?'<i class="tally"></i>':''}${esc(p.nome)}</span>${d?`<small>${esc(d)}</small>`:''}</span>${lider()?seta:''}</${tag}>`};
+ let h=lider()&&PEND.length?'<h3>Para aprovar</h3>'+PEND.map(pl).join(''):'';
+ for(const k of ORD){const g=GENTE.filter(p=>(p.times||[]).includes(k)),f=[T[k].lid,...(T[k].g||[])].filter(Boolean);
+  h+=`<h3 class="th">${sq(T[k])}${esc(T[k].n)}</h3>`+(g.length?g.map(pl).join(''):`<p class="sub" style="margin:2px 0 4px">${f.length?esc(f.join(', '))+'. Ainda sem conta no app.':'Ninguém ainda.'}</p>`)}
+ const o=GENTE.filter(p=>!(p.times||[]).some(k=>T[k]&&k!='todos'));if(o.length)h+='<h3>Sem time</h3>'+o.map(pl).join('');
+ $('equipe').innerHTML=h}
+function editarEu(){let fs=[...(eu.funcoes||[])];
+ const bt=()=>Object.entries(FUN).map(([k,n])=>`<button class="lin" type="button" data-k="${k}" aria-pressed="${fs.includes(k)}"><span class="t">${n}</span>${fs.includes(k)?certo:''}</button>`).join('');
+ folha('Meu cadastro','',`<form id="mf"><label class="campo">Como o time te chama<input id="mn" required maxlength="40" value="${esc(eu.nome)}"></label><h3>Funções</h3><div id="mt">${bt()}</div><button class="act p" style="margin-top:18px">Salvar</button></form>`);
+ $('mt').onclick=x=>{const b=x.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;fs=fs.includes(k)?fs.filter(y=>y!=k):[...fs,k];$('mt').innerHTML=bt()};
+ $('mf').onsubmit=x=>{x.preventDefault();const nome=$('mn').value.trim();if(!nome)return;$('ag').close();MIDIA.acoes.eu({nome,funcoes:fs}).catch(falhou)}}
+async function atualizar(b){const t=b?.querySelector?.('.t');if(t)t.textContent='Atualizando...';else if(b)b.textContent='Atualizando...';
+ try{const g=await navigator.serviceWorker?.getRegistration();await g?.update()}catch{}location.reload()}
+async function checar(){try{const g=await fetch('./',{cache:'no-store'});if(!g.ok||g.headers.get('x-salvo'))return;const m=/name="versao" content="(\d+)"/.exec(await g.text());if(m&&+m[1]>V){$('atual').innerHTML='<i class="tally"></i>Tem atualização. Toque para atualizar';$('atual').hidden=false}}catch{}}
 function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l])=>`<details class="g"><summary><div><h2>${esc(a)}</h2><p>${esc(b)}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
-function tudo(){montar();inicio();mes();times();guias();faixa();if(sel){if(ev(sel))evento();else if(!$('v-ev').hidden)ir(aba)}}
+function tudo(){montar();inicio();mes();times();guias();faixa();perfil();if(eu)equipe();else if(!$('v-equipe').hidden)ir('perfil');if(sel){if(ev(sel))evento();else if(!$('v-ev').hidden)ir(aba)}}
 
 function editar(e){
  const novo=!e,dom=new Date(hoje);dom.setDate(dom.getDate()+(7-dom.getDay())%7);const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -290,7 +349,7 @@ function editar(e){
  let ts=[...e.times],ps=[...e.pessoas],td=e.todos;
  const bt=()=>ORD.map(k=>`<button class="lin" type="button" data-k="${k}" aria-pressed="${ts.includes(k)}"><span class="t">${sq(T[k])}${esc(T[k].n)}</span>${ts.includes(k)?certo:''}</button>`).join('')+`<button class="lin" type="button" data-k="todos" aria-pressed="${td}"><span><span class="t">Aberto para quem puder</span><small>Cada um confirma se vai</small></span>${td?certo:''}</button>`,
   bp=()=>GENTE.map(p=>`<button class="lin" type="button" data-p="${esc(p.id)}" aria-pressed="${ps.includes(p.id)}"><span class="t">${esc(p.nome)}</span>${ps.includes(p.id)?certo:''}</button>`).join('')||'<p class="sub" style="padding-bottom:14px">Ninguém com conta aprovada ainda.</p>';
- folha(novo?'Novo evento':'Editar evento','',`<form id="ff"><label class="campo">Nome<input id="fn" required maxlength="40" value="${esc(e.nome)}" list="fnl"><datalist id="fnl"><option value="Manhã"><option value="Noite"></datalist></label>
+ $('edt').textContent=novo?'Novo evento':'Editar evento';$('edb').innerHTML=`<label class="campo">Nome<input id="fn" required maxlength="40" value="${esc(e.nome)}" list="fnl"><datalist id="fnl"><option value="Manhã"><option value="Noite"></datalist></label>
   <label class="campo">Data<input id="fd" type="date" required value="${esc(e.data)}"></label>
   <div class="duo"><label class="campo">Chegada<input id="fc" type="time" required value="${e.ch}"></label><label class="campo">Culto<input id="fu" type="time" required value="${e.cu}"></label></div>
   <h3>Quem serve</h3><div id="ft">${bt()}</div>
@@ -298,15 +357,15 @@ function editar(e){
   <label class="campo">Brief, um item por linha<textarea id="fb" rows="4">${esc(e.brief.join('\n'))}</textarea></label>
   <label class="campo">Link do álbum no Lightroom<input id="fl" type="url" inputmode="url" placeholder="https://" value="${esc(e.lr)}"></label>
   <label class="campo">Link da pasta no Drive<input id="fg" type="url" inputmode="url" placeholder="https://" value="${esc(e.drive)}"></label>
-  <p class="aviso" id="ferr"></p><button class="act p">Salvar</button>${novo?'':'<button class="act" type="button" id="fx">Excluir evento</button>'}</form>`);
+  <p class="aviso" id="ferr"></p>${novo?'':'<button class="act" type="button" id="fx">Excluir evento</button>'}`;$('ed').showModal();$('edb').scrollTop=0;
  const cont=()=>$('fpc').textContent=ps.length?ps.length+' marcada'+(ps.length>1?'s':''):'';cont();
  $('ft').onclick=x=>{const b=x.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k=='todos')td=!td;else ts=ts.includes(k)?ts.filter(y=>y!=k):[...ts,k];$('ft').innerHTML=bt()};
  $('fp').onclick=x=>{const b=x.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;ps=ps.includes(k)?ps.filter(y=>y!=k):[...ps,k];$('fp').innerHTML=bp();cont()};
  $('ff').onsubmit=x=>{x.preventDefault();const l=$('fl').value.trim(),g=$('fg').value.trim();
   if((l&&!link(l))||(g&&!link(g))){$('ferr').textContent='Os links precisam começar com https://';return}
   const d={nome:$('fn').value.trim(),data:$('fd').value,chegada:$('fc').value,culto:$('fu').value,times:ts,pessoas:ps,todos:td,brief:$('fb').value.split('\n').map(y=>y.trim()).filter(Boolean),lightroom:l,drive:g};
-  $('ag').close();MIDIA.acoes.salvar(novo?null:e.id,d).catch(falhou)};
- if(!novo)$('fx').onclick=()=>{if($('fx').dataset.c){$('ag').close();ir(aba);MIDIA.acoes.excluir(e.id).catch(falhou)}else{$('fx').dataset.c=1;$('fx').textContent='Toque de novo para excluir'}};
+  $('ed').close();MIDIA.acoes.salvar(novo?null:e.id,d).catch(falhou)};
+ if(!novo)$('fx').onclick=()=>{if($('fx').dataset.c){$('ed').close();ir(aba);MIDIA.acoes.excluir(e.id).catch(falhou)}else{$('fx').dataset.c=1;$('fx').textContent='Toque de novo para excluir'}};
 }
 
 const ABAS=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['mes','Escala','<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/>'],['guias','Guias','<path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/>'],['perfil','Perfil','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.600-7 8-7s8 2.600 8 7"/>']];
@@ -315,9 +374,10 @@ let aba='inicio';
 function abrir(h){
  let[v,...id]=(h||'').split('/');id=decodeURIComponent(id.join('/'));
  if(v=='ev'){if(ev(id)){sel=id;evento()}else v='inicio'}
+ else if(v=='equipe'){if(eu)aba='perfil';else v='perfil'}
  else if(!ABAS.some(a=>a[0]==v))v='inicio';
- if(v!='ev')aba=v;
- ['ev',...ABAS.map(a=>a[0])].forEach(k=>$('v-'+k).hidden=k!=v);
+ if(v!='ev'&&v!='equipe')aba=v;
+ ['ev','equipe',...ABAS.map(a=>a[0])].forEach(k=>$('v-'+k).hidden=k!=v);
  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v==aba?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  $('v-'+v).scrollTop=0}
 const ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v},ver=id=>ir('ev/'+encodeURIComponent(id));
@@ -327,7 +387,12 @@ const toque=e=>{const b=e.target.closest('[data-e],[data-t]');if(!b)return;
  if(b.dataset.e)return ver(b.dataset.e);
  if(travado)return;const k=b.dataset.t;meus=meus.includes(k)?meus.filter(x=>x!=k):[...meus,k];store.set('time',meus);tudo()};
 ['meu','depois','meses','times'].forEach(x=>$(x).onclick=toque);
-$('volta').onclick=()=>ir(aba);
+$('volta').onclick=()=>ir(aba);$('volta2').onclick=()=>ir('perfil');$('edx').onclick=()=>$('ed').close();$('atual').onclick=()=>atualizar($('atual'));
+const acao=e=>{const b=e.target.closest('[data-a],[data-e],[data-p]');if(!b)return;
+ if(b.dataset.e)return ver(b.dataset.e);
+ if(b.dataset.p)return lider()&&MIDIA.acoes.pessoa(b.dataset.p);
+ const a=b.dataset.a;if(a=='mes'||a=='equipe')ir(a);else if(a=='eu')editarEu();else if(a=='atualizar')atualizar(b);else if(a=='instalar')instalar();else if(a=='sair')MIDIA.acoes.sair()};
+['pf','pfrod','equipe'].forEach(x=>$(x).onclick=acao);
 $('edit').onclick=()=>editar(ev(sel));
 $('mesacts').onclick=e=>{if(e.target.id=='novoev')editar(null);
  if(e.target.id=='imp'){e.target.disabled=true;e.target.textContent='Passando...';MIDIA.acoes.importar(LOCAL.filter(x=>x.dt>=hoje).map(x=>({nome:x.nome,data:x.data,chegada:x.ch,culto:x.cu,times:x.times,pessoas:[],todos:x.todos,brief:x.brief,lightroom:'',drive:''}))).catch(falhou)}};
@@ -340,7 +405,7 @@ $('env').onclick=async()=>{const e=ev(sel),t=`*Mídia, ${semana(e.dt).toLowerCas
 
 window.MIDIA={T,ORD,esc,sq,seta,certo,folha,fechar:()=>$('ag').close(),acoes:{},get meus(){return meus},
  // chamado pelo conta.js: estado da conta aprovada (ou null)
- nuvem(s){const era=travado;eu=s?s.eu:null;GENTE=s?s.gente:[];NUVEM=s&&s.eventos?s.eventos.map(x=>norm(x,true)):null;travado=!!s;
+ nuvem(s){const era=travado;eu=s?s.eu:null;GENTE=s?s.gente:[];PEND=s&&s.pendentes||[];NUVEM=s&&s.eventos?s.eventos.map(x=>norm(x,true)):null;travado=!!s;
   if(s){meus=(s.eu.times||[]).filter(k=>T[k]&&k!='todos');store.set('time',meus)}
   if((s||era)&&LOCAL.length)tudo()}};
 let texto='';
@@ -351,14 +416,15 @@ async function sincronizar(){
  catch(e){if(!(e instanceof TypeError&&/fetch|load|network/i.test(e.message)))console.error(e);if(texto)estado(false);else $('meu').innerHTML='<h1>Sem internet</h1><p class="sub">Conecte uma vez para o app guardar a escala no celular.</p>'}
 }
 sincronizar().then(()=>{abrir(location.hash.slice(1));import('./conta.js').catch(e=>console.warn('conta',e))});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar().then(()=>LOCAL.length&&tudo())});addEventListener('online',()=>sincronizar());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sincronizar().then(()=>LOCAL.length&&tudo());checar()}});setTimeout(checar,15000);addEventListener('online',()=>sincronizar());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let pedir;
 if(inst)navigator.storage?.persist?.();else $('instlin').hidden=false;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedir=e});
 addEventListener('appinstalled',()=>$('instlin').hidden=true);
-$('instlin').onclick=()=>{folha('Instalar no celular',ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abriu pelo WhatsApp? Abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".',pedir?'<button class="act p" id="agins" style="width:100%">Instalar agora</button>':'');
+const instalar=()=>{folha('Instalar no celular',ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abriu pelo WhatsApp? Abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".',pedir?'<button class="act p" id="agins" style="width:100%">Instalar agora</button>':'');
  if(pedir)$('agins').onclick=()=>{pedir.prompt();$('ag').close()}};
+$('instlin').onclick=instalar;
 }
 </script>
 </body>

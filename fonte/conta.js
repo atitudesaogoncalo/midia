@@ -25,11 +25,7 @@ function pintar(){
   $('cf').onsubmit=async e=>{e.preventDefault();const nome=$('cn').value.trim();if(!nome)return;
    try{await setDoc(doc(db,'pessoas',user.uid),{nome,email:user.email,times:M.meus.slice(0,4),papel:'voluntario',status:'pendente',criado:serverTimestamp()})}catch(x){$('cerr').textContent=erro(x)}}}
  else if(eu.status!='ativo')c.innerHTML=`<h3>Cadastro enviado</h3><p class="sub">${esc(eu.nome)}, falta a liderança aprovar.</p>${sair}`;
- else{const p=gente.filter(x=>x.status!='ativo'),a=gente.filter(x=>x.status=='ativo');
-  const lin=x=>`<button class="lin" data-p="${esc(x.id)}"><span><span class="t">${x.status!='ativo'?'<i class="tally"></i>':''}${esc(x.nome)}</span><small>${x.status!='ativo'?'Aguardando aprovação':esc(nomesTimes(x.times)||'Sem time')+(x.papel!='voluntario'?', '+PAPEL[x.papel].toLowerCase():'')}</small></span>${M.seta}</button>`;
-  c.innerHTML=`<div class="lin"><span><span class="t">${esc(eu.nome)}</span><small>${esc(user.email)}${eu.papel!='voluntario'?', '+PAPEL[eu.papel].toLowerCase():''}</small></span><button class="tirar" id="cs">Sair</button></div>`+
-   (lider()?(p.length?`<h3>Para aprovar</h3>${p.map(lin).join('')}`:'')+`<h3>Pessoas</h3>${a.map(lin).join('')||'<p class="sub">Ninguém aprovado ainda.</p>'}`:'');
-  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pessoa(gente.find(x=>x.id==b.dataset.p)))}
+ else{c.innerHTML='';return}
  $('cs').onclick=()=>signOut(auth);
 }
 
@@ -42,23 +38,27 @@ function entrar(){
   sendPasswordResetEmail(auth,m).then(()=>$('eerr').textContent='Enviamos um e-mail para você criar outra senha.').catch(e=>$('eerr').textContent=erro(e))};
 }
 
-function pessoa(x){if(!x)return;let t=[...(x.times||[])];
+const FUN={fotografia:'Fotografia',stories:'Stories'};
+function pessoa(x){if(!x)return;let t=[...(x.times||[])],f=[...(x.funcoes||[])];
+ const bf=()=>Object.entries(FUN).map(([k,n])=>`<button class="lin" type="button" data-f="${k}" aria-pressed="${f.includes(k)}"><span class="t">${n}</span>${f.includes(k)?M.certo:''}</button>`).join('');
  const bt=()=>M.ORD.map(k=>`<button class="lin" type="button" data-k="${k}" aria-pressed="${t.includes(k)}"><span class="t">${M.sq(M.T[k])}${M.T[k].n}</span>${t.includes(k)?M.certo:''}</button>`).join('');
- M.folha(x.nome,x.email,`<div id="pt">${bt()}</div>${admin()&&x.id!=user.uid?`<label class="campo">Papel<select id="pp">${Object.entries(PAPEL).map(([k,n])=>`<option value="${k}" ${x.papel==k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<p class="aviso" id="perr"></p><button class="act p" id="ps">${x.status!='ativo'?'Aprovar':'Salvar'}</button>${admin()&&x.id!=user.uid?'<button class="act" id="px">Remover do app</button>':''}`);
+ M.folha(x.nome,x.email,`<h3>Time</h3><div id="pt">${bt()}</div><h3>Funções</h3><div id="pf2">${bf()}</div>${admin()&&x.id!=user.uid?`<label class="campo">Papel<select id="pp">${Object.entries(PAPEL).map(([k,n])=>`<option value="${k}" ${x.papel==k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<p class="aviso" id="perr"></p><button class="act p" id="ps">${x.status!='ativo'?'Aprovar':'Salvar'}</button>${admin()&&x.id!=user.uid?'<button class="act" id="px">Remover do app</button>':''}`);
  $('pt').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;t=t.includes(k)?t.filter(y=>y!=k):[...t,k];$('pt').innerHTML=bt()};
+ $('pf2').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const k=b.dataset.f;f=f.includes(k)?f.filter(y=>y!=k):[...f,k];$('pf2').innerHTML=bf()};
  const ok=r=>r.then(()=>M.fechar()).catch(e=>$('perr').textContent=erro(e));
- $('ps').onclick=()=>ok(updateDoc(doc(db,'pessoas',x.id),{times:t,status:'ativo',...($('pp')?{papel:$('pp').value}:{})}));
+ $('ps').onclick=()=>ok(updateDoc(doc(db,'pessoas',x.id),{times:t,funcoes:f,status:'ativo',...($('pp')?{papel:$('pp').value}:{})}));
  if($('px'))$('px').onclick=()=>{if($('px').dataset.c)ok(deleteDoc(doc(db,'pessoas',x.id)));else{$('px').dataset.c=1;$('px').textContent='Toque de novo para remover'}};
 }
 
 // Avisa o app: conta aprovada, pessoas ativas e eventos do banco (null enquanto não carregou)
-const avisar=()=>M.nuvem(eu?.status=='ativo'?{eu:{uid:user.uid,nome:eu.nome,papel:eu.papel,times:eu.times||[]},gente:gente.filter(p=>p.status=='ativo'),eventos:evs}:null);
+const avisar=()=>M.nuvem(eu?.status=='ativo'?{eu:{uid:user.uid,nome:eu.nome,email:user.email,papel:eu.papel,times:eu.times||[],funcoes:eu.funcoes||[]},gente:gente.filter(p=>p.status=='ativo'),pendentes:lider()?gente.filter(p=>p.status!='ativo'):[],eventos:evs}:null);
 function ouvir(){const on=eu?.status=='ativo';
  if(on&&!pGente)pGente=onSnapshot(collection(db,'pessoas'),s=>{gente=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));avisar();pintar()},e=>console.warn(e));
  if(on&&!pEv){const c=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
   pEv=onSnapshot(query(collection(db,'eventos'),where('data','>=',c)),s=>{evs=s.docs.map(d=>({id:d.id,...d.data()}));avisar()},e=>console.warn(e))}
  if(!on){pGente?.();pEv?.();pGente=pEv=null;gente=[];evs=null}}
 M.acoes={
+ pessoa:id=>pessoa(gente.find(x=>x.id==id)),sair:()=>signOut(auth),eu:p=>updateDoc(doc(db,'pessoas',user.uid),p),
  responder:(id,p)=>updateDoc(doc(db,'eventos',id),Object.fromEntries(Object.entries(p).map(([k,v])=>[`r.${user.uid}.${k}`,v]))),
  salvar:(id,d)=>id?updateDoc(doc(db,'eventos',id),d):addDoc(collection(db,'eventos'),{...d,r:{},criado:serverTimestamp()}),
  excluir:id=>deleteDoc(doc(db,'eventos',id)),
