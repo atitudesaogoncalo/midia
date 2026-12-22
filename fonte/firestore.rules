@@ -30,6 +30,15 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r'])
         && request.resource.data.r.diff(resource.data.get('r', {})).affectedKeys().hasOnly([request.auth.uid]));
     }
+    // Felicitômetro (ainda não publicado no console: só quando o Caio mandar ligar)
+    match /humor/{id} {
+      allow read: if admin() || (request.auth != null && id.split('_')[1] == request.auth.uid);
+      allow create, update: if ativo() && id == request.resource.data.semana + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'semana', 'nota', 'texto', 'criado'])
+        && request.resource.data.nota is int && request.resource.data.nota >= 0 && request.resource.data.nota <= 5
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 300;
+    }
     match /config/{id} {
       allow read: if ativo();
       allow write: if admin();
