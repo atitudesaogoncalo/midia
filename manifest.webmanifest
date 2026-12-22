@@ -33,5 +33,44 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "id": "/midia/",
+ "shortcuts": [
+  {
+   "name": "Escala",
+   "url": "./#mes",
+   "icons": [
+    {
+     "src": "icone-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Guias",
+   "url": "./#guias",
+   "icons": [
+    {
+     "src": "icone-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "tela-1.png",
+   "sizes": "780x1688",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Próximo culto"
+  },
+  {
+   "src": "tela-2.png",
+   "sizes": "780x1688",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Escala do mês"
+  }
  ]
 }

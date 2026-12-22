@@ -57,19 +57,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #inst{margin-top:14px;padding:16px;border-radius:14px;background:var(--red);color:light-dark(#fff6e6,#1d0f0b)}
 #inst p{margin:6px 0 10px}#inst button{border-radius:10px;font-weight:750;padding:0 16px;margin-right:6px;box-shadow:inset 0 0 0 2px currentColor}
 #brief ul{padding-left:20px;display:grid;gap:8px}#brief li::marker{color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#meu .act{flex:1;justify-content:center;padding:0 8px;font-size:15px;white-space:nowrap}
+.act{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:11px;border:1.5px solid var(--line);font-weight:700;color:var(--ink);text-decoration:none;background:var(--bg)}
+#novo{width:100%;text-align:start;margin-bottom:12px;padding:12px 16px;border-radius:14px;background:var(--red);color:light-dark(#fff6e6,#1d0f0b);font-weight:750}
+.check h3{font-size:15px;font-weight:750;color:var(--red);margin:16px 0 2px}
 .note{color:var(--mut);font-size:14px;margin-top:22px}
 </style>
 <section class="view" id="v-inicio">
   <div class="top"><div><p id="rel"></p><h1 id="dia"></h1></div>
     <button id="prev" aria-label="Domingo anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="nxt" aria-label="Próximo domingo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <button id="novo" hidden></button>
   <div id="turnos"></div>
   <div id="inst" hidden><h2>Coloque no seu celular</h2><p id="insttxt"></p><button id="instbt" hidden>Instalar agora</button><button id="instx">Agora não</button></div>
-  <p class="next" id="meu"></p>
+  <div class="next" id="meu"></div>
   <div class="sec"><h2>Checklist do dia</h2><span id="cont"></span></div>
   <div class="check" id="check"></div>
   <div class="sec"><h2>Brief</h2></div>
   <div id="brief"></div>
+  <div class="acts" style="margin-top:22px"><button class="act" id="env">Compartilhar este dia</button></div>
   <p class="note" id="estado"></p>
 </section>
 
@@ -98,12 +105,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 .team ul{list-style:none;padding:0;margin:34px 0 14px;display:flex;flex-wrap:wrap;gap:6px}
 .team li{background:var(--c);border:1.5px solid var(--on);border-radius:99px;padding:4px 12px;font-weight:650}
 .team li.l{background:var(--on);color:var(--c)}
+.team .act{width:100%;justify-content:center;margin-top:8px;background:transparent;color:var(--on);border-color:var(--on);border-radius:12px}
 .team button{width:100%;border-radius:12px;background:var(--on);color:var(--c);font-weight:750}
 .team button[aria-pressed=true]{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px var(--on)}
 </style>
 <section class="view" id="v-times" hidden>
   <h1>Times</h1>
-  <p style="color:var(--mut);margin-top:6px">Escolha o seu, e o app avisa quando é a sua vez.</p>
+  <p style="color:var(--mut);margin-top:6px">Escolha o seu para ver a sua próxima data. Serve em dois times? Marque os dois.</p>
   <div id="times"></div>
 </section>
 
@@ -151,11 +159,23 @@ let DIAS=[],LISTA=[],GUIAS=[],BRIEF={},QUANDO='';
 function carregar(d){
  for(const[k,v]of Object.entries(d.times))if(T[k])Object.assign(T[k],{n:esc(v.nome),lid:esc(v.lider),g:(v.gente||[]).map(esc),q:esc(v.quando)});
  DIAS=d.dias.map(x=>{const[y,m,z]=x.data.split('-').map(Number);return{id:x.data,dt:new Date(y,m-1,z),s:x.cultos.map(c=>({p:esc(c.nome),ch:esc(c.chegada),cu:esc(c.culto),t:c.time}))}});
- LISTA=d.checklist.map(esc);GUIAS=d.guias.map(g=>[esc(g.titulo),esc(g.resumo),g.itens.map(esc)]);BRIEF=d.briefs||{};QUANDO=esc(d.atualizado);
+ LISTA=d.checklist.map(g=>[esc(g.grupo),g.itens.map(esc)]);GUIAS=d.guias.map(g=>[esc(g.titulo),esc(g.resumo),g.itens.map(esc)]);BRIEF=d.briefs||{};QUANDO=esc(d.atualizado);
 }
 let hoje,prox=0,i=0;
 function calc(){hoje=new Date();hoje.setHours(0,0,0,0);prox=DIAS.findIndex(d=>d.dt>=hoje);if(prox<0)prox=DIAS.length-1}
-let meu=store.get('time',null);if(!T[meu])meu=null;
+let meus=[].concat(store.get('time',[])).filter(k=>T[k]&&k!='todos');
+const ios=/iPhone|iPad/.test(navigator.userAgent),zap=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const base=location.href.split(/[?#]/)[0].replace(/[^/]*$/,'');
+const hora=h=>{const[a,b]=h.split('h');return[+a,+b||0]};
+const turno=p=>p=='Manhã'?'de manhã':p=='Noite'?'à noite':'';
+const semana=d=>{const x=fmt(d,{weekday:'long'}).replace('-feira','');return x[0].toUpperCase()+x.slice(1)};
+// iPhone assina a agenda do time (atualiza sozinha); nos outros abre a data no Google Agenda
+function agenda(k){
+ if(ios)return base.replace(/^https?/,'webcal')+'agenda/'+k+'.ics';
+ const d=DIAS.find(d=>d.dt>=hoje&&d.s.some(s=>s.t==k));if(!d)return'';
+ const s=d.s.find(s=>s.t==k),z=(h,m)=>{const x=new Date(d.dt);x.setHours(h+m,hora(m?s.cu:s.ch)[1]);return x.toISOString().replace(/[-:]|\.\d+/g,'')};
+ return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Mídia: '+T[k].n,dates:z(hora(s.ch)[0],0)+'/'+z(hora(s.cu)[0],2),details:`Chegada ${s.ch}, culto ${s.cu}. ${base}`,location:'Igreja Batista Atitude São Gonçalo'});
+}
 const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o),curto=d=>fmt(d,{day:'2-digit',month:'2-digit'});
 const sty=t=>`style="--c:${t.c};--on:${t.on}"`;
 const vazio={n:'A combinar',c:'#6b5149',on:'#fff6e6',a:''};
@@ -163,25 +183,32 @@ const vazio={n:'A combinar',c:'#6b5149',on:'#fff6e6',a:''};
 function inicio(){
  const d=DIAS[i],dif=Math.round((d.dt-hoje)/864e5);
  $('dia').textContent=fmt(d.dt,{day:'numeric',month:'long'});
- $('rel').textContent=(d.dt.getDay()?'Quinta':'Domingo')+(dif==0?', é hoje':dif==1?', é amanhã':dif>1?`, faltam ${dif} dias`:', já passou');
+ $('rel').textContent=semana(d.dt)+(dif==0?', é hoje':dif==1?', é amanhã':dif>1?`, faltam ${dif} dias`:', já passou');
  $('prev').disabled=i==0;$('nxt').disabled=i==DIAS.length-1;
- $('turnos').innerHTML=d.s.map(s=>{const t=T[s.t]||vazio;return`<article class="turn" ${sty(t)}>${art(t)}<div class="when"><span>${s.p}<br>Chegada ${s.ch}, culto ${s.cu}</span></div><div>${meu&&s.t==meu?'<span class="mine">É o seu time</span>':''}<h2>${t.n}</h2><p class="who">${t.lid?[t.lid,...t.g].join(', '):s.t?'Serve quem puder,<br>de todos os times':'5º domingo do mês'}</p></div></article>`}).join('');
- if(!meu)$('meu').innerHTML='Qual é o seu time? <button id="esc" style="color:var(--red);font-weight:750;min-height:0;padding:0;text-decoration:underline">Escolher agora</button>';
- else{const n=DIAS.find(d=>d.dt>=hoje&&d.s.some(s=>s.t==meu));$('meu').innerHTML=n?`Sua próxima vez: <b>${curto(n.dt)}, ${n.s.find(s=>s.t==meu).p=='Manhã'?'de manhã':'à noite'}</b>, com o time ${T[meu].n}.`:'Os próximos domingos do seu time ainda vão entrar.'}
- const f=store.get('chk.'+d.id,[]);
- $('check').innerHTML=LISTA.map((x,k)=>`<label><input type="checkbox" id="c${k}" ${f.includes(k)?'checked':''}><span>${x}</span></label>`).join('');
- $('cont').textContent=`${f.length} de ${LISTA.length}`;
+ $('turnos').innerHTML=d.s.map(s=>{const t=T[s.t]||vazio;return`<article class="turn" ${sty(t)}>${art(t)}<div class="when"><span>${s.p}<br>Chegada ${s.ch}, culto ${s.cu}</span></div><div>${meus.includes(s.t)?'<span class="mine">É o seu time</span>':''}<h2>${t.n}</h2><p class="who">${t.lid?[t.lid,...t.g].join(', '):s.t?'Serve quem puder,<br>de todos os times':'5º domingo do mês'}</p></div></article>`}).join('');
+ if(!meus.length)$('meu').innerHTML='Qual é o seu time? <button id="esc" style="color:var(--red);font-weight:750;min-height:0;padding:0;text-decoration:underline">Escolher agora</button>';
+ else{const n=DIAS.find(d=>d.dt>=hoje&&d.s.some(s=>meus.includes(s.t)));
+  if(!n)$('meu').innerHTML='As próximas datas do seu time ainda vão entrar.';
+  else{const s=n.s.find(s=>meus.includes(s.t)),t=T[s.t],q=`${curto(n.dt)}, ${turno(s.p)}`;
+   $('meu').innerHTML=`Sua próxima vez: <b>${q}</b>, com o time ${t.n}. Chegada ${s.ch}.<div class="acts"><a class="act" href="${esc(agenda(s.t))}" ${ios?'':'target="_blank" rel="noopener"'}>Pôr na agenda</a><a class="act" target="_blank" rel="noopener" href="${esc(zap(`Oi! Não vou conseguir servir na mídia no dia ${q} (time ${t.n}). Consegue me ajudar a ver alguém para o meu lugar?`))}">Não vou conseguir ir</a></div>`}}
+ const f=store.get('chk.'+d.id,[]);let k=0;
+ $('check').innerHTML=LISTA.map(([g,l])=>`<h3>${g}</h3>`+l.map(x=>`<label><input type="checkbox" id="c${k++}" ${f.includes(x)?'checked':''}><span>${x}</span></label>`).join('')).join('');
+ conta(f);
  const b=BRIEF[d.id];$('brief').innerHTML=b?.length?`<ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Ainda não saiu. Quando sair, aparece aqui e fica salvo no celular.</p>';
 }
+const itens=()=>LISTA.flatMap(g=>g[1]),conta=f=>$('cont').textContent=`${itens().filter(x=>f.includes(x)).length} de ${itens().length}`;
+function novo(){const d=DIAS.find(d=>d.dt>=hoje&&BRIEF[d.id]?.length&&store.get('lido.'+d.id,'')!=JSON.stringify(BRIEF[d.id]));
+ $('novo').hidden=!d;if(d){$('novo').textContent=`Brief novo: ${fmt(d.dt,{day:'numeric',month:'long'})}. Toque para ler.`;
+  $('novo').onclick=()=>{store.set('lido.'+d.id,JSON.stringify(BRIEF[d.id]));i=DIAS.indexOf(d);inicio();novo();$('brief').scrollIntoView({block:'center'})}}}
 function mes(){
  let u='',h='';
  DIAS.forEach((d,k)=>{const m=fmt(d.dt,{month:'long',year:'numeric'}).replace(' de ',' ');
   if(m!=u){h+=`<h2 class="mes">${m[0].toUpperCase()+m.slice(1)}</h2>`;u=m}
-  h+=`<button class="row ${d.dt<hoje?'past':''}" data-i="${k}"><span class="d">${fmt(d.dt,{day:'2-digit'})}<small>${d.dt.getDay()?'quinta':'domingo'}</small></span>${d.s.map(s=>{const t=T[s.t]||vazio;return`<span class="cell ${d.s.length==1?'full':''} ${s.t?'':'vago'}" ${sty(t)}><small>${s.p}</small>${t.n}</span>`}).join('')}</button>`});
+  h+=`<button class="row ${d.dt<hoje?'past':''}" data-i="${k}"><span class="d">${fmt(d.dt,{day:'2-digit'})}<small>${semana(d.dt).toLowerCase()}</small></span>${d.s.map(s=>{const t=T[s.t]||vazio;return`<span class="cell ${d.s.length==1?'full':''} ${s.t?'':'vago'}" ${sty(t)}><small>${s.p}</small>${t.n}</span>`}).join('')}</button>`});
  $('meses').innerHTML=h;
 }
 function times(){
- $('times').innerHTML=['manha','sent','inc','ecos'].map(k=>{const t=T[k];return`<article class="team" ${sty(t)}>${art(t)}<h2>${t.n}</h2><p>${t.q}</p><ul><li class="l">${t.lid}, líder</li>${t.g.map(x=>`<li>${x}</li>`).join('')}</ul><button data-t="${k}" aria-pressed="${meu==k}">${meu==k?'Este é o meu time':'Escolher este time'}</button></article>`}).join('');
+ $('times').innerHTML=['manha','sent','inc','ecos'].map(k=>{const t=T[k];return`<article class="team" ${sty(t)}>${art(t)}<h2>${t.n}</h2><p>${t.q}</p><ul><li class="l">${t.lid}, líder</li>${t.g.map(x=>`<li>${x}</li>`).join('')}</ul><button data-t="${k}" aria-pressed="${meus.includes(k)}">${meus.includes(k)?'Este é o meu time':'Escolher este time'}</button>${meus.includes(k)&&agenda(k)?`<a class="act" href="${esc(agenda(k))}" ${ios?'':'target="_blank" rel="noopener"'}>${ios?'Colocar todas as datas na agenda':'Colocar a próxima data na agenda'}</a>`:''}</article>`}).join('');
 }
 function guias(){$('guias').innerHTML=GUIAS.map(([a,b,l],k)=>`<details class="g" ${k?'':'open'}><summary><div><h2>${a}</h2><p>${b}</p></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
 const ABAS=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['mes','Escala','<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/>'],['times','Times','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>'],['guias','Guias','<path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/>']];
@@ -194,12 +221,16 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.v=='i
 $('prev').onclick=()=>{i--;inicio()};$('nxt').onclick=()=>{i++;inicio()};
 $('meu').onclick=e=>{if(e.target.id=='esc')ir('times')};
 $('meses').onclick=e=>{const b=e.target.closest('.row');if(b){i=+b.dataset.i;inicio();ir('inicio')}};
-$('times').onclick=e=>{const b=e.target.closest('button');if(b){meu=meu==b.dataset.t?null:b.dataset.t;store.set('time',meu);times();inicio()}};
-$('check').onchange=()=>{const f=LISTA.map((_,k)=>k).filter(k=>$('c'+k).checked);store.set('chk.'+DIAS[i].id,f);$('cont').textContent=`${f.length} de ${LISTA.length}`};
+$('times').onclick=e=>{const b=e.target.closest('button');if(b){const k=b.dataset.t;meus=meus.includes(k)?meus.filter(x=>x!=k):[...meus,k];store.set('time',meus);times();inicio()}};
+$('check').onchange=()=>{const f=itens().filter((_,k)=>$('c'+k).checked);store.set('chk.'+DIAS[i].id,f);conta(f)};
+$('env').onclick=async()=>{const d=DIAS[i],b=BRIEF[d.id],el=document.createElement('i');
+ el.innerHTML=`*Mídia, ${semana(d.dt).toLowerCase()}, ${fmt(d.dt,{day:'numeric',month:'long'})}*\n`+d.s.map(s=>`${s.p}: ${(T[s.t]||vazio).n}, chegada ${s.ch}`).join('\n');
+ const t=el.textContent+(b?.length?'\n\nO brief já está no app.':'')+'\n\n'+base;
+ if(navigator.share)try{await navigator.share({text:t})}catch{}else open(zap(t),'_blank')};
 let texto='';
 const estado=on=>$('estado').textContent=`Escala atualizada em ${QUANDO}.`+(on?'':' Você está sem internet, então esta é a última versão salva.');
 function usar(t,primeira){if(t==texto)return;texto=t;const sel=DIAS[i]?.id;carregar(JSON.parse(t));calc();
- const k=DIAS.findIndex(d=>d.id==sel);i=primeira||k<0?prox:k;inicio();mes();times();guias()}
+ const k=DIAS.findIndex(d=>d.id==sel);i=primeira||k<0?prox:k;inicio();mes();times();guias();novo()}
 async function sincronizar(primeira){
  try{const r=await fetch('dados.json',{cache:'no-cache'});const on=r.ok&&!r.headers.get('x-salvo');usar(await r.text(),primeira);estado(on&&navigator.onLine)}
  catch{if(texto)estado(false);else $('rel').textContent='Conecte à internet para abrir pela primeira vez.'}
@@ -207,7 +238,7 @@ async function sincronizar(primeira){
 sincronizar(true).then(()=>abrir(location.hash.slice(1)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});addEventListener('online',()=>sincronizar());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent);let pedir;
+const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let pedir;if(inst)navigator.storage?.persist?.();
 if(!inst&&!store.get('instx',0)){$('inst').hidden=false;$('insttxt').textContent=ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Se abriu pelo WhatsApp, abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".'}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedir=e;$('instbt').hidden=false});
 $('instbt').onclick=()=>pedir?.prompt();$('instx').onclick=()=>{$('inst').hidden=true;store.set('instx',1)};

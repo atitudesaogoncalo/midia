@@ -157,12 +157,34 @@
  ],
  "briefs": {},
  "checklist": [
-  "Chegar 1 hora antes para orar com a intercessão",
-  "Colete fechado e roupa adequada (bermuda não)",
-  "Conversa rápida com o líder antes do culto",
-  "Celular carregado e com espaço",
-  "15 fotos destaque até 20 min depois do culto",
-  "As outras 45 fotos até o dia seguinte"
+  {
+   "grupo": "Antes do culto",
+   "itens": [
+    "Chegar 1 hora antes para orar com a intercessão",
+    "Colete fechado e roupa adequada (bermuda não)",
+    "Conversa rápida com o líder",
+    "Celular carregado e com espaço",
+    "Fotos do templo antes do culto",
+    "Stories da chegada"
+   ]
+  },
+  {
+   "grupo": "Durante",
+   "itens": [
+    "Fotos do altar e da adoração",
+    "Stories do louvor",
+    "Stories com um trecho da palavra"
+   ]
+  },
+  {
+   "grupo": "Depois",
+   "itens": [
+    "Fotos do pós-culto",
+    "Stories com o convite para o próximo culto",
+    "15 fotos destaque até 20 min depois do culto",
+    "As outras 45 fotos até o dia seguinte"
+   ]
+  }
  ],
  "guias": [
   {

@@ -1,5 +1,5 @@
 // Guarda o app no celular. Com internet busca a versão nova; sem internet usa a salva.
-const C='midia-1',A=['./','dados.json','manifest.webmanifest','archivo.woff2','icone-192.png'];
+const C='midia-2',A=['./','dados.json','manifest.webmanifest','archivo.woff2','icone-192.png'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(A)))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C&&x.startsWith('midia-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{
