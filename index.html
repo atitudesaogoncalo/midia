@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="versao" content="9">
+<meta name="versao" content="10">
 <title>Mídia Atitude SG</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
@@ -148,6 +148,9 @@ dialog#ag{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
 #pf h3,#equipe h3{margin:30px 0 2px}#equipe h3.th{display:flex;align-items:center;font-size:17px;font-weight:650;color:var(--ink);letter-spacing:-.015em}
 #pfrod{margin-top:26px;border-top:1px solid var(--line)}
 div.lin{cursor:default}
+#qr{background:#fff;border-radius:10px;padding:10px;max-width:230px;margin:4px auto 14px}#qr svg{display:block;width:100%;height:auto}
+.lin[aria-pressed=true] .t{font-weight:700}
+#sok{margin:6px 0 4px}.act:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -233,15 +236,19 @@ const sty=t=>`style="--c:${t.c}"`,sq=t=>`<i class="sq" ${sty(t)}></i>`;
 const seta='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>',certo='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l5 5 9-11"/></svg>';
 const ev=id=>EV.find(e=>e.id==id),falta=e=>Math.round((e.dt-hoje)/864e5);
 const lider=()=>!!eu&&['lider','admin'].includes(eu.papel);
-const meuEv=e=>e.times.some(t=>meus.includes(t))||!!(eu&&(e.pessoas.includes(eu.uid)||(e.todos&&e.r[eu.uid]?.vai)));
+const cobre=(e,id)=>Object.keys(e.r).find(u=>e.r[u].vai===false&&e.r[u].sub==id);
+const meuEv=e=>e.times.some(t=>meus.includes(t))||!!(eu&&(e.pessoas.includes(eu.uid)||(e.todos&&e.r[eu.uid]?.vai)||cobre(e,eu.uid)));
+const nomeDe=id=>(GENTE.find(p=>p.id==id)||{}).nome||'';
 const convite=e=>e.todos&&e.dt>=hoje&&!meuEv(e)&&!(eu&&e.r[eu.uid]&&'vai'in e.r[eu.uid]);
-const minhas=()=>EV.filter(e=>e.dt>=hoje&&meuEv(e));
+const minhas=()=>EV.filter(e=>e.dt>=hoje&&meuEv(e)&&!(eu&&e.r[eu.uid]?.vai===false));
 const com=e=>e.times.length?e.times.map(k=>T[k].n).join(' e '):e.todos?'todos os times':e.nome;
 const rotulo=e=>e.times.length?e.times.map(k=>`<span class="n">${sq(T[k])}${esc(T[k].n)}</span>`).join(''):`<span class="n">${e.todos?'Todos os times':e.pessoas.length?e.pessoas.length+(e.pessoas.length>1?' pessoas':' pessoa'):'A combinar'}</span>`;
 const doTime=k=>{const g=GENTE.filter(p=>(p.times||[]).includes(k)).map(p=>({nome:p.nome,id:p.id}));return g.length?g:[T[k].lid,...(T[k].g||[])].filter(Boolean).map(nome=>({nome}))};
 function quemServe(e){const l=e.times.flatMap(doTime);
  for(const p of GENTE)if(!l.some(x=>x.id==p.id)&&(e.pessoas.includes(p.id)||(e.todos&&e.r[p.id]?.vai)))l.push({nome:p.nome,id:p.id});
+ for(const p of GENTE){const o=cobre(e,p.id);if(o&&!l.some(x=>x.id==p.id))l.push({nome:p.nome,id:p.id,por:nomeDe(o)})}
  return l}
+const livres=e=>{const q=quemServe(e);return GENTE.filter(p=>p.id!=eu.uid&&e.r[p.id]?.vai!==false&&!q.some(x=>x.id==p.id))};
 function folha(t,p,h){$('agt').textContent=t;$('agp').textContent=p;$('agp').hidden=!p;$('agb').innerHTML=h+'<button class="act" id="agf" style="width:100%;margin-top:8px;border-color:transparent;color:var(--mut)">Fechar</button>';$('agf').onclick=()=>$('ag').close();if(!$('ag').open)$('ag').showModal();$('ag').scrollTop=0}
 $('ag').onclick=e=>{if(e.target==$('ag'))$('ag').close()};
 const falhou=e=>{console.warn(e);folha('Não salvou',e?.code=='permission-denied'?'Você não tem permissão para isso.':'Confira a internet e tente de novo.','')};
@@ -276,12 +283,16 @@ function evento(){
  $('evsub').textContent=`${e.nome}. Chegada ${hr(e.ch)}, culto ${hr(e.cu)}.`;
  $('edit').hidden=!(lider()&&e.nuvem);
  const aviso=esc(zap(`Oi! Não vou conseguir servir na mídia no dia ${curto(e.dt)}, ${hr(e.ch)} (${com(e)}). Consegue me ajudar a ver alguém para o meu lugar?`));
- $('resp').innerHTML=r&&n>=0&&(m||e.todos||resp)?(resp?`<p class="st"><span><i class="tally"></i>${r.vai?'Você confirmou presença':'Você avisou que não vai'}</span><button class="tirar" data-vai="${r.vai?0:1}">${r.vai?'Não vou mais':'Agora eu vou'}</button></p>${r.vai?'':`<a class="fim" style="margin:0" target="_blank" rel="noopener" href="${aviso}">Avisar o líder no WhatsApp</a>`}`
-   :`<div class="acts"><button class="act p" data-vai="1">Confirmar presença</button><button class="act" data-vai="0">Não vou conseguir</button></div>`)
+ const no=r&&cobre(e,eu.uid),agok=store.get('ag.'+e.id,0),sub=r&&r.vai===false&&r.sub?nomeDe(r.sub):'';
+ $('resp').innerHTML=r&&n>=0&&(m||e.todos||resp)?(resp?`<p class="st"><span><i class="tally"></i>${r.vai?'Você confirmou presença':'Você avisou que não vai'}</span><button class="tirar" data-vai="${r.vai?0:1}">${r.vai?'Não vou mais':'Agora eu vou'}</button></p>${r.vai?(agok?'':'<button class="fim" style="margin:0" id="pag2">Pôr na agenda com lembrete</button>'):sub?`<p class="sub" style="margin:0">${esc(sub)} cobre você.</p>`:`<a class="fim" style="margin:0" target="_blank" rel="noopener" href="${aviso}">Avisar o líder no WhatsApp</a>`}`
+   :`${no?`<p class="sub" style="margin:14px 0 0"><i class="tally"></i>Você entrou no lugar de ${esc(nomeDe(no))}.</p>`:''}<div class="acts"><button class="act p" data-vai="1">Confirmar presença</button><button class="act" data-vai="0">Não vou conseguir</button></div>`)
   :!r&&m&&n>=0?`<div class="acts"><a class="act" target="_blank" rel="noopener" href="${aviso}">Não vou conseguir ir</a></div>`:'';
  const q=quemServe(e),ent=k=>q.filter(p=>p.id&&e.r[p.id]?.[k]).map(p=>p.nome);
  $('quem').innerHTML='<h3>Quem serve</h3>'+(e.times.length?`<p class="tms">${rotulo(e)}</p>`:'')+
-  (q.length?`<p class="who">${q.map(p=>{const x=p.id&&e.r[p.id];return x&&x.vai===false?`<s>${esc(p.nome)}</s>`:esc(p.nome)+(x&&x.vai?' ✓':'')}).join(', ')}</p>`:`<p class="sub">${e.todos?'Aberto para quem puder. Ninguém confirmou ainda.':'Ninguém escalado ainda.'}</p>`)+
+  (q.length?`<p class="who">${q.map(p=>{const x=p.id&&e.r[p.id];return x&&x.vai===false?`<s>${esc(p.nome)}</s>`:esc(p.nome)+(x&&x.vai||(p.por&&!x)?' ✓':'')+(p.por?` (no lugar de ${esc(p.por)})`:'')}).join(', ')}</p>`:`<p class="sub">${e.todos?'Aberto para quem puder. Ninguém confirmou ainda.':'Ninguém escalado ainda.'}</p>`)+
+  (()=>{if(!(lider()&&e.nuvem&&n>=0))return'';const f=q.filter(p=>p.id&&p.id!=eu.uid&&!p.por&&!(e.r[p.id]&&'vai'in e.r[p.id])).map(p=>p.nome),u=base+'#ev/'+e.id,qd=`${semana(e.dt).toLowerCase()}, ${curto(e.dt)}`;
+   if(e.todos&&!e.times.length)return`<a class="fim" style="margin:10px 0 0" target="_blank" rel="noopener" href="${esc(zap(`Pessoal, quem puder servir na mídia ${qd} (${e.nome}, chegada ${hr(e.ch)}), confirma pelo app:\n${u}`))}">Chamar o time no WhatsApp</a>`;
+   return f.length?`<p class="note" style="margin-top:8px">Falta responder: ${esc(f.join(', '))}.</p><a class="fim" style="margin:6px 0 0" target="_blank" rel="noopener" href="${esc(zap(`Pessoal, falta confirmar presença para ${qd} (${com(e)}, chegada ${hr(e.ch)}): ${f.join(', ')}.\nÉ rapidinho pelo app:\n${u}`))}">Lembrar no WhatsApp</a>`:''})()+
   (lider()&&e.nuvem&&(ent('fotos').length||ent('videos').length)?`<p class="note" style="margin-top:8px">Fotos enviadas: ${esc(ent('fotos').join(', ')||'ninguém')}. Vídeos: ${esc(ent('videos').join(', ')||'ninguém')}.</p>`:'');
  const tem=e.brief.length>0;
  $('bst').textContent=tem?'':'ainda não saiu';$('dbrief').open=tem;
@@ -294,7 +305,8 @@ function evento(){
  const f=store.get('chk.'+e.id,[]);let k=0;
  $('check').innerHTML=LISTA.map(([g,l])=>`<h3>${esc(g)}</h3>`+l.map(x=>`<label><input type="checkbox" id="c${k++}" ${f.includes(x)?'checked':''}><span>${esc(x)}</span></label>`).join('')).join('');
  conta(f);if($('dcheck').dataset.id!=e.id){$('dcheck').open=n==0;$('dcheck').dataset.id=e.id}
- $('pag').hidden=!(m&&n>=0);
+ $('pag').hidden=!(m&&n>=0)||!!$('pag2')||!!(r&&r.vai===false);
+ if($('pag2'))$('pag2').onclick=()=>{minhas().forEach(x=>store.set('ag.'+x.id,1));agenda();evento()};
 }
 function faixa(){
  const p=eu&&EV.find(e=>e.nuvem&&meuEv(e)&&falta(e)<0&&falta(e)>=-3&&((link(e.lr)&&!e.r[eu.uid]?.fotos)||(link(e.drive)&&!e.r[eu.uid]?.videos)));
@@ -321,7 +333,7 @@ function perfil(){
 <dl class="fx"><div><dt>Time</dt><dd>${meus.map(k=>`<span>${sq(T[k])}${esc(T[k].n)}</span>`).join('')||'Sem time ainda'}</dd></div><div><dt>Funções</dt><dd>${fs.length?esc(fs.join(', ')):'<button class="tirar" style="padding:0;min-height:0" data-a="eu">Escolher</button>'}</dd></div></dl>
 <h3>Minhas escalas</h3>${l.slice(0,3).map(e=>{const x=e.nuvem&&e.r[eu.uid];return`<button class="lin" data-e="${esc(e.id)}"><span><span class="t">${curto(e.dt)}<small style="display:inline;margin:0 0 0 8px;font-weight:400">${sem3(e.dt)}, ${hr(e.ch)}</small></span><small>${esc(com(e))}${x&&x.vai?', confirmado':e.nuvem?', falta confirmar':''}</small></span>${seta}</button>`}).join('')||'<p class="sub">Nenhuma por enquanto.</p>'}
 <button class="lin" data-a="mes"><span class="t">Escala completa</span>${seta}</button>
-<button class="lin" data-a="equipe"><span><span class="t">Equipe</span>${lider()&&PEND.length?`<small><i class="tally"></i>${PEND.length} para aprovar</small>`:''}</span>${seta}</button>`}
+${lider()?`<button class="lin" data-a="convidar"><span class="t">Convidar para o app</span>${seta}</button>`:''}<button class="lin" data-a="equipe"><span><span class="t">Equipe</span>${lider()&&PEND.length?`<small><i class="tally"></i>${PEND.length} para aprovar</small>`:''}</span>${seta}</button>`}
  $('pfrod').innerHTML=`<button class="lin" data-a="atualizar"><span class="t">Atualizar o app</span>${seta}</button>${inst?'':`<button class="lin" data-a="instalar"><span class="t">Instalar no celular</span>${seta}</button>`}${on?'<button class="lin" data-a="sair"><span class="t">Sair da conta</span></button>':''}<p class="note">Versão ${V}</p>`;
 }
 function equipe(){
@@ -391,12 +403,20 @@ $('volta').onclick=()=>ir(aba);$('volta2').onclick=()=>ir('perfil');$('edx').onc
 const acao=e=>{const b=e.target.closest('[data-a],[data-e],[data-p]');if(!b)return;
  if(b.dataset.e)return ver(b.dataset.e);
  if(b.dataset.p)return lider()&&MIDIA.acoes.pessoa(b.dataset.p);
- const a=b.dataset.a;if(a=='mes'||a=='equipe')ir(a);else if(a=='eu')editarEu();else if(a=='atualizar')atualizar(b);else if(a=='instalar')instalar();else if(a=='sair')MIDIA.acoes.sair()};
+ const a=b.dataset.a;if(a=='mes'||a=='equipe')ir(a);else if(a=='eu')editarEu();else if(a=='atualizar')atualizar(b);else if(a=='instalar')instalar();else if(a=='convidar')convidar();else if(a=='sair')MIDIA.acoes.sair()};
 ['pf','pfrod','equipe'].forEach(x=>$(x).onclick=acao);
 $('edit').onclick=()=>editar(ev(sel));
 $('mesacts').onclick=e=>{if(e.target.id=='novoev')editar(null);
  if(e.target.id=='imp'){e.target.disabled=true;e.target.textContent='Passando...';MIDIA.acoes.importar(LOCAL.filter(x=>x.dt>=hoje).map(x=>({nome:x.nome,data:x.data,chegada:x.ch,culto:x.cu,times:x.times,pessoas:[],todos:x.todos,brief:x.brief,lightroom:'',drive:''}))).catch(falhou)}};
-$('resp').onclick=e=>{const b=e.target.closest('[data-vai]');if(b)MIDIA.acoes.responder(sel,{vai:b.dataset.vai=='1'}).catch(falhou)};
+function naoVou(){const e=ev(sel),l=meuEv(e)&&!e.todos?livres(e):[];let s='';
+ const sair=sub=>{$('ag').open&&$('ag').close();MIDIA.acoes.responder(sel,{vai:false,sub}).catch(falhou)};
+ if(!l.length)return sair('');
+ const pint=()=>{$('sl').innerHTML=l.map(p=>{const k=(p.times||[]).find(t=>T[t]);return`<button class="lin" type="button" data-s="${esc(p.id)}" aria-pressed="${s==p.id}"><span><span class="t">${esc(p.nome)}</span>${k?`<small>${esc(T[k].n)}</small>`:''}</span>${s==p.id?certo:''}</button>`}).join('');
+  $('sok').hidden=!s;if(s){$('sokt').textContent=`Já combinei com ${nomeDe(s)}`;$('sokc').checked=false}$('sgo').disabled=true};
+ folha('Quem cobre você?','Escolha quem já topou ficar no seu lugar.',`<div id="sl"></div><div class="check" id="sok" hidden><label><input type="checkbox" id="sokc"><span id="sokt"></span></label></div><button class="act p" id="sgo" style="width:100%;margin-top:12px" disabled>Confirmar troca</button><button class="act" id="sno" style="width:100%;margin-top:8px">Ainda não tenho ninguém</button>`);
+ pint();$('sl').onclick=x=>{const b=x.target.closest('[data-s]');if(b){s=s==b.dataset.s?'':b.dataset.s;pint()}};
+ $('sokc').onchange=()=>$('sgo').disabled=!$('sokc').checked;$('sgo').onclick=()=>s&&sair(s);$('sno').onclick=()=>sair('')}
+$('resp').onclick=e=>{const b=e.target.closest('[data-vai]');if(!b)return;if(b.dataset.vai=='1')MIDIA.acoes.responder(sel,{vai:true,sub:''}).catch(falhou);else if(eu)naoVou()};
 $('mat').onchange=e=>{const k=e.target.dataset.ent;if(k)MIDIA.acoes.responder(sel,{[k]:e.target.checked}).catch(falhou)};
 $('pag').onclick=agenda;
 $('check').onchange=()=>{const f=itens().filter((_,k)=>$('c'+k).checked);store.set('chk.'+sel,f);conta(f)};
@@ -422,6 +442,10 @@ const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalon
 if(inst)navigator.storage?.persist?.();else $('instlin').hidden=false;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedir=e});
 addEventListener('appinstalled',()=>$('instlin').hidden=true);
+const QR='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#111" d="M2 2.5h7m5 0h1m1 0h1m2 0h2m3 0h7m-29 1h1m5 0h1m1 0h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1m1 0h1m2 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m1 0h2m1 0h3m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h5m3 0h4m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h1m1 0h2m3 0h1m5 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m1 0h2m2 0h3m1 0h3m-21 1h1m5 0h1m1 0h1m1 0h1m2 0h2m2 0h1m1 0h1m1 0h2m2 0h3m-27 1h1m2 0h2m2 0h1m1 0h1m3 0h2m1 0h3m1 0h1m1 0h2m1 0h2m-28 1h3m1 0h1m1 0h2m6 0h4m2 0h1m3 0h1m-22 1h1m1 0h1m1 0h1m3 0h2m6 0h3m1 0h3m-25 1h1m1 0h2m1 0h2m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h1m2 0h1m1 0h1m5 0h1m1 0h6m1 0h3m2 0h2m-28 1h1m1 0h4m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m2 0h4m-27 1h1m1 0h1m2 0h1m2 0h1m6 0h1m2 0h2m2 0h1m3 0h1m1 0h1m-25 1h1m1 0h1m1 0h1m2 0h4m2 0h1m7 0h2m-27 1h6m1 0h2m1 0h1m1 0h1m2 0h1m2 0h3m1 0h3m1 0h3m-29 1h2m2 0h1m1 0h1m3 0h2m1 0h4m2 0h1m2 0h4m2 0h1m-29 1h1m4 0h1m1 0h1m6 0h2m3 0h3m1 0h2m-25 1h1m3 0h3m1 0h6m1 0h1m1 0h1m1 0h6m1 0h3m-21 1h1m3 0h4m1 0h2m1 0h1m3 0h2m-26 1h7m4 0h1m1 0h4m1 0h3m1 0h1m1 0h3m-27 1h1m5 0h1m7 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m1 0h3m3 0h7m1 0h1m-28 1h1m1 0h3m1 0h1m2 0h1m2 0h2m1 0h2m2 0h1m1 0h1m1 0h1m1 0h2m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m2 0h4m6 0h6m-28 1h1m5 0h1m2 0h1m2 0h1m3 0h1m1 0h1m3 0h5m1 0h1m-29 1h7m1 0h2m2 0h2m3 0h1m1 0h1m2 0h1m1 0h1m1 0h1"/></svg>';
+function convidar(){const t=`O app da mídia está no ar. Abre o link, entra com Google ou e-mail e escolhe o seu time:\n${base}\n\niPhone: abrir no Safari > Compartilhar > Adicionar à Tela de Início\nAndroid: abrir no Chrome > três pontinhos > Instalar app`;
+ folha('Convidar para o app','Mostre o código ou mande o link.',`<div id="qr">${QR}</div><a class="act p" style="width:100%" target="_blank" rel="noopener" href="${esc(zap(t))}">Mandar no WhatsApp</a><button class="act" id="cpl" style="width:100%;margin-top:8px">Copiar link</button>`);
+ $('cpl').onclick=async()=>{try{await navigator.clipboard.writeText(base);$('cpl').textContent='Link copiado'}catch{$('cpl').textContent=base}}}
 const instalar=()=>{folha('Instalar no celular',ios?'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abriu pelo WhatsApp? Abra no Safari antes.':'No Chrome, toque nos três pontinhos e depois em "Instalar app" ou "Adicionar à tela inicial".',pedir?'<button class="act p" id="agins" style="width:100%">Instalar agora</button>':'');
  if(pedir)$('agins').onclick=()=>{pedir.prompt();$('ag').close()}};
 $('instlin').onclick=instalar;
