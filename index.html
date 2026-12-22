@@ -245,10 +245,14 @@ function abrir(h){
  else if(!ABAS.some(a=>a[0]==v))v='inicio';
  if(v!='dia')aba=v;
  ['dia',...ABAS.map(a=>a[0])].forEach(k=>$('v-'+k).hidden=k!=v);
- document.querySelectorAll('#nav button').forEach(b=>bconst ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v},ver=k=>ir('dia/'+DIAS[k].id);
+ document.querySelectorAll('#nav button').forEach(b=>b.dataset.v==aba?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('v-'+v).scrollTop=0}
+const ir=v=>{if(location.hash.slice(1)==v)abrir(v);else location.hash=v},ver=k=>ir('dia/'+DIAS[k].id);
 addEventListener('hashchange',()=>abrir(location.hash.slice(1)));
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)ir(bconst toque=e=>{const b=e.target.closest('[data-i],[data-t]');if(!b)return;
- if(b const k=b['meu','depois','meses','times'].forEach(x=>$(x).onclick=toque);
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)ir(b.dataset.v)};
+const toque=e=>{const b=e.target.closest('[data-i],[data-t]');if(!b)return;
+ if(b.dataset.i)return ver(+b.dataset.i);
+ const k=b.dataset.t;meus=meus.includes(k)?meus.filter(x=>x!=k):[...meus,k];store.set('time',meus);baixar();tudo()};
+['meu','depois','meses','times'].forEach(x=>$(x).onclick=toque);
 $('volta').onclick=()=>ir(aba);
 $('diaacts').onclick=e=>{if(e.target.id=='pag')agenda()};
 $('check').onchange=()=>{const f=itens().filter((_,k)=>$('c'+k).checked);store.set('chk.'+DIAS[i].id,f);conta(f)};
