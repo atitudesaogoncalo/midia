@@ -10,6 +10,7 @@ const I={
  pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>',
  gente:'<circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-3.600 3-6 7-6s7 2.400 7 6"/><circle cx="17.500" cy="9" r="2.500"/><path d="M17 14c3 0 5 2 5 5"/>',
  sino:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',
+ copia:'<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>',
  sinooff:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4M4 3l16 18"/>',
  certo:'<path d="M5 13l5 5 9-11"/>',
  x:'<path d="M6 6l12 12M18 6L6 18"/>',

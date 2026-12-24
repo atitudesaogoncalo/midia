@@ -12,9 +12,9 @@ const PUSH={ligado:'Ligadas neste celular',desligado:'Receba os avisos da mídia
 const passos=l=>`<ol class="passos">${l.map(x=>`<li><span>${x}</span></li>`).join('')}</ol>`;
 function notificacoes(){const s=push.estado();
  if(s=='ligado'){folha('Notificações','Você recebe neste celular: escala nova, mudança de data ou horário, recado da liderança e mensagem para você.',`<button class="bt p larga" id="nt" style="margin-top:14px">Mandar um teste para mim</button><button class="bt larga" id="nd" style="margin-top:8px">Desligar neste celular</button>`);
-  $('nt').onclick=async()=>{$('nt').disabled=true;try{const r=await push.teste();
+  $('nt').onclick=async()=>{$('nt').disabled=true;$('nt').textContent='Pedindo ao servidor...';try{const r=await push.teste();
     if(r.agendado||r.enviados)folha('Feche o app agora',`A notificação de teste chega em ${push.ESPERA} segundos. Pode fechar o app de verdade (arrastar para cima) ou bloquear a tela.`,'<p class="nota">Não chegou? Veja se o celular está em modo Foco ou Não Perturbe, e se as notificações do app estão permitidas nos ajustes do aparelho.</p>');
-    else{toast('O servidor não achou este celular. Desligue e ligue de novo.');$('nt').disabled=false}}catch{toast('Não deu para enviar. Confira a internet.');if($('nt'))$('nt').disabled=false}};
+    else{toast('O servidor não achou este celular. Desligue e ligue de novo.');$('nt').disabled=false;$('nt').textContent='Mandar um teste para mim'}}catch{toast('Não deu para enviar. Confira a internet.');if($('nt')){$('nt').disabled=false;$('nt').textContent='Mandar um teste para mim'}}};
   $('nd').onclick=async()=>{await push.desligar();fechar();toast('Notificações desligadas neste celular');ir('perfil')}}
  else if(s=='desligado'){folha('Notificações','Escala nova, mudança de data ou horário, recado da liderança e mensagem para você chegam no celular, mesmo com o app fechado.',`<button class="bt p larga" id="nl" style="margin-top:14px">Ligar notificações</button><p class="nota" style="margin-top:10px">O celular vai perguntar se você permite. Toque em Permitir.</p>`);
   $('nl').onclick=async()=>{$('nl').disabled=true;$('nl').textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}fechar();

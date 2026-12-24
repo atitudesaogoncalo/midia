@@ -67,7 +67,7 @@ const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),no
  times:[].concat(x.times||[]).filter(k=>T(k)),pessoas:[].concat(x.pessoas||[]).map(String),todos:!!x.todos,
  // "quem": a lista de quem servia, congelada depois que o culto passa (para a mistura dos times não mudar o passado)
  quem:Array.isArray(x.quem)?x.quem.filter(p=>p&&typeof p=='object'&&p.nome).map(p=>({...(p.id?{id:String(p.id)}:{}),nome:String(p.nome),...(p.por?{por:String(p.por)}:{})})):null,
- brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:link(x.drive),lr:link(x.lightroom),
+ brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:link(x.drive),lr:link(x.lightroom),album:String(x.album||'').replace(/\s+/g,' ').trim().slice(0,80),
  // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
  r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v))),
  // conversa do evento: quantas mensagens já teve e um resumo da última (o texto das mensagens fica em eventos/<id>/chat)
@@ -121,7 +121,13 @@ export const chegou=(e,u)=>{const x=e.r[u];return x&&x.vai&&num(x.chegou)>0?num(
 export const briefNovo=e=>e.brief.length>0&&store.get('lido.'+e.id,'')!=JSON.stringify(e.brief);
 export const historico=()=>{const u=E.eu&&E.eu.uid,h=hoje();return EV().filter(e=>e.dt<h&&e.r[u]&&e.r[u].vai).length};
 export const lerBrief=e=>{if(e.brief.length)store.set('lido.'+e.id,JSON.stringify(e.brief))};
-export function materialPendente(e){const r=resposta(e);return!!((e.lr&&!r.fotos)||(e.drive&&!r.videos))}
+// Fotos: todo mundo usa a mesma conta do Lightroom, então o álbum é achado pelo NOME (padrão: data + nome do evento).
+// Vale para os eventos a partir de 25/12/2026; os antigos só contam se tiverem link de álbum.
+const ALBUM_DESDE='2026-12-25';
+export const temFotos=e=>!!e.lr||e.data>=ALBUM_DESDE;
+export const temMaterial=e=>temFotos(e)||!!e.drive;
+export const albumDe=e=>e.album||`${e.data} ${e.nome}`;
+export function materialPendente(e){const r=resposta(e);return!!((temFotos(e)&&!r.fotos)||(e.drive&&!r.videos))}
 
 // ---- recados e avisos
 // Contador que vem do banco entra na tela sempre como número inteiro (nunca como texto).
@@ -162,7 +168,7 @@ export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
 // ---- números do painel
 export function numeros(){const nv=EV(),h=hoje(),pas=nv.filter(e=>e.dt<h),fut=nv.filter(e=>e.dt>=h);
  let esc=0,sim=0,nao=0;for(const e of pas.slice(-8)){const s=situ(e);esc+=s.s+s.f+s.n;sim+=s.s;nao+=s.n}
- const comMat=pas.filter(e=>e.lr||e.drive).slice(-8),entregou=comMat.filter(e=>quemServe(e).some(p=>p.id&&e.r[p.id]&&(e.r[p.id].fotos||e.r[p.id].videos))).length;
+ const comMat=pas.filter(temMaterial).slice(-8),entregou=comMat.filter(e=>quemServe(e).some(p=>p.id&&e.r[p.id]&&(e.r[p.id].fotos||e.r[p.id].videos))).length;
  return{pas,fut,confirmacao:esc?Math.round(sim/esc*100):null,ausencia:esc?Math.round(nao/esc*100):null,material:comMat.length?Math.round(entregou/comMat.length*100):null,baseConf:esc,baseMat:comMat.length}}
 export function presencas(){const h=hoje(),nv=EV().filter(e=>e.dt<h);return E.gente.map(p=>{let e=0,s=0,n=0;
  for(const v of nv){const q=quemServe(v).find(x=>x.id==p.id);if(!q)continue;e++;const z=situacao(v,q);if(z=='sim')s++;else if(z=='nao')n++}

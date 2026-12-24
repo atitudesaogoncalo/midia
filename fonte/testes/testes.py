@@ -60,10 +60,11 @@ try:
   # material pendente do culto que passou
   chk('pendência de material aparece','Enviar fotos e vídeos' in t and 'Noite de 20/12' in t)
   g.click('a.lin:has-text("Enviar fotos e vídeos")');g.wait_for_timeout(300)
-  chk('abre o culto na aba Envio',g.evaluate('location.hash')=='#ev/e2/material' and 'Fotos: abrir o álbum' in T(g))
+  chk('abre o culto na aba Envio, com o nome do álbum e o botão do Lightroom',g.evaluate('location.hash')=='#ev/e2/material' and 'Abrir o Lightroom' in T(g) and g.inner_text('#albnome')=='2026-12-20 Noite' and g.get_attribute('a:has-text("Abrir o Lightroom")','href')=='https://lightroom.adobe.com/launchlr' and 'Abrir pelo navegador' in T(g),T(g))
   g.check('[data-k=fotos]');g.wait_for_timeout(300);ir(g,'inicio');chk('marcou enviado: pendência some','Enviar fotos e vídeos' not in T(g) and 'Tudo em dia' in T(g),T(g))
   # ---------- 2. não vou conseguir, com substituto e recado para o líder
-  ir(g,'ev/e7');chk('tela do culto com abas',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Guia do dia'],g.locator('.seg button').all_inner_texts())
+  ir(g,'ev/e7');chk('tela do culto com abas (Envio existe em todo culto novo, pelo álbum do Lightroom)',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Envio','Guia do dia'],g.locator('.seg button').all_inner_texts())
+  ir(g,'ev/e7/material');chk('culto sem link nenhum: fotos pelo nome do álbum, sem botão de vídeo para voluntário',g.inner_text('#albnome')=='2027-01-03 Noite' and 'Abrir pelo navegador' not in T(g) and 'Vídeos' not in T(g) and 'cole o nome' in T(g),T(g));ir(g,'ev/e7/equipe')
   g.click('[data-a=naovou]');g.wait_for_timeout(300)
   nomes=[x.split('\n')[0].strip() for x in g.locator('#rsl .op .tx').all_inner_texts()]
   chk('quem pode cobrir: só quem está fora da escala',nomes==['Bruna','Fabio','Isa','Raphael','Sandy'],nomes)
@@ -99,7 +100,7 @@ try:
   eid=g.evaluate('location.hash').split('/')[1] if '#ev/' in g.evaluate('location.hash') else ''
   chk('evento criado abre',eid!='' and 'Batismo' in T(g) and 'Daniel' in T(g),g.evaluate('location.hash'))
   chk('avulso avisado',any(a.startswith('escala|Você foi escalado sábado, 09/01') for a in avisos(g,'u2')),avisos(g,'u2'))
-  g.click('[data-a=editar]');g.wait_for_timeout(300);g.fill('#fb','Levar toalha extra\nFotos da família de cada batizando');g.fill('#fl','lightroom.com/x');g.click('#cheia [data-salvar]');g.wait_for_timeout(300)
+  g.click('[data-a=editar]');g.wait_for_timeout(300);g.fill('#fb','Levar toalha extra\nFotos da família de cada batizando');g.click('#cheia summary:has-text("Link do álbum")');g.fill('#fl','lightroom.com/x');g.click('#cheia [data-salvar]');g.wait_for_timeout(300)
   chk('recusa link sem https',g.evaluate("document.getElementById('cheia').open"));g.fill('#fl','https://lightroom.adobe.com/shares/z');g.click('#cheia [data-salvar]');g.wait_for_timeout(500)
   chk('brief salvo e aba Envio aparece',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Envio','Guia do dia'] and any(a.startswith('brief|Saiu o briefing de sábado, 09/01|Levar toalha extra') for a in avisos(g,'u2')),avisos(g,'u2'))
   g.click('[data-a=editar]');g.wait_for_timeout(300);g.click('#fx');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(500)
@@ -342,6 +343,13 @@ try:
   chk('resposta pronta vira mensagem com um toque','Estou a caminho' in g.inner_text('.bolha.eu') and g.evaluate("__t.B.eventos.h1.chat.n")==1 and len(env())>=1,T(g))
   g.evaluate("(()=>{const e=__t.B.eventos.h1;e.chegada='20:00';e.culto='21:00';__t.sinc()})()");ir(g,'inicio');g.wait_for_timeout(300)
   chk('cedo demais (mais de 1h30 antes) o botão não aparece','Você serve hoje' in T(g,'.heroi') and g.locator('.heroi [data-a=cheguei]').count()==0,T(g,'.heroi'))
+  g=abre('u1',rota='ev/e1');chk('culto antigo (antes de 25/12) com link continua com Envio','Envio' in g.inner_text('.seg'))
+  g.evaluate("(()=>{const B=__t.B;B.eventos.e1.lightroom='';B.eventos.e1.drive='';__t.sinc()})()");g.wait_for_timeout(300);chk('culto antigo sem link nenhum não ganha Envio nem pendência','Envio' not in g.inner_text('.seg'),g.inner_text('.seg'))
+  ir(g,'ev/e7');g.click('[data-a=editar]');g.wait_for_timeout(300);g.fill('#fa','  Batismo   janeiro ');g.click('#cheia [data-salvar]');g.wait_for_timeout(500);ir(g,'ev/e7/material')
+  chk('liderança pode dar outro nome ao álbum',g.inner_text('#albnome')=='Batismo janeiro' and g.evaluate("__t.B.eventos.e7.album")=='Batismo janeiro' and 'crie no Lightroom um álbum com este nome' in T(g),T(g))
+  g.evaluate("navigator.clipboard.writeText=async t=>{window.__copiado=t}");g.click('[data-a=copiar]');g.wait_for_timeout(300)
+  chk('copiar o nome do álbum',g.evaluate('window.__copiado')=='Batismo janeiro' and 'Nome do álbum copiado' in toast(g),toast(g))
+  chk('com o recurso de pastas desligado, não aparece botão de criar pasta',g.locator('[data-a=pasta]').count()==0)
   er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
   # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):

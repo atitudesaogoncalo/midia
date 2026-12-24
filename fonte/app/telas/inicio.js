@@ -1,6 +1,6 @@
 // Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
 import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
-import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,checklist,atalhos,materialPendente,chatNovas,horaDeChegar,chegou} from '../dados.js';
+import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,checklist,atalhos,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
 import {ic,avs,chip,CHIP,sec,toast,feito,euBt} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 import {recusa} from './evento.js';
@@ -32,7 +32,7 @@ function hojeBloco(e){const f=store.get('chk.'+e.id,[]),tot=checklist().flatMap(
  return sec('Para o culto de hoje')+`<div class="grade">
 <a class="bloco" href="#ev/${esc(e.id)}/checklist" style="text-decoration:none"><span class="icone ok">${ic('lista')}</span><b>Guia do dia</b><small>${fe} de ${tot.length} feitos</small><div class="barra ok"><i style="width:${tot.length?fe/tot.length*100:0}%"></i></div></a>
 <a class="bloco" href="#ev/${esc(e.id)}/brief" style="text-decoration:none"><span class="icone acc">${ic('papel')}</span><b>Briefing</b><small>${e.brief.length?`${e.brief.length} ${plural(e.brief.length,'ponto','pontos')}`:'Ainda não saiu'}</small></a>
-${e.lr||e.drive?`<a class="bloco" href="#ev/${esc(e.id)}/material" style="text-decoration:none"><span class="icone amb">${ic('camera')}</span><b>Enviar material</b><small>${materialPendente(e)?'Falta enviar':'Tudo enviado'}</small></a>`:''}
+${temMaterial(e)?`<a class="bloco" href="#ev/${esc(e.id)}/material" style="text-decoration:none"><span class="icone amb">${ic('camera')}</span><b>Enviar material</b><small>${materialPendente(e)?'Falta enviar':'Tudo enviado'}</small></a>`:''}
 <a class="bloco" href="#guias" style="text-decoration:none"><span class="icone">${ic('livro')}</span><b>Guias</b><small>Fotografia e stories</small></a></div>`}
 export function tela(){
  const eu=E.eu,l=minhas(),x=l[0],pend=pendencias().filter(p=>!(x&&(p.tipo=='confirmar'||p.tipo=='brief')&&p.ev.id==x.id)),cv=futuros().filter(convite),s=selo(),rec=recadosVisiveis()[0],tk=meusTimes()[0];

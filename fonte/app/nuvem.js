@@ -93,6 +93,7 @@ export const acoes={
  pessoa:(id,p)=>updateDoc(doc(db,'pessoas',id),p),
  removerPessoa:id=>{const b=writeBatch(db);b.delete(doc(db,'pessoas',id));b.delete(doc(db,'contatos',id));return b.commit()},
  responder:(id,p)=>updateDoc(doc(db,'eventos',id),Object.fromEntries(Object.entries(p).map(([k,v])=>[`r.${uid()}.${k}`,v]))),
+ pastaEvento:(id,url)=>updateDoc(doc(db,'eventos',id),{drive:url}),
  salvarEvento:async(id,d)=>{if(id){await updateDoc(doc(db,'eventos',id),d);return id}return(await addDoc(collection(db,'eventos'),{...d,r:{},criado:serverTimestamp()})).id},
  excluirEvento:id=>deleteDoc(doc(db,'eventos',id)),
  // Avisos: um documento por pessoa avisada.

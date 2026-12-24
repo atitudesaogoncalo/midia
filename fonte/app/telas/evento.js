@@ -1,10 +1,11 @@
 // Tela de um culto ou evento: minha resposta, quem serve, brief, envio de material e checklist.
 // Também exporta recusa() (janela "não vou conseguir") e editarEvento() (formulário da liderança).
 import {$,esc,store,hr,hora,curto,semana,fmt,mes3,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
-import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,lideresDe,noChat,chatNovas,chatAberto,horaDeChegar,chegou} from '../dados.js';
+import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,lideresDe,noChat,chatNovas,chatAberto,horaDeChegar,chegou,temFotos,temMaterial,albumDe} from '../dados.js';
 
 import {ic,av,chip,chipTime,CHIP,linha,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar} from '../ui.js';
 import * as fluxo from '../fluxos.js';
+import * as pastas from '../pastas.js';
 
 let aba='',deQuem='';
 const com=e=>e.times.length?e.times.map(k=>T(k).nome).join(' e '):e.todos?'todos os times':e.nome;
@@ -45,7 +46,7 @@ function meuBloco(e,n){const r=resposta(e),resp=respondi(e),m=meuEv(e),no=cobre(
 
 export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo"><a class="volta" href="#escala">${ic('volta')}Escala</a></header><div class="vazio"><span class="icone">${ic('agenda')}</span><b>Esse evento não existe mais</b></div>`;
  const n=faltam(e.dt),m=meuEv(e),r=resposta(e),s=situ(e),q=s.q,L=lider();
- const temMat=!!(e.lr||e.drive),ABAS=['equipe','brief',...(temMat?['material']:[]),'checklist'];
+ const temMat=temMaterial(e),ABAS=['equipe','brief',...(temMat?['material']:[]),'checklist'];
  if(secao=='quem')secao='equipe';
  if(ABAS.includes(secao))aba=secao;else if(deQuem!=e.id||!ABAS.includes(aba))aba=n==0&&m?'checklist':n<0&&m&&temMat?'material':briefNovo(e)&&m?'brief':'equipe';
  deQuem=e.id;
@@ -64,10 +65,10 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
  // brief
  P.brief=e.brief.length?`<ol class="passos" style="padding:14px 0 10px">${e.brief.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>`:`<div class="vazio"><span class="icone">${ic('papel')}</span><b>O briefing ainda não saiu</b><span>Quando a liderança publicar, você recebe um aviso e ele aparece aqui.</span>${L?`<button class="bt m" data-a="editar" style="margin-top:8px">${ic('lapis','p')}Escrever o briefing</button>`:''}</div>`;
  // material
- if(e.lr||e.drive){const tot=(e.lr?1:0)+(e.drive?1:0),fei=(e.lr&&r.fotos?1:0)+(e.drive&&r.videos?1:0),pode=m||respondi(e),ent=k=>q.filter(p=>p.id&&e.r[p.id]&&e.r[p.id][k]).map(p=>primeiro(p.nome));
+ if(temMat){const pode=m||respondi(e),ent=k=>q.filter(p=>p.id&&e.r[p.id]&&e.r[p.id][k]).map(p=>primeiro(p.nome)),al=albumDe(e);
   P.material='<div style="padding:12px 0 6px">'+(
-   (e.lr?`<a class="bt larga" target="_blank" rel="noopener" href="${esc(e.lr)}">${ic('imagem','p')}Fotos: abrir o álbum</a>${pode?`<label class="tarefa"><input type="checkbox" data-m="ent" data-k="fotos" ${r.fotos?'checked':''}><span>Já enviei as fotos</span></label>`:''}`:'')+
-   (e.drive?`<a class="bt larga" target="_blank" rel="noopener" href="${esc(e.drive)}" style="margin-top:6px">${ic('video','p')}Vídeos: abrir a pasta</a>${pode?`<label class="tarefa"><input type="checkbox" data-m="ent" data-k="videos" ${r.videos?'checked':''}><span>Já enviei os vídeos</span></label>`:''}`:'')+
+   (temFotos(e)?`<p class="mut peq">Fotos: álbum no Lightroom da igreja</p><div class="fila entre" style="gap:10px;margin:4px 0 10px"><b style="overflow-wrap:anywhere" id="albnome">${esc(al)}</b><button class="bt m" data-a="copiar" data-t="${esc(al)}" style="flex:none">${ic('copia','p')}Copiar nome</button></div><a class="bt p larga" target="_blank" rel="noopener" href="https://lightroom.adobe.com/launchlr">${ic('imagem','p')}Abrir o Lightroom</a><p class="nota" style="margin-top:8px">${L?'Liderança: crie no Lightroom um álbum com este nome. O time acha por ele.':'No Lightroom, toque na lupa, cole o nome e abra o álbum.'}${e.lr?` <a href="${esc(e.lr)}" target="_blank" rel="noopener">Abrir pelo navegador</a>`:''}</p>${pode?`<label class="tarefa"><input type="checkbox" data-m="ent" data-k="fotos" ${r.fotos?'checked':''}><span>Já enviei as fotos</span></label>`:''}`:'')+
+   (e.drive?`<a class="bt larga" target="_blank" rel="noopener" href="${esc(e.drive)}" style="margin-top:14px">${ic('video','p')}Vídeos: abrir a pasta</a>${pode?`<label class="tarefa"><input type="checkbox" data-m="ent" data-k="videos" ${r.videos?'checked':''}><span>Já enviei os vídeos</span></label>`:''}`:L&&pastas.ligado()?`<button class="bt larga" data-a="pasta" style="margin-top:14px">${ic('video','p')}Criar a pasta de vídeos no Drive</button>`:'')+
    (L?`<p class="nota" style="margin-top:8px">Fotos enviadas: ${esc(lista(ent('fotos'))||'ninguém')}. Vídeos: ${esc(lista(ent('videos'))||'ninguém')}.</p>`:''))+'</div>'}
  // checklist
  const f=store.get('chk.'+e.id,[]),itens=checklist().flatMap(g=>g.itens),fe=itens.filter(x=>f.includes(x)).length;
@@ -84,6 +85,8 @@ export const ao={
  cheguei:(b,[id])=>feito(fluxo.cheguei(ev(id)),'Chegada marcada. Bom culto!'),
  naocheguei:(b,[id])=>feito(fluxo.cheguei(ev(id),false),'Chegada desmarcada'),
  agenda:()=>agenda(),
+ copiar:async b=>{try{await navigator.clipboard.writeText(b.dataset.t);toast('Nome do álbum copiado')}catch{toast('Não deu para copiar. Segure o dedo no nome para selecionar.')}},
+ pasta:async(b,[id])=>{b.disabled=true;b.textContent='Criando a pasta...';try{const n=await pastas.criar([ev(id)]);toast(n?'Pasta criada no Drive':'A pasta não foi criada')}catch(x){console.warn(x);toast(pastas.erro(x));b.disabled=false}},
  editar:(b,[id])=>editarEvento(ev(id)),
  // um lembrete por culto a cada 12 horas, para ninguém receber uma fila de avisos iguais
  lembrar:async(b,[id])=>{const k='lembrei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já lembrou esse pessoal hoje.');return}
@@ -108,14 +111,17 @@ export function editarEvento(e,dataInicial){const novo=!e,dom=hoje();dom.setDate
 <h3>Quem serve</h3><div id="ft"></div>
 <details class="rec" style="border:0"><summary style="min-height:48px">Pessoas avulsas<span class="st" id="fpc"></span>${ic('seta','p seta')}</summary><div class="dentro" id="fp"></div></details>
 <h3>Briefing</h3><label class="campo" style="margin-top:4px">O que a liderança espera deste culto. Um ponto por linha<textarea id="fb" rows="5" maxlength="3000">${esc(e?e.brief.join('\n'):'')}</textarea></label>
-<h3>Envio de material</h3><label class="campo" style="margin-top:4px">Link do álbum de fotos (Lightroom)<input id="fl" type="url" inputmode="url" placeholder="https://" value="${esc(e?e.lr:'')}"></label>
-<label class="campo">Link da pasta de vídeos (Drive)<input id="fg" type="url" inputmode="url" placeholder="https://" value="${esc(e?e.drive:'')}"></label>
+<h3>Envio de material</h3><label class="campo" style="margin-top:4px">Nome do álbum no Lightroom<input id="fa" maxlength="80" placeholder="Em branco: data e nome do evento" value="${esc(e?e.album:'')}"></label>
+<label class="campo">Link da pasta de vídeos (Drive)<input id="fg" type="url" inputmode="url" placeholder="${pastas.ligado()?'Em branco: o app cria a pasta sozinho':'https://'}" value="${esc(e?e.drive:'')}"></label>
+<details class="rec" style="border:0"><summary style="min-height:44px">Link do álbum para abrir no navegador (opcional)${ic('seta','p seta')}</summary><div class="dentro"><label class="campo" style="margin-top:0">Link compartilhado do Lightroom<input id="fl" type="url" inputmode="url" placeholder="https://" value="${esc(e?e.lr:'')}"></label></div></details>
 ${novo?'':'<button class="bt perigo larga" type="button" id="fx" style="margin-top:28px">Excluir evento</button>'}`,
   async()=>{const d={nome:$('fn').value.trim(),data:$('fd').value,chegada:$('fc').value,culto:$('fu').value,times:ts.filter(k=>k!='*'),todos:ts.includes('*'),pessoas:ps,
-    brief:$('fb').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40),lightroom:$('fl').value.trim(),drive:$('fg').value.trim()};
+    brief:$('fb').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40),lightroom:$('fl').value.trim(),drive:$('fg').value.trim(),album:$('fa').value.replace(/\s+/g,' ').trim()};
    for(const u of[d.lightroom,d.drive])if(u&&!link(u))throw{mensagem:'Os links precisam começar com https://'};
    if(!d.nome||!d.data)throw{mensagem:'Preencha o nome e a data.'};
-   const id=await fluxo.salvarEvento(e,d);toast(novo?'Evento criado':'Evento salvo');if(novo)ir('ev/'+id)});
+   const id=await fluxo.salvarEvento(e,d);toast(novo?'Evento criado':'Evento salvo');if(novo)ir('ev/'+id);
+   // evento sem pasta de vídeos: o app pede a criação no Drive da mídia e guarda o link (em segundo plano; se falhar, dá para criar depois na aba Envio)
+   if(!d.drive&&pastas.ligado()&&d.data>=iso(hoje()))pastas.criar([{id,data:d.data,nome:d.nome}]).then(n=>n&&toast('Pasta de vídeos criada no Drive')).catch(x=>console.warn('pasta',x))});
  if(e&&e.todos)ts.push('*');
  const pt=()=>{$('ft').innerHTML=ordem().map(k=>opcao({attrs:`data-k="${esc(k)}"`,titulo:esc(T(k).nome),on:ts.includes(k),antes:`<i class="ponto" style="--c:${esc(T(k).cor)}"></i>`})).join('')+opcao({attrs:'data-k="*"',titulo:'Convocação geral',sub:'Todos os times podem confirmar',on:ts.includes('*')});
   $('fp').innerHTML=E.gente.map(p=>opcao({attrs:`data-p="${esc(p.id)}"`,titulo:esc(p.nome),on:ps.includes(p.id),antes:av(p,'p')})).join('');const np=ps.filter(u=>E.gente.some(p=>p.id==u)).length;$('fpc').textContent=np?`${np} ${plural(np,'marcada','marcadas')}`:''};pt();
