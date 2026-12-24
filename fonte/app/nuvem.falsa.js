@@ -1,0 +1,83 @@
+// Banco de mentira para os testes: mesmas funções do nuvem.js, tudo na memória.
+// Escolhe quem está usando pelo endereço: ?quem=u2 (voluntário), u3 (líder), novo, pendente, bloqueado, fora.
+import {E,mudou} from './dados.js';
+const q=new URLSearchParams(location.search),quem=q.get('quem')||'u1';
+const dia=(d,nome,ch,cu,extra={})=>({nome,data:d,chegada:ch,culto:cu,times:[],pessoas:[],todos:false,brief:[],lightroom:'',drive:'',r:{},...extra});
+const B={
+ pessoas:{
+  u1:{nome:'Caio Lima',email:'caio@exemplo.com',times:['inc','ecos'],funcoes:['fotografia'],papel:'admin',status:'ativo'},
+  u2:{nome:'Daniel',email:'daniel@exemplo.com',times:['inc'],funcoes:['stories'],papel:'voluntario',status:'ativo'},
+  u3:{nome:'Raphael',email:'raphael@exemplo.com',times:['ecos'],funcoes:['fotografia','stories'],papel:'lider',status:'ativo'},
+  u4:{nome:'Isa',email:'isa@exemplo.com',times:['sent'],funcoes:['fotografia'],papel:'admin',status:'ativo'},
+  u5:{nome:'Bruna',email:'bruna@exemplo.com',times:['manha'],funcoes:['stories'],papel:'lider',status:'ativo'},
+  u6:{nome:'Sandy',email:'sandy@exemplo.com',times:['ecos'],funcoes:[],papel:'voluntario',status:'ativo'},
+  u7:{nome:'Fabio',email:'fabio@exemplo.com',times:['sent'],funcoes:['fotografia'],papel:'voluntario',status:'ativo'},
+  u9:{nome:'Thays',email:'thays@exemplo.com',times:['sent'],funcoes:[],papel:'voluntario',status:'pendente'},
+  pendente:{nome:'Novata',email:'novata@exemplo.com',times:['manha'],funcoes:[],papel:'voluntario',status:'pendente'},
+  bloqueado:{nome:'Fulano',email:'fulano@exemplo.com',times:['manha'],funcoes:[],papel:'voluntario',status:'bloqueado'}},
+ eventos:{
+  e1:dia('2026-12-20','Manhã','09:00','10:00',{times:['manha'],lightroom:'https://lightroom.adobe.com/shares/a',drive:'https://drive.google.com/drive/folders/a',r:{u5:{vai:true,fotos:true}}}),
+  e2:dia('2026-12-20','Noite','17:00','18:00',{times:['inc'],lightroom:'https://lightroom.adobe.com/shares/b',drive:'https://drive.google.com/drive/folders/b',r:{u1:{vai:true},u2:{vai:true,videos:true}}}),
+  e3:dia('2026-12-27','Manhã','09:00','10:00',{times:['sent']}),
+  e4:dia('2026-12-27','Noite','17:00','18:00',{times:['ecos'],brief:['Culto de fim de ano.','Fotos da família reunida na saída.']}),
+  e5:dia('2026-12-31','Culto da Virada','20:00','21:00',{todos:true,brief:['Chegada 20h para orar com a intercessão.','Nada do tema novo antes da revelação.'],lightroom:'https://lightroom.adobe.com/shares/v',drive:'https://drive.google.com/drive/folders/v',r:{u4:{vai:true}}}),
+  e6:dia('2027-01-03','Manhã','09:00','10:00',{times:['manha']}),
+  e7:dia('2027-01-03','Noite','17:00','18:00',{times:['inc']}),
+  e8:dia('2027-01-10','Manhã','09:00','10:00',{times:['sent']}),
+  e9:dia('2027-01-10','Noite','17:00','18:00',{times:['ecos']}),
+  e10:dia('2027-01-17','Manhã','09:00','10:00',{times:['manha']}),
+  e11:dia('2027-01-17','Noite','17:00','18:00',{times:['inc']})},
+ avisos:{},conversas:{},msgs:{},recados:{},guias:{},config:{},humor:{},log:[]};
+let n=0,eu=null,aberta='';const novoId=p=>p+(++n);
+const copia=x=>JSON.parse(JSON.stringify(x)),lista=o=>Object.entries(o).map(([id,v])=>({id,...copia(v)}));
+const ok=v=>new Promise(r=>setTimeout(()=>r(v),20));
+function sinc(){
+ if(!eu){E.user=null;E.eu=null;E.fase='fora'}
+ else{E.user={uid:eu,email:(B.pessoas[eu]||{}).email||eu+'@exemplo.com',nome:'Pessoa Nova',foto:''};const d=B.pessoas[eu];
+  E.eu=d?{uid:eu,email:E.user.email,...copia(d)}:null;E.fase=!d?'cadastro':d.status=='ativo'?'dentro':d.status=='bloqueado'?'bloqueado':'pendente'}
+ if(E.fase!='dentro'){Object.assign(E,{gente:[],pend:[],bloq:[],eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:E.fase=='cadastro'?copia({times:B.config.times,ordem:B.config.ordem}):{},humor:null,humores:[]});mudou();return}
+ const l=lista(B.pessoas).sort((a,b)=>a.nome.localeCompare(b.nome,'pt')),lid=E.eu.papel!='voluntario';
+ E.gente=l.filter(p=>p.status=='ativo');E.pend=l.filter(p=>p.status=='pendente');E.bloq=l.filter(p=>p.status=='bloqueado');
+ E.eventos=lista(B.eventos);E.config=copia(B.config);E.genteOk=true;
+ E.avisos=lista(B.avisos).filter(a=>a.para==eu).sort((a,b)=>b.criado-a.criado);
+ E.conversas=lista(B.conversas).filter(c=>c.uid==eu||(E.eu.papel=='admin'&&(B.pessoas[c.uid]||{}).papel!='admin')||(E.eu.papel=='lider'&&(B.pessoas[c.uid]||{}).papel=='voluntario')).sort((a,b)=>b.atualizado-a.atualizado);
+ E.msgs=aberta?{[aberta]:copia(B.msgs[aberta]||[])}:{};
+ E.recados=lista(B.recados);E.guias=lista(B.guias);E.log=lid?copia(B.log).reverse():[];
+ const sem='2026-W52';E.humor=B.config.felicitometro?(B.humor[sem+'_'+eu]||false):null;E.humores=B.config.felicitometro&&E.eu.papel=='admin'?Object.values(copia(B.humor)):[];
+ mudou()}
+export const erro=e=>{console.warn(e);return e&&e.message||'Não deu certo. Tente de novo.'};
+export function iniciar(){eu=quem=='fora'?null:quem;setTimeout(sinc,30)}
+const nega=m=>Promise.reject(Object.assign(new Error(m||'Só a liderança faz isso. Se precisar, fale com a coordenação.'),{code:'permission-denied'}));
+const grava=f=>ok().then(()=>{f();sinc()});
+export const acoes={
+ entrarGoogle:()=>grava(()=>{eu='novo'}),
+ entrarEmail:(e,s)=>s=='errada'?Promise.reject(Object.assign(new Error('E-mail ou senha não conferem.'),{code:'auth/invalid-credential'})):grava(()=>{eu='u2'}),
+ criarConta:()=>grava(()=>{eu='novo'}),recuperar:()=>ok(),
+ sair:()=>grava(()=>{eu=null}),
+ cadastrar:({nome,times})=>grava(()=>{B.pessoas[eu]={nome,email:E.user.email,times,funcoes:[],papel:'voluntario',status:'pendente'}}),
+ meuPerfil:p=>grava(()=>Object.assign(B.pessoas[eu],p)),
+ pessoa:(id,p)=>E.eu.papel=='voluntario'?nega():grava(()=>Object.assign(B.pessoas[id],p)),
+ removerPessoa:id=>E.eu.papel!='admin'?nega():grava(()=>{delete B.pessoas[id]}),
+ responder:(id,p)=>grava(()=>{const e=B.eventos[id];e.r[eu]={...(e.r[eu]||{}),...p}}),
+ salvarEvento:(id,d)=>E.eu.papel=='voluntario'?nega():ok().then(()=>{if(!id){id=novoId('n');B.eventos[id]={...d,r:{}}}else Object.assign(B.eventos[id],d);sinc();return id}),
+ excluirEvento:id=>grava(()=>{delete B.eventos[id]}),
+ avisar:l=>grava(()=>l.forEach(a=>{B.avisos[novoId('a')]={para:a.para,de:eu,deNome:E.eu.nome,tipo:a.tipo||'aviso',titulo:a.titulo,texto:a.texto||'',rota:a.rota||'',criado:Date.now()+n,lido:false}})),
+ lerAvisos:ids=>grava(()=>ids.forEach(i=>{if(B.avisos[i])B.avisos[i].lido=true})),
+ apagarAvisos:ids=>grava(()=>ids.forEach(i=>delete B.avisos[i])),
+ abrirConversa:u=>{if(aberta==u)return;aberta=u;sinc()},fecharConversa:()=>{aberta=''},
+ enviarMsg:(u,texto,nome)=>grava(()=>{const meu=u==eu,t=Date.now()+(++n);(B.msgs[u]=B.msgs[u]||[]).push({id:'m'+n,de:eu,nome:E.eu.nome,texto,criado:t});
+  const c=B.conversas[u]=B.conversas[u]||{uid:u,nome:nome||'',nlVol:0,nlLid:0};Object.assign(c,{nome:nome||c.nome,atualizado:t,ultimo:texto.slice(0,80),deUltimo:eu});
+  if(meu){c.nlLid++;c.nlVol=0}else{c.nlVol++;c.nlLid=0}}),
+ lerConversa:u=>grava(()=>{const c=B.conversas[u];if(c)c[u==eu?'nlVol':'nlLid']=0}),
+ salvarRecado:(id,d)=>grava(()=>{if(id)Object.assign(B.recados[id],d);else B.recados[novoId('r')]={...d,de:eu,nome:E.eu.nome,criado:Date.now()+(++n)}}),
+ excluirRecado:id=>grava(()=>{delete B.recados[id]}),
+ lerRecados:ids=>grava(()=>ids.forEach(i=>{const r=B.recados[i];if(r)(r.lidos=r.lidos||{})[eu]=true})),
+ salvarGuia:(id,d)=>grava(()=>{B.guias[id]={...(B.guias[id]||{}),...d,atualizado:Date.now()}}),
+ excluirGuia:id=>grava(()=>{delete B.guias[id]}),
+ config:p=>E.eu.papel!='admin'?nega():grava(()=>Object.assign(B.config,copia(p))),
+ registrar:texto=>grava(()=>{B.log.push({de:eu,nome:E.eu.nome,texto,criado:Date.now()+(++n)})}),
+ humor:(nota,texto)=>grava(()=>{B.humor['2026-W52_'+eu]={uid:eu,semana:'2026-W52',nota,texto}})};
+// Ganchos para os testes mexerem no banco por fora (como se fosse outra pessoa).
+window.__t={B,sinc,como:u=>{eu=u;aberta='';sinc()},
+ outro:(id,u,p)=>{B.eventos[id].r[u]={...(B.eventos[id].r[u]||{}),...p};sinc()},
+ msgDe:(u,de,texto)=>{const t=Date.now()+(++n);(B.msgs[u]=B.msgs[u]||[]).push({id:'m'+n,de,nome:B.pessoas[de].nome,texto,criado:t});const c=B.conversas[u]=B.conversas[u]||{uid:u,nome:B.pessoas[u].nome,nlVol:0,nlLid:0};Object.assign(c,{atualizado:t,ultimo:texto,deUltimo:de});if(de==u)c.nlLid++;else c.nlVol++;sinc()}};

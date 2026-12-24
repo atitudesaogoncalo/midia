@@ -1,0 +1,26 @@
+// Coisas do aparelho: tema claro/escuro, versão nova, instalação.
+import {store} from './util.js';
+import {mudou} from './dados.js';
+export const V=+VERSAO;
+export const TEMAS={auto:'Automático',light:'Claro',dark:'Escuro'};
+export function tema(t){if(t)store.set('tema',t);t=store.get('tema','auto');if(!TEMAS[t])t='auto';
+ if(t=='auto')delete document.documentElement.dataset.tema;else document.documentElement.dataset.tema=t;
+ const m=document.querySelectorAll('meta[name=theme-color]');if(m[1]){m[0].content=t=='dark'?'#131110':'#f5f1ea';m[1].content=t=='light'?'#f5f1ea':'#131110'}
+ return t}
+tema();
+
+// ---- versão nova e instalação
+export const versao={nova:false};
+// "Atualizar o app": busca o service worker novo, manda ele assumir e só então recarrega (página e app.js chegam juntos, da mesma versão).
+export async function atualizar(){try{const g=await navigator.serviceWorker?.getRegistration();if(g){await g.update();const w=g.installing||g.waiting;
+  if(w)await new Promise((r,j)=>{const manda=()=>w.postMessage({ativar:'agora'});navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});
+   if(w.state=='installed')manda();else w.addEventListener('statechange',()=>{if(w.state=='installed')manda();if(w.state=='redundant')r()});setTimeout(()=>j(new Error('lento')),20000)})}}catch(e){if(e&&e.message=='lento')return false}location.reload();return true}
+async function checar(){try{const g=await fetch('./',{cache:'no-store'});if(!g.ok||g.headers.get('x-salvo'))return;const m=/name="versao" content="(\d+)"/.exec(await g.text());if(m&&+m[1]>V&&!versao.nova){versao.nova=true;mudou()}}catch{}}
+export const instalar={pedir:null};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar.pedir=e;mudou()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checar();mudou()}});
+setTimeout(checar,15000);
+// Um service worker novo fica esperando. Esta página avisa a própria versão: ele só assume se for da mesma (senão espera o app fechar ou o botão "Atualizar").
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(g=>{const pede=w=>{if(!w)return;const m=()=>w.state=='installed'&&w.postMessage({ativar:String(V)});m();w.addEventListener('statechange',m)};
+ pede(g.waiting);pede(g.installing);g.addEventListener('updatefound',()=>pede(g.installing))}).catch(()=>{});
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)navigator.storage?.persist?.();

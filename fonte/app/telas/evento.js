@@ -1,0 +1,119 @@
+// Tela de um culto ou evento: minha resposta, quem serve, brief, envio de material e checklist.
+// Também exporta recusa() (janela "não vou conseguir") e editarEvento() (formulário da liderança).
+import {$,esc,store,hr,curto,semana,fmt,mes3,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
+import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,lideresDe} from '../dados.js';
+
+import {ic,av,chip,chipTime,CHIP,linha,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar} from '../ui.js';
+import * as fluxo from '../fluxos.js';
+
+let aba='',deQuem='';
+const com=e=>e.times.length?e.times.map(k=>T(k).nome).join(' e '):e.todos?'todos os times':e.nome;
+// ---- agenda do celular
+function google(e){const z=(t,m)=>{const[h,n]=t.split(':');const x=new Date(e.dt);x.setHours(+h+m,+n);return x.toISOString().replace(/[-:]|\.\d+/g,'')};
+ return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Mídia: '+com(e),dates:z(e.ch,0)+'/'+z(e.cu,2),details:`Chegada ${hr(e.ch)}, culto ${hr(e.cu)}. ${base}`,location:'Igreja Batista Atitude São Gonçalo'})}
+export function ics(l){const z=(e,t,m=0)=>{const[h,n]=t.split(':');const x=new Date(e.dt);x.setHours(+h+m,+n);return x.toISOString().replace(/[-:]|\.\d+/g,'')},q=s=>String(s).replace(/[\\,;]/g,c=>'\\'+c),al=['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Midia'];
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Midia Atitude SG//PT-BR','METHOD:PUBLISH',...l.flatMap(e=>['BEGIN:VEVENT','UID:'+e.id+'@midia-atitudesg','DTSTAMP:'+z(e,'00:00'),'DTSTART:'+z(e,e.ch),'DTEND:'+z(e,e.cu,2),'SUMMARY:'+q('Mídia: '+com(e)),'DESCRIPTION:'+q(`Chegada ${hr(e.ch)}. Briefing e guia do dia no app.`),'LOCATION:'+q('Igreja Batista Atitude São Gonçalo'),...al,'TRIGGER:-P1D','END:VALARM',...al,'TRIGGER:-PT2H','END:VALARM','END:VEVENT']),'END:VCALENDAR',''].join('\r\n')}
+export function agenda(){const l=minhas();l.forEach(x=>store.set('ag.'+x.id,1));
+ folha('Pôr na agenda',ios?'Entram todas as suas datas, com lembrete. Na tela que abrir, toque em Calendário.':'Toque na data para salvar no Google Agenda.',
+  (ios?'<button class="bt p larga" id="agi">Calendário do iPhone</button><p class="mut peq" style="margin:16px 0 4px">Usa o Google Agenda?</p>':'')+l.map(e=>`<a class="bt larga" style="margin-top:8px" target="_blank" rel="noopener" href="${esc(google(e))}">${curto(e.dt)}, ${hr(e.ch)}</a>`).join(''));
+ if(ios)$('agi').onclick=async()=>{const f=new File([ics(l)],'escala-midia.ics',{type:'text/calendar'});
+  try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]});fechar()}
+  catch(e){if(e?.name!='AbortError')toast('Este iPhone não abriu o Calendário por aqui. Use as datas abaixo.')}}}
+
+// ---- "não vou conseguir": escolhe quem cobre (se já combinou) e manda um recado para o líder, tudo pelo app
+export function recusa(e){const escalado=meuEv(e),l=escalado?livres(e):[],lid=lideresDe(e).filter(u=>u!=E.eu.uid).map(nomeDe).map(primeiro);let s='';
+ const c=folha('Não pode ir?',escalado?`${lid.length?lista(lid)+' vai receber':'A liderança recebe'} o aviso aqui no app.`:'',
+  (l.length?`<h3 style="font-size:14px;color:var(--mut);font-weight:550;margin:10px 0 2px">Alguém já topou cobrir você?</h3><div id="rsl" class="rolavel"></div><div id="rok" hidden><label class="tarefa"><input type="checkbox" id="rokc"><span id="rokt"></span></label></div>`:'')+
+  (escalado?`<label class="campo">Recado para a liderança (opcional, só ela lê)<textarea id="rmot" rows="2" maxlength="200" placeholder="Ex.: vou viajar nesse fim de semana"></textarea></label>`:'')+
+  `<button class="bt p larga" id="rgo" style="margin-top:14px">${escalado?'Avisar a liderança':'Não posso ir'}</button>`);
+ const pinta=()=>{if(!l.length)return;$('rsl').innerHTML=l.map(p=>opcao({attrs:`data-s="${esc(p.id)}"`,titulo:esc(p.nome),sub:esc((p.times||[]).filter(k=>T(k)).map(k=>T(k).nome).join(' e ')),on:s==p.id,radio:true,antes:av(p,'p')})).join('');
+  $('rok').hidden=!s;if(s){$('rokt').textContent=`Já combinei com ${nomeDe(s)}`;$('rokc').checked=false}
+  $('rgo').textContent=s?'Confirmar a troca':'Avisar a liderança';$('rgo').disabled=!!s};
+ pinta();
+ if(l.length){$('rsl').onclick=x=>{const b=x.target.closest('[data-s]');if(b){s=s==b.dataset.s?'':b.dataset.s;pinta()}};$('rokc').onchange=()=>$('rgo').disabled=!$('rokc').checked}
+ $('rgo').onclick=()=>{const mot=$('rmot')?$('rmot').value:'';fechar();feito(fluxo.recusar(e,s,mot),escalado?'A liderança foi avisada. Obrigado por avisar cedo.':'Resposta registrada')}}
+
+// ---- tela
+const linhaPessoa=(e,p)=>{const z=situacao(e,p);return`<div class="lin">${av(p.id?p.id:p.nome)}<span class="tx"><b>${z=='nao'?`<s>${esc(p.nome)}</s>`:esc(p.nome)}</b>${p.por?`<small>No lugar de ${esc(p.por)}</small>`:z=='semconta'?'<small>Ainda sem conta no app</small>':e.r[p.id]&&e.r[p.id].vai===false&&e.r[p.id].sub?`<small>${esc(nomeDe(e.r[p.id].sub)||'Alguém')} ${e.r[e.r[p.id].sub]&&e.r[e.r[p.id].sub].vai===false?'ia cobrir e não pode':'cobre'}</small>`:''}</span>${z=='semconta'?'':CHIP[z]()}</div>`};
+function meuBloco(e,n){const r=resposta(e),resp=respondi(e),m=meuEv(e),no=cobre(e,E.eu.uid);
+ if(n<0||!(m||e.todos||resp))return'';
+ if(!resp)return`<div class="cartao">${no?`<p class="peq fila" style="margin-bottom:10px">${ic('troca','p')}Você entrou no lugar de ${esc(nomeDe(no)||'alguém que saiu do time')}.</p>`:e.todos&&!m?'<p class="peq mut" style="margin-bottom:10px">Convocação geral: vale para todos os times.</p>':''}<div class="bts"><button class="bt p" data-a="vou">${m?'Confirmar presença':'Eu posso'}</button><button class="bt" data-a="naovou">Não posso ir</button></div></div>`;
+ if(r.vai)return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone ok">${ic('certo')}</span><b>Você confirmou presença</b></span><button class="lk peq" data-a="naovou">Não vou mais</button></div>${store.get('ag.'+e.id,0)?'':`<button class="bt m larga" data-a="agenda" style="margin-top:12px">${ic('calendario','p')}Pôr na agenda com lembrete</button>`}</div>`;
+ return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone acc">${ic('x')}</span><span><b>Você avisou que não vai</b>${r.sub?`<br><small class="mut">${{sim:`${esc(nomeDe(r.sub)||'Seu substituto')} confirmou que cobre você.`,espera:`${esc(nomeDe(r.sub)||'Seu substituto')} ainda não confirmou que cobre você.`,nao:`${esc(nomeDe(r.sub)||'Seu substituto')} não pode mais cobrir. Combine com outra pessoa ou avise a liderança.`}[minhaTroca(e)]}</small>`:''}</span></span><button class="lk peq" data-a="vou">Agora eu vou</button></div></div>`}
+
+export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo"><a class="volta" href="#escala">${ic('volta')}Escala</a></header><div class="vazio"><span class="icone">${ic('agenda')}</span><b>Esse evento não existe mais</b></div>`;
+ const n=faltam(e.dt),m=meuEv(e),r=resposta(e),s=situ(e),q=s.q,L=lider();
+ const temMat=!!(e.lr||e.drive),ABAS=['equipe','brief',...(temMat?['material']:[]),'checklist'];
+ if(secao=='quem')secao='equipe';
+ if(ABAS.includes(secao))aba=secao;else if(deQuem!=e.id||!ABAS.includes(aba))aba=n==0&&m?'checklist':n<0&&m&&temMat?'material':briefNovo(e)&&m?'brief':'equipe';
+ deQuem=e.id;
+ let h=`<header class="topo"><a class="volta" href="#escala">${ic('volta')}Escala</a><span class="cresce"></span>${L?`<button class="bt m" data-a="editar">${ic('lapis','p')}Editar</button>`:''}</header>
+<div class="fila" style="align-items:flex-start;gap:14px;margin-bottom:16px"><span class="data ${m&&r.vai!==false?'eu':''}" style="width:64px;height:68px"><b style="font-size:28px">${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><p class="peq forte" style="color:var(--acc)">${n>=0?relativo(n):'Já passou'}</p><h1 style="font-size:23px">${esc(e.nome)}</h1><p class="mut" style="margin-top:2px">${semana(e.dt)}. Chegada ${hr(e.ch)}, culto ${hr(e.cu)}.</p><p class="fila" style="margin-top:8px;flex-wrap:wrap">${e.times.map(chipTime).join('')||chip(rotuloTimes(e))}</p></div></div>`;
+ h+=meuBloco(e,n);
+ // quem serve
+ const falta=faltaResponder(e).filter(p=>p.id!=E.eu.uid);
+ let quem=q.length?q.map(p=>linhaPessoa(e,p)).join(''):`<p class="mut peq" style="padding:6px 0">${e.todos?'Ninguém confirmou ainda.':'Ninguém escalado ainda.'}</p>`;
+ if(L&&n>=0){if(e.todos&&!e.times.length)quem+=`<div class="bts" style="margin-top:12px"><button class="bt m" data-a="chamar">${ic('megafone','p')}Chamar todos pelo app</button></div>`;
+  else if(falta.length)quem+=`<p class="nota" style="margin-top:10px">Falta responder: ${esc(lista(falta.map(p=>primeiro(p.nome))))}.</p><div class="bts" style="margin-top:8px"><button class="bt m" data-a="lembrar">${ic('sino','p')}Lembrar pelo app</button><a class="bt m f" target="_blank" rel="noopener" href="${esc(zap(`Pessoal, falta confirmar presença para ${semana(e.dt).toLowerCase()}, ${curto(e.dt)} (${com(e)}, chegada ${hr(e.ch)}): ${falta.map(p=>p.nome).join(', ')}.\nÉ rapidinho pelo app:\n${base}#ev/${e.id}`))}">WhatsApp</a></div>`}
+ const P={equipe:(q.length?`<p class="mut peq" style="padding:10px 0 2px">Quem serve${m?' com você':''}. ${s.s} de ${q.length-s.sc||q.length} ${plural(s.s,'confirmou','confirmaram')}</p>`:'')+quem};
+ // brief
+ P.brief=e.brief.length?`<ol class="passos" style="padding:14px 0 10px">${e.brief.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>`:`<div class="vazio"><span class="icone">${ic('papel')}</span><b>O briefing ainda não saiu</b><span>Quando a liderança publicar, você recebe um aviso e ele aparece aqui.</span>${L?`<button class="bt m" data-a="editar" style="margin-top:8px">${ic('lapis','p')}Escrever o briefing</button>`:''}</div>`;
+ // material
+ if(e.lr||e.drive){const tot=(e.lr?1:0)+(e.drive?1:0),fei=(e.lr&&r.fotos?1:0)+(e.drive&&r.videos?1:0),pode=m||respondi(e),ent=k=>q.filter(p=>p.id&&e.r[p.id]&&e.r[p.id][k]).map(p=>primeiro(p.nome));
+  P.material='<div style="padding:12px 0 6px">'+(
+   (e.lr?`<a class="bt larga" target="_blank" rel="noopener" href="${esc(e.lr)}">${ic('imagem','p')}Fotos: abrir o álbum</a>${pode?`<label class="tarefa"><input type="checkbox" data-m="ent" data-k="fotos" ${r.fotos?'checked':''}><span>Já enviei as fotos</span></label>`:''}`:'')+
+   (e.drive?`<a class="bt larga" target="_blank" rel="noopener" href="${esc(e.drive)}" style="margin-top:6px">${ic('video','p')}Vídeos: abrir a pasta</a>${pode?`<label class="tarefa"><input type="checkbox" data-m="ent" data-k="videos" ${r.videos?'checked':''}><span>Já enviei os vídeos</span></label>`:''}`:'')+
+   (L?`<p class="nota" style="margin-top:8px">Fotos enviadas: ${esc(lista(ent('fotos'))||'ninguém')}. Vídeos: ${esc(lista(ent('videos'))||'ninguém')}.</p>`:''))+'</div>'}
+ // checklist
+ const f=store.get('chk.'+e.id,[]),itens=checklist().flatMap(g=>g.itens),fe=itens.filter(x=>f.includes(x)).length;
+ P.checklist=`<div class="fila" style="padding-top:12px"><div class="barra ok cresce"><i style="width:${itens.length?fe/itens.length*100:0}%"></i></div><span class="mut min" id="chkn">${fe} de ${itens.length}</span></div><p class="peq forte" id="chkfim" style="color:var(--ok);margin-top:10px" ${fe==itens.length&&itens.length?'':'hidden'}>Tudo feito. Obrigado por servir hoje.</p>`+checklist().map(g=>`<h3 style="font-size:14px;color:var(--mut);font-weight:550;margin:14px 0 2px">${esc(g.grupo)}</h3>`+g.itens.map(x=>`<label class="tarefa"><input type="checkbox" data-m="chk" value="${esc(x)}" ${f.includes(x)?'checked':''}><span>${esc(x)}</span></label>`).join('')).join('');
+ const ROT={equipe:'Equipe',brief:'Briefing',material:'Envio',checklist:'Guia do dia'},novoB=briefNovo(e)&&aba!='brief';
+ h+=`<div class="seg" style="margin-top:14px" role="tablist">${ABAS.map(k=>`<button role="tab" data-a="aba" data-k="${esc(k)}" aria-pressed="${k==aba}" aria-selected="${k==aba}">${ROT[k]}${k=='brief'&&novoB?' <i class="ponto" style="--c:var(--acc);border-radius:50%;width:7px;height:7px;vertical-align:2px"></i>':''}</button>`).join('')}</div><div class="lista" style="margin-top:10px" role="tabpanel">${P[aba]}</div>`;
+ h+=`<div class="fila" style="margin-top:14px;gap:18px">${m&&n>=0&&r.vai!==false?`<button class="lk peq" data-a="agenda">${ic('calendario','p')}Pôr na agenda</button>`:''}<button class="lk peq" data-a="compartilhar">${ic('enviar','p')}Compartilhar</button></div>`;
+ return h}
+export function ligar(t,[id]){const e=ev(id);if(e&&aba=='brief'&&e.brief.length)lerBrief(e)}
+export const ao={
+ aba:(b,[id])=>{aba=b.dataset.k;ir('ev/'+id+'/'+aba)},
+ vou:(b,[id])=>{const e=ev(id);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
+ naovou:(b,[id])=>recusa(ev(id)),
+ agenda:()=>agenda(),
+ editar:(b,[id])=>editarEvento(ev(id)),
+ // um lembrete por culto a cada 12 horas, para ninguém receber uma fila de avisos iguais
+ lembrar:async(b,[id])=>{const k='lembrei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já lembrou esse pessoal hoje.');return}
+  b.disabled=true;store.set(k,Date.now());const n=await fluxo.lembrar(ev(id));toast(`Lembrete enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
+ chamar:async(b,[id])=>{b.disabled=true;const n=await fluxo.chamar(ev(id));toast(`Chamado enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
+ compartilhar:async(b,[id])=>{const e=ev(id),t=`Mídia, ${semana(e.dt).toLowerCase()} ${curto(e.dt)}: ${e.nome}, chegada ${hr(e.ch)}.`,u=base+'#ev/'+e.id;
+  try{if(navigator.share)await navigator.share({text:t,url:u});else{await navigator.clipboard.writeText(t+' '+u);toast('Link copiado')}}catch{}}};
+export const muda={
+ ent:(b,[id])=>fluxo.material(ev(id),b.dataset.k,b.checked).catch(()=>toast('Não salvou. Confira a internet.')),
+ chk:(b,[id])=>{const f=new Set(store.get('chk.'+id,[]));b.checked?f.add(b.value):f.delete(b.value);store.set('chk.'+id,[...f]);
+  const d=b.closest('.lista'),tot=d.querySelectorAll('[data-m=chk]').length,fe=d.querySelectorAll('[data-m=chk]:checked').length;$('chkn').textContent=`${fe} de ${tot}`;d.querySelector('.barra i').style.width=fe/tot*100+'%';$('chkfim').hidden=fe!=tot}};
+
+// ---- formulário da liderança (novo evento ou edição)
+const MODELOS=[['Culto da manhã','Manhã','09:00','10:00'],['Culto da noite','Noite','17:00','18:00']];
+export function editarEvento(e,dataInicial){const novo=!e,dom=hoje();dom.setDate(dom.getDate()+(7-dom.getDay())%7);
+ let ts=e?[...e.times]:[],ps=e?[...e.pessoas]:[];
+ const c=cheia(novo?'Novo evento':'Editar evento',
+  (novo?`<h3>Começar de um modelo</h3><div class="bts">${MODELOS.map((m,i)=>`<button type="button" class="bt m" data-mod="${i}">${m[0]}</button>`).join('')}</div>`:'')+
+  `<label class="campo">Nome<input id="fn" required maxlength="50" value="${esc(e?e.nome:'')}" placeholder="Ex.: Noite, Batismo, Conferência"></label>
+<label class="campo">Data<input id="fd" type="date" required value="${esc(e?e.data:dataInicial||iso(dom))}"></label>
+<div class="duo"><label class="campo">Chegada<input id="fc" type="time" required value="${esc(e?e.ch:'17:00')}"></label><label class="campo">Início<input id="fu" type="time" required value="${esc(e?e.cu:'18:00')}"></label></div>
+<h3>Quem serve</h3><div id="ft"></div>
+<details class="rec" style="border:0"><summary style="min-height:48px">Pessoas avulsas<span class="st" id="fpc"></span>${ic('seta','p seta')}</summary><div class="dentro" id="fp"></div></details>
+<h3>Briefing</h3><label class="campo" style="margin-top:4px">O que a liderança espera deste culto. Um ponto por linha<textarea id="fb" rows="5" maxlength="3000">${esc(e?e.brief.join('\n'):'')}</textarea></label>
+<h3>Envio de material</h3><label class="campo" style="margin-top:4px">Link do álbum de fotos (Lightroom)<input id="fl" type="url" inputmode="url" placeholder="https://" value="${esc(e?e.lr:'')}"></label>
+<label class="campo">Link da pasta de vídeos (Drive)<input id="fg" type="url" inputmode="url" placeholder="https://" value="${esc(e?e.drive:'')}"></label>
+${novo?'':'<button class="bt perigo larga" type="button" id="fx" style="margin-top:28px">Excluir evento</button>'}`,
+  async()=>{const d={nome:$('fn').value.trim(),data:$('fd').value,chegada:$('fc').value,culto:$('fu').value,times:ts.filter(k=>k!='*'),todos:ts.includes('*'),pessoas:ps,
+    brief:$('fb').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40),lightroom:$('fl').value.trim(),drive:$('fg').value.trim()};
+   for(const u of[d.lightroom,d.drive])if(u&&!link(u))throw{mensagem:'Os links precisam começar com https://'};
+   if(!d.nome||!d.data)throw{mensagem:'Preencha o nome e a data.'};
+   const id=await fluxo.salvarEvento(e,d);toast(novo?'Evento criado':'Evento salvo');if(novo)ir('ev/'+id)});
+ if(e&&e.todos)ts.push('*');
+ const pt=()=>{$('ft').innerHTML=ordem().map(k=>opcao({attrs:`data-k="${esc(k)}"`,titulo:esc(T(k).nome),on:ts.includes(k),antes:`<i class="ponto" style="--c:${esc(T(k).cor)}"></i>`})).join('')+opcao({attrs:'data-k="*"',titulo:'Convocação geral',sub:'Todos os times podem confirmar',on:ts.includes('*')});
+  $('fp').innerHTML=E.gente.map(p=>opcao({attrs:`data-p="${esc(p.id)}"`,titulo:esc(p.nome),on:ps.includes(p.id),antes:av(p,'p')})).join('');const np=ps.filter(u=>E.gente.some(p=>p.id==u)).length;$('fpc').textContent=np?`${np} ${plural(np,'marcada','marcadas')}`:''};pt();
+ const troca=(l,k)=>l.includes(k)?l.filter(y=>y!=k):[...l,k];
+ $('ft').onclick=x=>{const b=x.target.closest('[data-k]');if(b){ts=troca(ts,b.dataset.k);pt()}};
+ $('fp').onclick=x=>{const b=x.target.closest('[data-p]');if(b){ps=troca(ps,b.dataset.p);pt()}};
+ c.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{const m=MODELOS[b.dataset.mod];$('fn').value=m[1];$('fc').value=m[2];$('fu').value=m[3]});
+ if($('fx'))$('fx').onclick=async()=>{$('cheia').close();if(await confirmar(`Excluir ${e.nome} de ${curto(e.dt)}?`,'As respostas de presença dele também somem. Não dá para desfazer.','Excluir evento')){try{await fluxo.excluirEvento(e);toast('Evento excluído');ir('escala')}catch(x){erroTela(x)}}}}

@@ -1,0 +1,55 @@
+// Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
+import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
+import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,checklist,atalhos,materialPendente} from '../dados.js';
+import {ic,avs,CHIP,sec,toast,feito,euBt} from '../ui.js';
+import * as fluxo from '../fluxos.js';
+import {recusa} from './evento.js';
+import {versao,atualizar} from '../sistema.js';
+
+const corEv=e=>e.times.length?T(e.times[0]).cor:'var(--acc)';
+function heroi(e){const cp=capa(),fundo=cp?` comfoto" style="--foto:url('${esc(cp)}');`:'" style="';
+ if(!e)return`<div class="heroi" style="--c:var(--heroi-mut)"><span class="rot">Sua próxima escala</span><div class="quando"><div><b>Sem data marcada</b><span>Quando você for escalado, aparece aqui.</span></div></div><a class="bt" href="#escala">Ver a escala</a></div>`;
+ const n=faltam(e.dt),r=resposta(e),resp=respondi(e),no=cobre(e,E.eu.uid),q=quemServe(e).filter(p=>p.id!=E.eu.uid&&situacao(e,p)!='nao'),nomes=q.slice(0,3).map(p=>primeiro(p.nome));
+ return`<div class="heroi${fundo}--c:${esc(corEv(e))}">
+<span class="rot"><b>${n==0?'Você serve hoje':n==1?'Você serve amanhã':'Você serve'}</b>${n>1?`<span aria-hidden="true">·</span>${relativo(n).toLowerCase()}`:''}</span>
+<a class="quando" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="dia">${fmt(e.dt,{day:'2-digit'})}</span><div><b>${semana(e.dt)}</b><span>${fmt(e.dt,{month:'long'})}, ${esc(e.nome.toLowerCase())}</span></div></a>
+<div class="det"><span>${ic('relogio','p')}Chegada <b>${hr(e.ch)}</b></span><span>${ic('camera','p')}Culto <b>${hr(e.cu)}</b></span><span>${esc(rotuloTimes(e))}</span></div>
+${q.length?`<div class="fila">${avs(q,4)}<span class="peq" style="color:var(--heroi-mut)">com ${esc(lista(nomes))}${q.length>3?` e mais ${q.length-3}`:''}</span></div>`:''}
+${no&&!resp?`<span class="peq">${ic('troca','p')} Você entrou no lugar de ${esc(nomeDe(no)||'alguém que saiu do time')}.</span>`:''}
+${resp?`<div class="fila entre">${CHIP.sim()}${n==0?`<a class="bt m p" href="#ev/${esc(e.id)}/checklist">Abrir o guia do dia</a>`:briefNovo(e)?`<a class="bt m p" href="#ev/${esc(e.id)}/brief">Ler o briefing</a>`:`<a class="bt m" href="#ev/${esc(e.id)}">Ver detalhes</a>`}</div>`
+ :`<div class="bts"><button class="bt p" data-a="vou" data-e="${esc(e.id)}">Confirmar presença</button><button class="bt" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button></div>`}
+</div>`}
+const TAREFA={
+ confirmar:p=>({icone:'relogio',cor:'amb',t:'Confirmar presença',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`}),
+ brief:p=>({icone:'papel',cor:'acc',t:'Ler o briefing',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${p.ev.nome}`}),
+ material:p=>({icone:'camera',cor:'acc',t:'Enviar fotos e vídeos',s:`${p.ev.nome} de ${curto(p.ev.dt)}`}),
+ perfil:()=>({icone:'pessoa',cor:'',t:'Dizer o que você faz',s:'Fotografia, stories ou os dois'}),
+ aprovar:p=>({icone:'escudo',cor:'acc',t:`${p.n} ${plural(p.n,'cadastro','cadastros')} para aprovar`,s:'Área de admin'}),
+ cobrar:p=>({icone:'sino',cor:'amb',t:`${p.n} ${plural(p.n,'pessoa','pessoas')} sem responder`,s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`})};
+function hojeBloco(e){const f=store.get('chk.'+e.id,[]),tot=checklist().flatMap(g=>g.itens),fe=tot.filter(x=>f.includes(x)).length;
+ return sec('Para o culto de hoje')+`<div class="grade">
+<a class="bloco" href="#ev/${esc(e.id)}/checklist" style="text-decoration:none"><span class="icone ok">${ic('lista')}</span><b>Guia do dia</b><small>${fe} de ${tot.length} feitos</small><div class="barra ok"><i style="width:${tot.length?fe/tot.length*100:0}%"></i></div></a>
+<a class="bloco" href="#ev/${esc(e.id)}/brief" style="text-decoration:none"><span class="icone acc">${ic('papel')}</span><b>Briefing</b><small>${e.brief.length?`${e.brief.length} ${plural(e.brief.length,'ponto','pontos')}`:'Ainda não saiu'}</small></a>
+${e.lr||e.drive?`<a class="bloco" href="#ev/${esc(e.id)}/material" style="text-decoration:none"><span class="icone amb">${ic('camera')}</span><b>Enviar material</b><small>${materialPendente(e)?'Falta enviar':'Tudo enviado'}</small></a>`:''}
+<a class="bloco" href="#guias" style="text-decoration:none"><span class="icone">${ic('livro')}</span><b>Guias</b><small>Fotografia e stories</small></a></div>`}
+export function tela(){
+ const eu=E.eu,l=minhas(),x=l[0],pend=pendencias().filter(p=>!(x&&(p.tipo=='confirmar'||p.tipo=='brief')&&p.ev.id==x.id)),cv=futuros().filter(convite),s=selo(),rec=recadosVisiveis()[0],tk=meusTimes()[0];
+ let h=`<header class="topo"><div class="cresce"><p class="mut peq">${semana(hoje())}, ${longo(hoje())}</p><h1>${saudacao()}, ${esc(primeiro(eu.nome))}</h1></div>${euBt()}</header>`;
+ if(versao.nova)h+=`<button class="faixa neutra" data-a="atualizar">${ic('atualiza')}Tem versão nova do app. Toque para atualizar</button>`;
+ h+=heroi(x);
+ if(x&&faltam(x.dt)==0&&resposta(x).vai)h+=hojeBloco(x);
+ if(cv.length)h+=sec('Vagas abertas')+cv.slice(0,2).map(e=>`<div class="cartao" style="margin-bottom:8px"><div class="fila"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><b>${esc(e.nome)}</b><p class="mut peq">${semana(e.dt)}, chegada ${hr(e.ch)}. Para todos os times.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p m" data-a="vou" data-e="${esc(e.id)}">Eu posso</button><button class="bt m" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button><a class="bt f m" href="#ev/${esc(e.id)}">Detalhes</a></div></div>`).join('');
+ h+=sec(`Precisa de você${pend.length?` (${pend.length})`:''}`);
+ h+=pend.length?`<div class="lista">${pend.map(p=>{const t=TAREFA[p.tipo](p);return`<a class="lin" href="#${esc(p.rota)}"><span class="icone ${t.cor}">${ic(t.icone)}</span><span class="tx"><b>${esc(t.t)}</b><small>${esc(t.s)}</small></span>${ic('seta')}</a>`}).join('')}</div>`
+  :`<div class="cartao fila"><span class="icone ok">${ic('certo')}</span><div><b>Tudo em dia</b><p class="mut peq">Nada pendente com você agora.</p></div></div>`;
+ if(rec)h+=sec('Mural',`<a href="#recados/mural">Ver todos</a>`)+`<a class="cartao toque" href="#recados/mural" style="text-decoration:none"><div class="fila">${rec.fixo?ic('fixo','p'):''}<b class="cresce">${esc(rec.titulo)}</b><span class="mut min">${ha(rec.criado)}</span></div><p class="mut peq" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(rec.texto)}</p><p class="min mut" style="margin-top:8px">${esc(primeiro(rec.nome))}</p></a>`;
+ if(l.length>1)h+=sec('Próximas escalas',`<a href="#escala">Ver a escala</a>`)+`<div class="lista">${l.slice(1,4).map(e=>`<a class="lin" href="#ev/${esc(e.id)}"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${semana(e.dt)}, ${hr(e.ch)}</b><small>${esc(e.nome)}. ${esc(rotuloTimes(e))}</small></span>${respondi(e)?CHIP.sim():CHIP.espera()}</a>`).join('')}</div>`;
+ if(tk){const g=doTime(tk),ld=lideresDoTime(tk).map(nomeDe).filter(Boolean);
+  h+=sec('Seu time',`<a href="#equipe">Ver a equipe</a>`)+`<a class="cartao toque fila" href="#equipe" style="text-decoration:none">${avs(g,5)}<div class="cresce"><b>${esc(T(tk).nome)}</b><p class="mut peq">${g.length} ${plural(g.length,'pessoa','pessoas')}${ld.length?`. Líder: ${esc(lista(ld.map(primeiro)))}`:''}</p></div>${ic('seta')}</a>`}
+ const at=atalhos(),atl=(href,icone,t,ext)=>`<a class="bt m" style="justify-content:flex-start" ${ext?'target="_blank" rel="noopener"':''} href="${esc(href)}">${ic(icone,'p')}${esc(t)}</a>`;
+ h+=sec('Atalhos')+`<div class="grade">${eu.papel=='admin'?'':atl('#conversa/'+eu.uid,'recado',eu.papel=='lider'?'Falar com a coordenação':'Falar com a liderança')}${atl('#guias','livro','Guias do time')}${at.map(a=>atl(a.url,'link',a.nome,true)).join('')}</div>`;
+ return h}
+export const ao={
+ vou:b=>{const e=EV().find(x=>x.id==b.dataset.e);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
+ naovou:b=>recusa(EV().find(x=>x.id==b.dataset.e)),
+ atualizar:async()=>{if(await atualizar()===false)toast('A rede está lenta. Tente de novo daqui a pouco.')}};

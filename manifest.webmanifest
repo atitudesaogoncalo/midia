@@ -1,13 +1,13 @@
 {
  "name": "Mídia Atitude São Gonçalo",
  "short_name": "Mídia SG",
- "description": "Escala, checklist e guias do time de mídia",
+ "description": "Escala, recados e guias do time de mídia da Atitude São Gonçalo",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f6f6f4",
- "theme_color": "#f6f6f4",
+ "background_color": "#f5f1ea",
+ "theme_color": "#f5f1ea",
  "icons": [
   {
    "src": "icone-192.png",
@@ -38,7 +38,17 @@
  "shortcuts": [
   {
    "name": "Escala",
-   "url": "./#mes",
+   "url": "./#escala",
+   "icons": [
+    {
+     "src": "icone-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Recados",
+   "url": "./#recados",
    "icons": [
     {
      "src": "icone-192.png",
@@ -63,14 +73,18 @@
    "sizes": "780x1688",
    "type": "image/png",
    "form_factor": "narrow",
-   "label": "Próximo culto"
+   "label": "Seu próximo culto"
   },
   {
    "src": "tela-2.png",
    "sizes": "780x1688",
    "type": "image/png",
    "form_factor": "narrow",
-   "label": "Escala do mês"
+   "label": "Suas datas"
   }
+ ],
+ "categories": [
+  "productivity",
+  "lifestyle"
  ]
 }

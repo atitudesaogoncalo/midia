@@ -1,0 +1,156 @@
+// Estado do app e tudo que se calcula a partir dele. Quem grava no banco é o nuvem.js.
+import {store,hhmm,dataDe,hoje,faltam,link,primeiro} from './util.js';
+
+export const E={
+ fase:'carregando', // carregando | fora | cadastro | pendente | bloqueado | dentro | semrede
+ user:null,eu:null,
+ gente:[],pend:[],bloq:[],
+ eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:{},
+ humor:null,humores:[],log:[],contatos:{},genteOk:false,previa:false};
+export const pronto=()=>E.fase=='dentro'&&E.eventos!==null&&E.genteOk;
+
+const ouvintes=new Set();let marcado=false;
+export const assinar=f=>{ouvintes.add(f);return()=>ouvintes.delete(f)};
+// Junta várias mudanças seguidas numa pintura só.
+export function mudou(){if(marcado)return;marcado=true;queueMicrotask(()=>{marcado=false;cache=null;ouvintes.forEach(f=>{try{f()}catch(e){console.error(e)}})})}
+
+export const PAPEL={voluntario:'Voluntário',lider:'Líder',admin:'Coordenação'};
+export const NOTAS=[[5,'Muito bem'],[4,'Bem'],[3,'Mais ou menos'],[2,'Mal'],[1,'Muito mal']];
+const TIMES_PADRAO={
+ manha:{nome:'Faíscas',cor:'#e0a100',quando:'1º e 3º domingo, de manhã',semConta:['Dio','Rufino','Rafael']},
+ sent:{nome:'Sentinelas',cor:'#2a8f9a',quando:'2º e 4º domingo, de manhã',semConta:['Thays','Fabio','André','Luani']},
+ inc:{nome:'Incendiários',cor:'#d9381e',quando:'1º e 3º domingo, à noite',semConta:['Daniel']},
+ ecos:{nome:'Ecos',cor:'#8a5fd0',quando:'2º e 4º domingo, à noite',semConta:['Sandy']}};
+export const timesPadrao=()=>JSON.parse(JSON.stringify(TIMES_PADRAO));
+const FUNCOES_PADRAO=[{id:'fotografia',nome:'Fotografia'},{id:'stories',nome:'Stories'}];
+export const CHECK_PADRAO=[
+ {grupo:'Antes do culto',itens:['Chegar 1 hora antes para orar com a intercessão','Colete fechado e roupa adequada (bermuda não)','Conversa rápida com o líder','Celular carregado e com espaço','Fotos do templo antes do culto','Stories da chegada']},
+ {grupo:'Durante',itens:['Fotos do altar e da adoração','Stories do louvor','Stories com um trecho da palavra']},
+ {grupo:'Depois',itens:['Fotos do pós-culto','Stories com o convite para o próximo culto','15 fotos destaque até 20 min depois do culto','As outras 45 fotos até o dia seguinte']}];
+export const CORES=['#e0a100','#2a8f9a','#d9381e','#8a5fd0','#3f8f4f','#d9620f','#3d6fd9','#c2417f'];
+
+// ---- configuração (times, funções, checklist): o banco manda; sem nada lá, vale o padrão
+// Nome, cor e "quando" vêm de config/times (quem está se cadastrando lê); líder e pessoas sem conta, de config/app (timesInfo).
+let tCfg=null,tJunto=null;
+export const times=()=>{const c=E.config.times;if(!(c&&Object.keys(c).length))return TIMES_PADRAO;
+ if(E.config!==tCfg){tCfg=E.config;const i=E.config.timesInfo||{};tJunto={};for(const k in c)tJunto[k]={...c[k],...(i[k]||{})}}return tJunto};
+export const T=k=>times()[k];
+export const ordem=(arq=false)=>{const t=times(),o=(E.config.ordem||[]).filter(k=>t[k]);return[...o,...Object.keys(t).filter(k=>!o.includes(k))].filter(k=>arq||!t[k].arquivado)};
+export const funcoes=()=>Array.isArray(E.config.funcoes)&&E.config.funcoes.length?E.config.funcoes:FUNCOES_PADRAO;
+export const nomeFuncao=id=>(funcoes().find(f=>f.id==id)||{}).nome||'';
+export const checklist=()=>Array.isArray(E.config.checklist)&&E.config.checklist.length?E.config.checklist:CHECK_PADRAO;
+export const capa=()=>link(E.config.capa);
+export const atalhos=()=>Array.isArray(E.config.atalhos)?E.config.atalhos.filter(a=>a&&a.nome&&link(a.url)):[];
+
+// ---- pessoas
+export const lider=()=>!E.previa&&!!E.eu&&['lider','admin'].includes(E.eu.papel);
+export const admin=()=>!E.previa&&!!E.eu&&E.eu.papel=='admin';
+export const pessoa=id=>E.gente.find(p=>p.id==id)||E.pend.find(p=>p.id==id)||E.bloq.find(p=>p.id==id);
+// E-mail só chega para a liderança (coleção contatos); cadastro antigo ainda pode ter no próprio documento.
+export const emailDe=p=>(p&&(E.contatos[p.id]||p.email))||'';
+export const nomeDe=id=>(pessoa(id)||{}).nome||'';
+export const meusTimes=()=>((E.eu&&E.eu.times)||[]).filter(k=>T(k)&&!T(k).arquivado);
+export const doTime=k=>E.gente.filter(p=>(p.times||[]).includes(k));
+export const semConta=k=>((T(k)||{}).semConta||[]).filter(n=>!doTime(k).some(p=>primeiro(p.nome).toLowerCase()==String(n).trim().toLowerCase()));
+export const semTime=()=>E.gente.filter(p=>!(p.times||[]).some(k=>T(k)&&!T(k).arquivado));
+// Quem lidera um time: o líder marcado no time; se não houver, quem tem papel de líder e está nele.
+export function lideresDoTime(k){const t=T(k);if(!t)return[];
+ if(t.lider&&E.gente.some(p=>p.id==t.lider))return[t.lider];
+ return doTime(k).filter(p=>p.papel=='lider').map(p=>p.id)}
+export const coordenacao=()=>E.gente.filter(p=>p.papel=='admin').map(p=>p.id);
+// Quem deve ser avisado sobre um evento: líderes dos times dele; sem time, a coordenação.
+export function lideresDe(e){const l=[...new Set(e.times.flatMap(lideresDoTime))];return l.length?l:coordenacao()}
+
+// ---- eventos
+const dataOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))?String(d):'';
+const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),nome:x.nome||'Culto',ch:hhmm(x.chegada),cu:hhmm(x.culto),
+ times:[].concat(x.times||[]).filter(k=>T(k)),pessoas:[].concat(x.pessoas||[]).map(String),todos:!!x.todos,
+ // "quem": a lista de quem servia, congelada depois que o culto passa (para a mistura dos times não mudar o passado)
+ quem:Array.isArray(x.quem)?x.quem.filter(p=>p&&typeof p=='object'&&p.nome).map(p=>({...(p.id?{id:String(p.id)}:{}),nome:String(p.nome),...(p.por?{por:String(p.por)}:{})})):null,
+ brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:link(x.drive),lr:link(x.lightroom),
+ // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
+ r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v)))});
+let cache=null;
+export function EV(){if(cache)return cache;
+ return cache=(E.eventos||[]).map(norm).filter(e=>!isNaN(e.dt)).sort((a,b)=>(a.data+a.ch).localeCompare(b.data+b.ch))}
+export const ev=id=>EV().find(e=>e.id==id);
+export const futuros=()=>EV().filter(e=>e.dt>=hoje());
+// Quem eu estou cobrindo neste evento (uid), se eu não recusei.
+const escaladoSem=(e,u)=>{const p=pessoa(u);return e.todos||e.pessoas.includes(u)||!!p&&(p.times||[]).some(k=>e.times.includes(k))};
+export const cobre=(e,id)=>Object.keys(e.r).find(u=>u!=id&&e.r[u].vai===false&&e.r[u].sub==id&&!(e.r[id]&&e.r[id].vai===false)&&escaladoSem(e,u));
+// Como está a troca que EU pedi: '' (sem substituto) | 'sim' | 'espera' | 'nao'
+export const minhaTroca=e=>{const s=resposta(e).sub;if(!s)return'';const x=e.r[s];return x&&x.vai===false?'nao':x&&x.vai?'sim':'espera'};
+export const resposta=e=>(E.eu&&e.r[E.eu.uid])||{};
+export const respondi=e=>'vai'in resposta(e);
+export function meuEv(e){if(!E.eu)return false;const u=E.eu.uid;
+ return e.times.some(t=>meusTimes().includes(t))||e.pessoas.includes(u)||!!(e.todos&&e.r[u]&&e.r[u].vai)||!!cobre(e,u)}
+// Evento aberto a todos em que eu ainda não respondi.
+export const convite=e=>e.todos&&e.dt>=hoje()&&!meuEv(e)&&!respondi(e);
+export const minhas=()=>futuros().filter(e=>meuEv(e)&&resposta(e).vai!==false);
+export const avulsos=e=>e.pessoas.filter(u=>E.gente.some(p=>p.id==u));
+export const rotuloTimes=e=>{const n=avulsos(e).length;return e.times.length?e.times.map(k=>T(k).nome).join(' e '):e.todos?'Todos os times':n?`${n} ${n>1?'pessoas':'pessoa'}`:'A combinar'};
+// Lista de quem serve: {id?,nome,por?}. "por" = está no lugar de alguém. Sem id = ainda sem conta no app.
+export function quemServe(e){if(e.quem&&e.dt<hoje())return e.quem;const l=[];const poe=p=>{if(!l.some(x=>x.id==p.id))l.push(p)};
+ for(const k of e.times){doTime(k).forEach(p=>poe({id:p.id,nome:p.nome}));
+  for(const n of semConta(k))if(!l.some(x=>!x.id&&x.nome==n))l.push({nome:n})}
+ for(const p of E.gente)if(e.pessoas.includes(p.id)||(e.todos&&e.r[p.id]&&e.r[p.id].vai))poe({id:p.id,nome:p.nome});
+ for(const p of E.gente){const o=cobre(e,p.id);if(o&&!l.some(x=>x.id==p.id))l.push({id:p.id,nome:p.nome,por:nomeDe(o)||'alguém que saiu do time'})}
+ return l}
+// Situação de uma pessoa da lista num evento: sim | nao | espera | semconta
+export function situacao(e,p){if(!p.id)return'semconta';const x=e.r[p.id];
+ if(x&&x.vai===false)return'nao';if(x&&x.vai)return'sim';return'espera'}
+export function situ(e){const q=quemServe(e);let s=0,f=0,sc=0;
+ for(const p of q){const z=situacao(e,p);if(z=='sim')s++;else if(z=='espera')f++;else if(z=='semconta')sc++}
+ return{s,f,sc,n:q.filter(p=>situacao(e,p)=='nao').length,q}}
+export const faltaResponder=e=>quemServe(e).filter(p=>situacao(e,p)=='espera');
+// Quem pode cobrir: tem conta, não está na escala do dia e não avisou que não vai.
+export const livres=e=>{const q=quemServe(e);return E.gente.filter(p=>p.id!=E.eu.uid&&!(e.r[p.id]&&e.r[p.id].vai===false)&&!q.some(x=>x.id==p.id))};
+export const briefNovo=e=>e.brief.length>0&&store.get('lido.'+e.id,'')!=JSON.stringify(e.brief);
+export const historico=()=>{const u=E.eu&&E.eu.uid,h=hoje();return EV().filter(e=>e.dt<h&&e.r[u]&&e.r[u].vai).length};
+export const lerBrief=e=>{if(e.brief.length)store.set('lido.'+e.id,JSON.stringify(e.brief))};
+export function materialPendente(e){const r=resposta(e);return!!((e.lr&&!r.fotos)||(e.drive&&!r.videos))}
+
+// ---- recados e avisos
+// Contador que vem do banco entra na tela sempre como número inteiro (nunca como texto).
+export const num=x=>Number.isFinite(+x)?Math.max(0,Math.floor(+x)):0;
+// Conversa é sempre de uma pessoa (dona) com quem está acima dela:
+//  voluntário -> liderança (líderes de time e coordenação leem); líder -> coordenação (só a coordenação lê: "reservada").
+// A coordenação não tem conversa própria: ela fala abrindo a conversa da outra pessoa.
+export const reservada=u=>{const p=u==(E.eu&&E.eu.uid)?E.eu:pessoa(u);return!!p&&p.papel=='lider'};
+export function podeConversar(u){const eu=E.eu;if(!eu||!u)return false;
+ if(u==eu.uid)return eu.papel!='admin';
+ const p=pessoa(u);if(!p||p.status!='ativo'||E.previa)return false;
+ return eu.papel=='admin'?p.papel!='admin':eu.papel=='lider'&&p.papel=='voluntario'}
+export const avisosNaoLidos=()=>E.avisos.filter(a=>!a.lido).length;
+export function conversasNaoLidas(){if(!E.eu)return 0;
+ return E.conversas.reduce((n,c)=>n+(c.uid==E.eu.uid?num(c.nlVol):lider()?num(c.nlLid):0),0)}
+// Quem deveria ler um recado do mural (todo mundo ou o time), tirando quem escreveu; e quantos desses já leram.
+export const alvoRecado=r=>(r.para&&r.para!='todos'?doTime(r.para):E.gente).filter(p=>p.id!=r.de);
+export const leramRecado=r=>alvoRecado(r).filter(p=>r.lidos&&r.lidos[p.id]).length;
+export const naoLi=r=>!!E.eu&&r.de!=E.eu.uid&&!(r.lidos&&r.lidos[E.eu.uid]);
+export const muralNovo=()=>E.recados.filter(r=>paraMim(r)&&naoLi(r)).length;
+export const paraMim=r=>!r.para||r.para=='todos'||meusTimes().includes(r.para)||lider();
+export const recadosVisiveis=()=>E.recados.filter(paraMim).sort((a,b)=>(b.fixo?1:0)-(a.fixo?1:0)||(b.criado||0)-(a.criado||0));
+export const selo=()=>avisosNaoLidos()+conversasNaoLidas()+muralNovo();
+
+// ---- o que eu preciso fazer (tela inicial). Cada item: {tipo,ev?,n?,texto,sub,rota}
+export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
+ for(const e of futuros()){if(!meuEv(e))continue;
+  if(!respondi(e)){if(faltam(e.dt)<=14)l.push({tipo:'confirmar',ev:e,rota:'ev/'+e.id})}
+  else if(resposta(e).vai&&briefNovo(e))l.push({tipo:'brief',ev:e,rota:'ev/'+e.id})}
+ // material: do fim do culto de hoje até 3 dias depois
+ for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||new Date().getHours()>=+e.cu.slice(0,2)+1))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
+ if(!(eu.funcoes||[]).length)l.push({tipo:'perfil',rota:'perfil'});
+ if(lider()){if(E.pend.length)l.push({tipo:'aprovar',n:E.pend.length,rota:'admin/pessoas'});
+  const prox=futuros().filter(e=>faltam(e.dt)<=7).find(e=>faltaResponder(e).some(p=>p.id!=eu.uid));
+  if(prox)l.push({tipo:'cobrar',ev:prox,n:faltaResponder(prox).filter(p=>p.id!=eu.uid).length,rota:'ev/'+prox.id})}
+ return l}
+
+// ---- números do painel
+export function numeros(){const nv=EV(),h=hoje(),pas=nv.filter(e=>e.dt<h),fut=nv.filter(e=>e.dt>=h);
+ let esc=0,sim=0,nao=0;for(const e of pas.slice(-8)){const s=situ(e);esc+=s.s+s.f+s.n;sim+=s.s;nao+=s.n}
+ const comMat=pas.filter(e=>e.lr||e.drive).slice(-8),entregou=comMat.filter(e=>quemServe(e).some(p=>p.id&&e.r[p.id]&&(e.r[p.id].fotos||e.r[p.id].videos))).length;
+ return{pas,fut,confirmacao:esc?Math.round(sim/esc*100):null,ausencia:esc?Math.round(nao/esc*100):null,material:comMat.length?Math.round(entregou/comMat.length*100):null,baseConf:esc,baseMat:comMat.length}}
+export function presencas(){const h=hoje(),nv=EV().filter(e=>e.dt<h);return E.gente.map(p=>{let e=0,s=0,n=0;
+ for(const v of nv){const q=quemServe(v).find(x=>x.id==p.id);if(!q)continue;e++;const z=situacao(v,q);if(z=='sim')s++;else if(z=='nao')n++}
+ return{id:p.id,nome:p.nome,e,s,n,f:e-s-n}})}
