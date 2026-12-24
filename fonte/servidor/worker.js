@@ -67,6 +67,8 @@ async function empurra(env, sub, corpo) {
   const r = await fetch(sub.endpoint, { method: 'POST', body: await cifrar(sub, corpo), headers: {
     'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high',
     authorization: `vapid t=${await vapidJwt(env, origem)}, k=${v.pub}` } }).catch(() => null);
+  // fica no registro da Cloudflare (Workers > avisos > Observability): para onde foi e o que o serviço de notificação respondeu
+  console.log('push', new URL(sub.endpoint).hostname, r ? r.status : 'sem resposta');
   if (!r) return 'erro';
   if (r.status == 404 || r.status == 410) return 'fora';
   return r.ok ? 'ok' : 'erro';
@@ -106,8 +108,17 @@ const limpa = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().s
 const subOk = s => s && typeof s.endpoint == 'string' && s.endpoint.length < 1000 && servicoOk(s.endpoint) && s.keys && typeof s.keys.p256dh == 'string' && typeof s.keys.auth == 'string' && s.keys.p256dh.length < 200 && s.keys.auth.length < 100;
 const aparelhos = async (env, uid) => (await env.KV.get('s:' + uid, 'json')) || [];
 
+// Tudo roda "preso" ao waitUntil: se a pessoa fechar o app logo depois de tocar (a conexão cai no meio),
+// a Cloudflare cancelaria o trabalho pela metade e o aviso nunca sairia. Assim ele termina mesmo sem ninguém esperando a resposta.
 export default {
-  async fetch(req, env, ctx) {
+  fetch(req, env, ctx) {
+    const p = trata(req, env, ctx);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(p.then(() => {}, () => {}));
+    return p;
+  },
+};
+const trata = async (req, env, ctx) => {
+  {
     const origem = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': ORIGENS.includes(origem) ? origem : ORIGENS[0], 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', vary: 'origin' };
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
     const rota = new URL(req.url).pathname;
@@ -164,7 +175,7 @@ export default {
         const espera = para.length == 1 && para[0] == q.uid ? Math.min(20, Math.max(0, +d.espera || 0)) : 0;
         if (espera && ctx && ctx.waitUntil) {
           const n = (await aparelhos(env, q.uid)).length;
-          if (n) ctx.waitUntil(new Promise(r => setTimeout(r, espera * 1000)).then(manda).catch(() => {}));
+          if (n) ctx.waitUntil(new Promise(r => setTimeout(r, espera * 1000)).then(manda).then(() => console.log('teste com espera enviado', enviados)).catch(() => {}));
           return json({ ok: true, agendado: n ? espera : 0, enviados: 0, semAparelho: n ? 0 : 1 });
         }
         await manda();
@@ -174,5 +185,5 @@ export default {
     } catch (e) {
       return json({ erro: 'interno' }, 500);
     }
-  },
+  }
 };

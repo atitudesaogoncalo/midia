@@ -52,12 +52,16 @@ chk('celular que não existe mais sai da lista',(await r.json()).enviados==0&&!k
 respostaPush=201;r=await pede('/sair',{uid:'A',corpo:{endpoint:sub.endpoint}});chk('sair tira o celular',r.status==200&&!kv.has('s:A'));
 await pede('/assinar',{uid:'A',corpo:{sub}});kv.set('r:A:'+Math.floor(Date.now()/3600e3),'150');r=await pede('/enviar',{uid:'A',corpo:{para:['A'],titulo:'x'}});chk('freio de envios por hora',r.status==429);
 // teste com espera: responde na hora e envia depois (o app fecha e a notificação chega)
-kv.delete('r:A:'+Math.floor(Date.now()/3600e3));enviados.length=0;let depois=null;const ctx={waitUntil:p=>{depois=p}};
+kv.delete('r:A:'+Math.floor(Date.now()/3600e3));enviados.length=0;let depois=null,presos=0;const ctx={waitUntil:p=>{depois=p;presos++}};
 r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'POST',headers:{origin:'https://atitudesaogoncalo.github.io',authorization:'Bearer '+token('A'),'content-type':'application/json'},body:JSON.stringify({para:['A'],titulo:'Funcionou!',espera:0.2})}),env,ctx);
 let je=await r.json();chk('teste com espera: responde na hora, sem ter enviado ainda',r.status==200&&je.agendado==0.2&&enviados.length==0&&!!depois,je);
 await depois;chk('e envia depois da espera',enviados.length==1);
-enviados.length=0;depois=null;r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'POST',headers:{origin:'https://atitudesaogoncalo.github.io',authorization:'Bearer '+token('A'),'content-type':'application/json'},body:JSON.stringify({para:['B'],titulo:'x',espera:5})}),env,ctx);
-chk('espera só vale para teste em si mesmo (para outra pessoa envia na hora)',depois===null&&(await r.json()).agendado===undefined);
+enviados.length=0;presos=0;r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'POST',headers:{origin:'https://atitudesaogoncalo.github.io',authorization:'Bearer '+token('A'),'content-type':'application/json'},body:JSON.stringify({para:['B'],titulo:'x',espera:5})}),env,ctx);
+chk('espera só vale para teste em si mesmo (para outra pessoa envia na hora)',presos==1&&(await r.json()).agendado===undefined);
+// pessoa fecha o app no meio do pedido: o trabalho inteiro tem que estar entregue ao waitUntil
+{let preso=null;const c2={waitUntil:p=>{preso=preso||p}};enviados.length=0;kv.delete('r:A:'+Math.floor(Date.now()/3600e3));
+ const pr=W.default.fetch(new Request('https://w.dev/enviar',{method:'POST',headers:{origin:'https://atitudesaogoncalo.github.io',authorization:'Bearer '+token('A'),'content-type':'application/json'},body:JSON.stringify({para:['A'],titulo:'x'})}),env,c2);
+ chk('o pedido inteiro fica preso ao waitUntil desde o começo (não é cancelado se o app fechar)',!!preso&&typeof preso.then=='function');await preso;await pr;chk('e o envio acontece',enviados.length==1)}
 r=await pede('/enviar',{metodo:'GET'});chk('endereço errado: 404',r.status==404);
 r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'OPTIONS',headers:{origin:'https://atitudesaogoncalo.github.io'}}),env);chk('navegador pode chamar (CORS)',r.status==204&&r.headers.get('access-control-allow-headers').includes('authorization'));
 r=await pede('/chave',{metodo:'GET',origem:'https://outro.site'});chk('outro site não é liberado',r.headers.get('access-control-allow-origin')=='https://atitudesaogoncalo.github.io');
