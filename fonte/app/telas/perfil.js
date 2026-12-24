@@ -4,6 +4,23 @@ import {E,PAPEL,meusTimes,funcoes,nomeFuncao,minhas,historico,lider,pessoa} from
 import {acoes} from '../nuvem.js';
 import {ic,av,chip,chipTime,linha,opcao,folha,fechar,toast} from '../ui.js';
 import {V,TEMAS,tema,atualizar,instalar,versao} from '../sistema.js';
+import * as push from '../push.js';
+import {sair} from '../fluxos.js';
+
+// Notificações neste aparelho: a linha muda conforme a situação, e o toque abre o que dá para fazer.
+const PUSH={ligado:'Ligadas neste celular',desligado:'Receba os avisos da mídia no celular',instalar:'No iPhone, funciona com o app na Tela de Início',negado:'Bloqueadas neste celular',sem:'Este navegador não recebe avisos'};
+const passos=l=>`<ol class="passos">${l.map(x=>`<li><span>${x}</span></li>`).join('')}</ol>`;
+function notificacoes(){const s=push.estado();
+ if(s=='ligado'){folha('Notificações','Você recebe neste celular: escala nova, mudança de data ou horário, recado da liderança e mensagem para você.',`<button class="bt p larga" id="nt" style="margin-top:14px">Mandar um teste para mim</button><button class="bt larga" id="nd" style="margin-top:8px">Desligar neste celular</button>`);
+  $('nt').onclick=async()=>{$('nt').disabled=true;try{const r=await push.teste();toast(r.enviados?'Enviado. Deve chegar em alguns segundos.':'O servidor não achou este celular. Desligue e ligue de novo.')}catch{toast('Não deu para enviar. Confira a internet.')}$('nt').disabled=false};
+  $('nd').onclick=async()=>{await push.desligar();fechar();toast('Notificações desligadas neste celular');ir('perfil')}}
+ else if(s=='desligado'){folha('Notificações','Escala nova, mudança de data ou horário, recado da liderança e mensagem para você chegam no celular, mesmo com o app fechado.',`<button class="bt p larga" id="nl" style="margin-top:14px">Ligar notificações</button><p class="nota" style="margin-top:10px">O celular vai perguntar se você permite. Toque em Permitir.</p>`);
+  $('nl').onclick=async()=>{$('nl').disabled=true;$('nl').textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}fechar();
+   toast(r=='ligado'?'Notificações ligadas':r=='negado'?'O celular bloqueou as notificações':r=='erro'?'Não deu para ligar agora. Confira a internet.':'Notificações não foram ligadas');ir('perfil')}}
+ else if(s=='instalar')folha('Notificações','No iPhone, o aviso só chega com o app instalado na Tela de Início.',passos(['Abra este endereço no Safari.','Toque em Compartilhar (o quadrado com a seta).','Escolha "Adicionar à Tela de Início".','Abra o app pelo ícone novo e volte aqui para ligar.']));
+ else if(s=='negado')folha('Notificações','As notificações deste app estão bloqueadas no celular. Só dá para liberar nos ajustes do aparelho.',ios?passos(['Abra os Ajustes do iPhone.','Toque em Notificações.','Procure "Mídia SG" na lista e ative "Permitir Notificações".','Volte ao app e toque aqui de novo.']):passos(['Segure o dedo no ícone do app e toque em "Informações do app".','Toque em Notificações e ative.','Volte ao app e toque aqui de novo.']));
+ else folha('Notificações','Este navegador não recebe notificações.',passos(ios?['Atualize o iPhone (precisa do iOS 16.4 ou mais novo).','Abra o app pelo ícone da Tela de Início.']:['Abra este endereço no Chrome.','Instale o app pelo menu dos três pontinhos.']))}
+
 
 export function tela(){const eu=E.eu,ts=meusTimes(),fs=(eu.funcoes||[]).map(nomeFuncao).filter(Boolean),n=historico(),prox=minhas().length;
  return`<header class="topo"><a class="volta" href="#inicio" aria-label="Voltar">${ic('volta')}</a><h1>Perfil</h1></header>
@@ -17,6 +34,7 @@ ${lider()?linha({href:'admin',icone:'escudo',titulo:'Área de admin',sub:E.pend.
 ${eu.papel=='admin'?'':linha({href:'conversa/'+E.eu.uid,icone:'recado',titulo:eu.papel=='lider'?'Falar com a coordenação':'Falar com a liderança',sub:'Dúvida, aviso ou ideia'})}
 </div>
 <div class="lista" style="margin-top:12px">
+${linha({attrs:'data-a="notif"',icone:'sino',titulo:'Notificações',sub:PUSH[push.estado()]})}
 ${linha({attrs:'data-a="tema"',icone:'lua',titulo:'Aparência',fim:`<span class="mut peq">${TEMAS[tema()]}</span>${ic('seta')}`})}
 ${linha({attrs:'data-a="atualizar"',icone:'atualiza',titulo:'Atualizar o app',sub:versao.nova?'Tem versão nova':'',fim:versao.nova?'<span class="selo">1</span>':ic('seta')})}
 ${instalado()?'':linha({attrs:'data-a="instalar"',icone:'baixar',titulo:'Instalar no celular',sub:'Abre mais rápido e fica na tela inicial'})}
@@ -34,4 +52,5 @@ export const ao={
  instalar:()=>{folha('Instalar no celular','',ios?'<ol class="passos"><li><span>Abra este endereço no Safari.</span></li><li><span>Toque em Compartilhar (o quadrado com a seta).</span></li><li><span>Escolha "Adicionar à Tela de Início".</span></li></ol>':
    (instalar.pedir?'<button class="bt p larga" id="insta">Instalar agora</button>':'<ol class="passos"><li><span>Abra este endereço no Chrome.</span></li><li><span>Toque nos três pontinhos.</span></li><li><span>Escolha "Instalar app" ou "Adicionar à tela inicial".</span></li></ol>'));
   if($('insta'))$('insta').onclick=()=>{instalar.pedir.prompt();fechar()}},
- sair:()=>acoes.sair()};
+ notif:notificacoes,
+ sair:()=>sair()};

@@ -1,4 +1,4 @@
-# Testes de ponta a ponta da versão 12 com o banco de mentira (fonte/app/nuvem.falsa.js).
+# Testes de ponta a ponta com o banco de mentira (fonte/app/nuvem.falsa.js).
 # Uso: node fonte/build.mjs --teste && python3 fonte/testes/testes.py
 import subprocess,time,sys,json
 from playwright.sync_api import sync_playwright
@@ -6,6 +6,9 @@ from PIL import Image
 srv=subprocess.Popen(['python3','-m','http.server','8131','-d','/tmp/midia-teste'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 UA='Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile Safari/604.1'
 ok=True;er=[];n=[0]
+import os;VER=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','versao.txt')).read().strip()
+pedidos=[];modo={}   # pedidos ao servidor de notificações (de mentira) e como ele deve responder: modo['/enviar']=500, ou 0 para simular rede caída
+CHAVE='BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM'
 def chk(nome,cond,extra=''):
     global ok;n[0]+=1
     if not cond:ok=False
@@ -13,8 +16,27 @@ def chk(nome,cond,extra=''):
 try:
  with sync_playwright() as p:
   b=p.chromium.launch()
-  def abre(quem='u1',w=390,tema='dark',rota='inicio'):
+  def abre(quem='u1',w=390,tema='dark',rota='inicio',push='denied',resp='granted'):
     c=b.new_context(viewport={'width':w,'height':844},timezone_id='America/Sao_Paulo',locale='pt-BR',user_agent=UA,color_scheme=tema,device_scale_factor=2,service_workers='block')
+    # servidor de notificações de mentira: guarda cada pedido em "pedidos" e responde como o de verdade
+    def servidor(r):
+      q=r.request;cam='/'+q.url.split('/',3)[3].split('?')[0];corpo=None
+      try:corpo=json.loads(q.post_data) if q.post_data else None
+      except Exception:pass
+      pedidos.append({'m':q.method,'c':cam,'auth':q.headers.get('authorization',''),'b':corpo})
+      st=modo.get(cam,200)
+      if st==0:return r.abort()
+      cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type'}
+      if q.method=='OPTIONS':return r.fulfill(status=204,headers=cors)
+      if st!=200:return r.fulfill(status=st,headers=cors,content_type='application/json',body='{"erro":"x"}')
+      resp={'chave':CHAVE} if cam=='/chave' else {'ok':True,'enviados':len((corpo or {}).get('para',[])),'semAparelho':0} if cam=='/enviar' else {'ok':True}
+      r.fulfill(status=200,headers=cors,content_type='application/json',body=json.dumps(resp))
+    c.route('https://avisos.midia-saogoncalo.workers.dev/**',servidor)
+    # celular de mentira: push é como o aparelho está ('denied' = bloqueado, 'default' = ainda não perguntou) e resp é o que a pessoa responde ao pedido
+    c.add_init_script("(()=>{let perm=%s;const resp=%s;const N=function(){};N.requestPermission=async()=>{window.__pediu=(window.__pediu||0)+1;perm=resp;return perm};Object.defineProperty(N,'permission',{get:()=>perm});window.Notification=N;"
+      "const sub={endpoint:'https://fcm.googleapis.com/fcm/send/aparelho1',options:{},toJSON(){return{endpoint:this.endpoint,keys:{p256dh:'BPchave',auth:'segredo'}}},unsubscribe:async()=>{window.__sub=null;return true}};window.__sub=null;"
+      "const pm={getSubscription:async()=>window.__sub,subscribe:async o=>{window.__opc=o;window.__sub=sub;return sub}};"
+      "try{Object.defineProperty(ServiceWorkerContainer.prototype,'ready',{get:()=>Promise.resolve({pushManager:pm})})}catch(e){}})()"%(json.dumps(push),json.dumps(resp)))
     g=c.new_page();g.set_default_timeout(6000);g.clock.install(time='2026-12-23T18:00:00Z')
     g.on('pageerror',lambda e:er.append('PE '+str(e)));g.on('console',lambda m:m.type=='error' and er.append(m.text[:300]))
     g.goto(f'http://localhost:8131/?quem={quem}#{rota}');g.wait_for_timeout(500);return g
@@ -130,7 +152,7 @@ try:
   ir(g,'admin/guias');g.click('#tela .lin:has-text("Antes de publicar")');g.wait_for_timeout(300);g.click('#gx2');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(500);ir(g,'guias');chk('esconder guia do app','Antes de publicar' not in T(g))
   ir(g,'admin/guias');g.click('#tela .lin:has-text("Antes de publicar")');g.wait_for_timeout(400);ir(g,'guias');chk('trazer guia de volta','Antes de publicar' in T(g))
   # ---------- 9. perfil e tema
-  ir(g,'perfil');chk('perfil: identidade, histórico privado e ajustes',all(x in T(g) for x in('Caio Lima','Coordenação','culto servido','Seu histórico dos últimos 2 meses','Equipe','Área de admin','Aparência','Atualizar o app','Sair da conta','versão 12')),T(g))
+  ir(g,'perfil');chk('perfil: identidade, histórico privado e ajustes',all(x in T(g) for x in('Caio Lima','Coordenação','culto servido','Seu histórico dos últimos 2 meses','Equipe','Área de admin','Aparência','Atualizar o app','Sair da conta','versão '+VER)),T(g))
   g.click('[data-a=tema]');g.wait_for_timeout(250);g.click('[data-tema=light]');g.wait_for_timeout(350);g.screenshot(path='/tmp/claro.png')
   chk('tema claro pinta a tela',Image.open('/tmp/claro.png').convert('RGB').getpixel((12,500))[0]>200 and 'Claro' in T(g))
   g.click('[data-a=tema]');g.wait_for_timeout(250);g.click('[data-tema=dark]');g.wait_for_timeout(350);g.screenshot(path='/tmp/escuro.png');chk('tema escuro pinta a tela',Image.open('/tmp/escuro.png').convert('RGB').getpixel((12,500))[0]<60)
@@ -191,7 +213,73 @@ try:
   # cadastro mostra os times do banco
   g.evaluate("(()=>{const B=__t.B;B.config.times=B.config.times||JSON.parse(JSON.stringify({manha:{nome:'Faíscas',cor:'#d98a00'},sent:{nome:'Guardiões',cor:'#2f7f8a'}}));__t.sinc()})()")
   como(g,'novo');chk('cadastro usa os times do banco','Guardiões' in T(g,'#porta') and g.locator('#pt .op').count()==2,T(g,'#porta'))
-  # ---------- 13. layout em telas estreitas, nos dois temas
+  # ---------- 13. notificações no celular
+  er0=len(er)   # as falhas de rede simuladas nesta parte aparecem no console do navegador: são esperadas e saem da conta no fim
+  env=lambda:[p for p in pedidos if p['c']=='/enviar' and p['m']=='POST']
+  def limpa():pedidos.clear();modo.clear()
+  limpa();g=abre('u7',push='default');t=T(g)
+  chk('convite de notificação não aparece antes da primeira confirmação','Quer ser avisado no celular?' not in t,t)
+  g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);chk('convite aparece depois de confirmar','Quer ser avisado no celular?' in T(g),T(g))
+  chk('confirmar não pede permissão sozinho e não dispara aviso',g.evaluate('window.__pediu||0')==0 and len(env())==0,env())
+  limpa();g=abre('u2',push='default');chk('quem já serviu antes vê o convite ao abrir','Quer ser avisado no celular?' in T(g),T(g))
+  g.click('[data-a=depois]');g.wait_for_timeout(300);chk('"Agora não" some com o convite','Quer ser avisado no celular?' not in T(g))
+  g.reload();g.wait_for_timeout(500);chk('convite dispensado não volta ao reabrir','Quer ser avisado no celular?' not in T(g))
+  ir(g,'perfil');chk('perfil mostra a linha de notificações desligadas','Notificações' in T(g) and 'Receba os avisos da mídia no celular' in T(g),T(g))
+  g.click('[data-a=notif]');g.wait_for_timeout(300);chk('folha explica antes de pedir','Ligar notificações' in T(g,'#folha') and g.evaluate('window.__pediu||0')==0,T(g,'#folha'))
+  g.click('#nl');g.wait_for_timeout(600)
+  ch=[p for p in pedidos if p['c']=='/chave'];ass=[p for p in pedidos if p['c']=='/assinar' and p['m']=='POST']
+  chk('ligar: pede permissão, busca a chave e registra o aparelho com o login da pessoa',g.evaluate('window.__pediu')==1 and len(ch)==1 and len(ass)==1 and ass[0]['auth']=='Bearer teste.u2' and ass[0]['b']['sub']['endpoint'].endswith('aparelho1') and ass[0]['b']['sub']['keys']['auth']=='segredo',pedidos)
+  chk('assinatura usa a chave do servidor',g.evaluate("(()=>{const k=window.__opc.applicationServerKey;return window.__opc.userVisibleOnly===true&&k.length==65&&k[0]==4})()"))
+  chk('ligado: aviso na tela e linha do perfil','Notificações ligadas' in toast(g) and 'Ligadas neste celular' in T(g),T(g))
+  g.click('[data-a=notif]');g.wait_for_timeout(300);g.click('#nt');g.wait_for_timeout(500)
+  chk('teste vai só para mim',len(env())==1 and env()[0]['b']['para']==['u2'] and env()[0]['b']['titulo']=='Funcionou!' and 'Enviado' in toast(g),env())
+  ir(g,'inicio');chk('com notificação ligada o convite não aparece','Quer ser avisado no celular?' not in T(g))
+  # avisos que saem para o celular dos outros
+  limpa();ir(g,'ev/e7');g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rgo');g.wait_for_timeout(500)
+  e=env();chk('"não vou" avisa a liderança no celular',len(e)>=1 and all('u2' not in x['b']['para'] for x in e) and any('Daniel não vai' in x['b']['titulo'] for x in e) and e[0]['b']['rota']=='ev/e7' and e[0]['auth']=='Bearer teste.u2',e)
+  chk('destinatários do celular = destinatários do aviso no app',sorted(u for x in e for u in x['b']['para'])==sorted(g.evaluate("Object.values(__t.B.avisos).filter(a=>a.titulo.includes('Daniel não vai')).map(a=>a.para)")),e)
+  limpa();ir(g,'conversa/u2');g.fill('#msgtx','Oi, posso levar minha câmera?');g.click('#escreve button');g.wait_for_timeout(500)
+  e=env();dest=sorted(u for x in e for u in x['b']['para'])
+  chk('mensagem do voluntário avisa coordenação e líder do time dele',dest==['u1','u4'] and e[0]['b']['titulo']=='Mensagem de Daniel' and e[0]['b']['rota']=='conversa/u2' and 'minha câmera' in e[0]['b']['texto'],e)
+  limpa();como(g,'u1');ir(g,'conversa/u2');g.fill('#msgtx','Pode sim');g.click('#escreve button');g.wait_for_timeout(500)
+  e=env();chk('resposta da liderança avisa só a pessoa',len(e)==1 and e[0]['b']['para']==['u2'] and e[0]['b']['titulo']=='Mensagem de Caio Lima' and e[0]['auth']=='Bearer teste.u1',e)
+  limpa();como(g,'u3');ir(g,'conversa/u3');g.fill('#msgtx','Assunto reservado');g.click('#escreve button');g.wait_for_timeout(500)
+  e=env();chk('líder falando com a coordenação não avisa outro líder',sorted(u for x in e for u in x['b']['para'])==['u1','u4'],e)
+  limpa();como(g,'u1');ir(g,'recados/mural');g.click('[data-a=novorecado]');g.wait_for_timeout(300);g.fill('#rt','Ensaio geral');g.fill('#rx','Sábado, 16h.');g.click('#cheia [data-salvar]');g.wait_for_timeout(700)
+  e=env();dest=sorted(u for x in e for u in x['b']['para'])
+  chk('recado avisa o time todo, em grupos pequenos, sem repetir e sem quem publicou',dest==sorted(set(dest)) and 'u1' not in dest and len(dest)>=5 and all(len(x['b']['para'])<=4 for x in e) and all(x['b']['titulo']=='Ensaio geral' and x['b']['rota']=='recados/mural' for x in e),e)
+  chk('recado: celular e app avisam as mesmas pessoas',dest==sorted(g.evaluate("Object.values(__t.B.avisos).filter(a=>a.titulo=='Ensaio geral').map(a=>a.para)")),dest)
+  limpa();ir(g,'ev/e4/equipe');g.click('[data-a=lembrar]');g.wait_for_timeout(500)
+  e=env();chk('lembrete de confirmação chega no celular',len(e)>=1 and all('Falta confirmar' in x['b']['titulo'] for x in e) and 'u1' not in [u for x in e for u in x['b']['para']],e)
+  # rede ruim: guarda e manda depois; erro do servidor que não adianta repetir: descarta
+  limpa();modo['/enviar']=0;ir(g,'recados/mural');g.click('[data-a=novorecado]');g.wait_for_timeout(300);g.fill('#rt','Fila um');g.fill('#rx','Texto.');g.click('#cheia [data-salvar]');g.wait_for_timeout(700)
+  fila=lambda:g.evaluate("JSON.parse(localStorage.getItem('midia.push.fila')||'[]').length")
+  chk('sem rede o aviso fica guardado no aparelho',fila()>=1 and 'Fila um' in T(g),fila())
+  n0=len(env());ir(g,'inicio');ir(g,'escala');g.wait_for_timeout(300);chk('não fica martelando o servidor enquanto a rede não volta',len(env())==n0,(n0,len(env())))
+  modo.clear();g.clock.fast_forward(61000);ir(g,'inicio');g.wait_for_timeout(700)
+  chk('quando a rede volta a fila é enviada e esvazia',fila()==0 and any(x['b']['titulo']=='Fila um' for x in env()[n0:]),(fila(),env()[n0:]))
+  limpa();modo['/enviar']=400;ir(g,'recados/mural');g.click('[data-a=novorecado]');g.wait_for_timeout(300);g.fill('#rt','Fila dois');g.fill('#rx','Texto.');g.click('#cheia [data-salvar]');g.wait_for_timeout(700)
+  chk('pedido recusado pelo servidor não fica preso na fila',fila()==0 and len(env())>=1,(fila(),len(env())))
+  limpa();modo['/enviar']=500;g.evaluate("localStorage.setItem('midia.push.fila',JSON.stringify([{para:['u2'],titulo:'Velho',texto:'',rota:'',em:Date.now()-7*36e5,id:'v1'}]))");g.clock.fast_forward(61000);ir(g,'perfil');g.wait_for_timeout(400)
+  chk('aviso com mais de 6 horas na fila é descartado sem enviar',fila()==0 and len(env())==0,(fila(),env()))
+  # desligar e sair
+  limpa();como(g,'u2');ir(g,'perfil');g.click('[data-a=notif]');g.wait_for_timeout(300);g.click('#nd');g.wait_for_timeout(500)
+  sa=[p for p in pedidos if p['c']=='/sair'];chk('desligar tira este aparelho do servidor',len(sa)==1 and sa[0]['b']['endpoint'].endswith('aparelho1') and 'Receba os avisos' in T(g) and g.evaluate('window.__sub')==None,pedidos)
+  # celular que bloqueia, e navegador sem suporte
+  limpa();g=abre('u2',push='default',resp='denied');g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);g.click('[data-a=avisos]');g.wait_for_timeout(500)
+  chk('permissão negada: explica e não registra nada','bloqueou as notificações' in toast(g) and not [p for p in pedidos if p['c']=='/assinar'] and 'Quer ser avisado' not in T(g),(toast(g),pedidos))
+  ir(g,'perfil');chk('perfil mostra bloqueado','Bloqueadas neste celular' in T(g));g.click('[data-a=notif]');g.wait_for_timeout(300)
+  chk('bloqueado: ensina a liberar nos Ajustes do iPhone','Ajustes do iPhone' in T(g,'#folha') and 'Mídia SG' in T(g,'#folha') and g.locator('#folha #nl').count()==0,T(g,'#folha'))
+  limpa();g=abre('u2',push='default');g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);g.click('[data-a=avisos]');g.wait_for_timeout(600)
+  chk('ligar pelo convite do Início funciona','Notificações ligadas' in toast(g) and len([p for p in pedidos if p['c']=='/assinar'])==1 and 'Quer ser avisado' not in T(g),(toast(g),pedidos))
+  limpa();ir(g,'perfil');g.click('[data-a=sair]');g.wait_for_timeout(900)
+  chk('sair da conta desliga os avisos deste aparelho antes',len([p for p in pedidos if p['c']=='/sair'])==1 and g.is_visible('#porta'),pedidos)
+  limpa();modo['/chave']=500;g=abre('u2',push='default');g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);g.click('[data-a=avisos]');g.wait_for_timeout(600)
+  chk('servidor fora do ar ao ligar: avisa e não finge que ligou','Não deu para ligar agora' in toast(g) and g.evaluate("localStorage.getItem('midia.push.on')")!='1',toast(g))
+  ir(g,'perfil');chk('e o perfil continua mostrando desligado','Receba os avisos' in T(g),T(g))
+  limpa();g=abre('u3',push='default');chk('líder vê o convite mesmo sem ter confirmado nada','Quer ser avisado no celular?' in T(g),T(g))
+  er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
+  # ---------- 14. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):
     g=abre('u1',w,tema);ruim=[]
     for r in('inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','recados','recados/conversas','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):

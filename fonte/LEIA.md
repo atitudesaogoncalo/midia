@@ -35,3 +35,11 @@ Nunca tranca ninguém do lado de fora: sem internet, a pessoa entra e a pergunta
 
 ## Notificações
 O service worker já mostra notificação e abre a tela certa, mas o envio precisa de um servidor (ainda não existe). Hoje os avisos aparecem dentro do app, em Recados.
+
+## Notificações no celular (desde a versão 13)
+
+- O app pede a permissão só quando a pessoa toca em "Ligar avisos" (Início) ou em Perfil > Notificações. No iPhone só funciona com o app na Tela de Início.
+- Quem envia é um servidor pequeno na Cloudflare (Worker `avisos`, plano gratuito, conta Google da mídia): `fonte/servidor/worker.js`. Ele guarda, por pessoa, o endereço de notificação de cada aparelho (KV `avisos`) e só aceita pedido de quem está logado no app e com cadastro ativo.
+- A chave do servidor é criada por ele mesmo na primeira chamada e nunca sai de lá. Não existe chave nem senha neste repositório.
+- No app, tudo passa por `fonte/app/push.js`. Os avisos nascem em `fonte/app/fluxos.js` (função `avisar`): cada um vai para a lista de Avisos do app e para o celular.
+- Para mudar o servidor: editar `worker.js`, rodar `node fonte/servidor/teste.mjs` (precisa de `npm i http_ece`) e colar o código no painel da Cloudflare (Workers & Pages > avisos > Edit code > Deploy).

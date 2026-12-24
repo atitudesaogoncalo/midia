@@ -53,6 +53,7 @@ export const acoes={
  entrarGoogle:()=>grava(()=>{eu='novo'}),
  entrarEmail:(e,s)=>s=='errada'?Promise.reject(Object.assign(new Error('E-mail ou senha não conferem.'),{code:'auth/invalid-credential'})):grava(()=>{eu='u2'}),
  criarConta:()=>grava(()=>{eu='novo'}),recuperar:()=>ok(),
+ token:async()=>eu?'teste.'+eu:null,
  sair:()=>grava(()=>{eu=null}),
  cadastrar:({nome,times})=>grava(()=>{B.pessoas[eu]={nome,email:E.user.email,times,funcoes:[],papel:'voluntario',status:'pendente'}}),
  meuPerfil:p=>grava(()=>Object.assign(B.pessoas[eu],p)),

@@ -2,10 +2,12 @@
 // Cada fluxo grava no banco (nuvem.js) e dispara os avisos para quem precisa saber.
 import {E,EV,lider,lideresDe,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre} from './dados.js';
 import {acoes} from './nuvem.js';
+import * as push from './push.js';
 import {curto,hr,hhmm,iso,semana,hoje,faltam} from './util.js';
 
 const qd=e=>`${semana(e.dt).toLowerCase()}, ${curto(e.dt)}`;
-const avisar=l=>acoes.avisar(l.filter(a=>a.para&&a.para!=E.eu.uid)).catch(x=>console.warn('aviso',x)); // aviso é complemento: se falhar, a ação principal já valeu
+// Cada aviso vai para dois lugares: a lista de Avisos dentro do app (banco) e a notificação no celular da pessoa (servidor de push).
+const avisar=l=>{l=l.filter(a=>a.para&&a.para!=E.eu.uid);push.enviar(l);return acoes.avisar(l).catch(x=>console.warn('aviso',x))}; // aviso é complemento: se falhar, a ação principal já valeu
 
 // Confirmar. Se a pessoa tinha avisado que não ia, a liderança e quem ia cobrir ficam sabendo que mudou.
 export async function confirmar(e){const eu=E.eu,r=resposta(e),voltou=r.vai===false&&meuEvAntes(e),sub=voltou?r.sub:'';
@@ -31,10 +33,10 @@ export async function recusar(e,sub='',motivo=''){motivo=String(motivo).trim().s
 export const material=(e,k,v)=>acoes.responder(e.id,{[k]:!!v});
 // Líder lembra quem ainda não respondeu.
 export async function lembrar(e){const l=faltaResponder(e).filter(p=>p.id!=E.eu.uid);
- await acoes.avisar(l.map(p=>({para:p.id,tipo:'lembrete',titulo:`Falta confirmar ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. É rapidinho.`,rota:'ev/'+e.id})));return l.length}
+ const av=l.map(p=>({para:p.id,tipo:'lembrete',titulo:`Falta confirmar ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. É rapidinho.`,rota:'ev/'+e.id}));push.enviar(av);await acoes.avisar(av);return l.length}
 // Evento aberto: chama todo mundo que ainda não respondeu.
 export async function chamar(e){const l=E.gente.filter(p=>p.id!=E.eu.uid&&!(e.r[p.id]&&'vai'in e.r[p.id]));
- await acoes.avisar(l.map(p=>({para:p.id,tipo:'convite',titulo:`Pode servir ${qd(e)}?`,texto:`${e.nome}, chegada ${hr(e.ch)}. Responda no app.`,rota:'ev/'+e.id})));return l.length}
+ const av=l.map(p=>({para:p.id,tipo:'convite',titulo:`Pode servir ${qd(e)}?`,texto:`${e.nome}, chegada ${hr(e.ch)}. Responda no app.`,rota:'ev/'+e.id}));push.enviar(av);await acoes.avisar(av);return l.length}
 // Salva o evento e avisa: quem entrou como avulso, e todo mundo da escala quando o briefing muda.
 export async function salvarEvento(antes,d){
  // Mudou o dia: quem tinha respondido respondeu para outra data. As respostas são zeradas e todo mundo é avisado para confirmar de novo.
@@ -67,4 +69,9 @@ export async function publicarRecado(d){await acoes.salvarRecado(null,d);registr
  const alvo=d.para&&d.para!='todos'?doTime(d.para):E.gente;
  await avisar(alvo.map(p=>({para:p.id,tipo:'recado',titulo:d.titulo,texto:d.texto.slice(0,160),rota:'recados/mural'})))}
 // Conversa: uid = dono da conversa (o voluntário).
-export const mensagem=(uid,texto)=>acoes.enviarMsg(uid,texto.trim(),uid==E.eu.uid?E.eu.nome:nomeDe(uid));
+export const sair=async()=>{await Promise.race([push.desligar(),new Promise(r=>setTimeout(r,3000))]);return acoes.sair()};
+export async function mensagem(uid,texto){texto=texto.trim();const eu=E.eu,meu=uid==eu.uid,p=acoes.enviarMsg(uid,texto,meu?eu.nome:nomeDe(uid));
+ // quem recebe a notificação: se eu escrevi para a liderança, a coordenação e os líderes dos meus times (líder escreve só para a coordenação); senão, a pessoa
+ const para=meu?E.gente.filter(x=>x.id!=eu.uid&&(x.papel=='admin'||(eu.papel=='voluntario'&&x.papel=='lider'&&(x.times||[]).some(k=>(eu.times||[]).includes(k))))).map(x=>x.id):[uid];
+ push.enviar(para.map(u=>({para:u,titulo:`Mensagem de ${eu.nome}`,texto:texto.slice(0,140),rota:'conversa/'+uid})));
+ return p}

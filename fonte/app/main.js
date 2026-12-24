@@ -5,6 +5,7 @@ import {iniciar} from './nuvem.js';
 import {ic,toast} from './ui.js';
 import './sistema.js';
 import * as fluxo from './fluxos.js';
+import * as push from './push.js';
 import * as porta from './telas/porta.js';
 import * as inicio from './telas/inicio.js';
 import * as escala from './telas/escala.js';
@@ -49,7 +50,7 @@ function pintar(){
   $('nav').hidden=!!mod.semNav;
   if(mod.ligar)mod.ligar(t,a,nova);
   if(!mod.rolagem)t.scrollTop=topo}
- atual=chave;nav(n);fluxo.congelar();
+ atual=chave;nav(n);fluxo.congelar();push.conferir();push.esvaziar();
  $('previa').hidden=!E.previa;
  if('setAppBadge'in navigator){const s=selo();(s?navigator.setAppBadge(s):navigator.clearAppBadge()).catch(()=>{})}
 }

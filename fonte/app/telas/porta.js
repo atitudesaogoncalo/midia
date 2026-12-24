@@ -3,6 +3,7 @@ import {$,esc,primeiro} from '../util.js';
 import {E,T,ordem,NOTAS,pronto} from '../dados.js';
 import {acoes,erro} from '../nuvem.js';
 import {folha,fechar,opcao} from '../ui.js';
+import {sair as sairDaConta} from '../fluxos.js';
 
 let pintado='',escolha=[],nota=0;
 const sair='<button class="bt f larga" id="psair" style="margin-top:8px">Sair da conta</button>';
@@ -23,7 +24,7 @@ export function pintar(){
   else if(f=='bloqueado')c.innerHTML=`<h2>Acesso pausado</h2><p class="mut" style="margin-top:6px">${esc(E.eu.nome)}, o seu acesso ao app está pausado. Fale com a liderança da mídia.</p>${sair}`;
   if($('pg'))$('pg').onclick=()=>acoes.entrarGoogle().catch(x=>$('perr').textContent=erro(x));
   if($('pe'))$('pe').onclick=entrar;
-  if($('psair'))$('psair').onclick=()=>acoes.sair();
+  if($('psair'))$('psair').onclick=()=>sairDaConta();
   if($('pde'))$('pde').onclick=()=>location.reload()}
  if(f=='dentro')escolha=[];
  feliz()}

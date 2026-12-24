@@ -5,6 +5,7 @@ import {ic,avs,CHIP,sec,toast,feito,euBt} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 import {recusa} from './evento.js';
 import {versao,atualizar} from '../sistema.js';
+import * as push from '../push.js';
 
 const corEv=e=>e.times.length?T(e.times[0]).cor:'var(--acc)';
 function heroi(e){const cp=capa(),fundo=cp?` comfoto" style="--foto:url('${esc(cp)}');`:'" style="';
@@ -37,6 +38,7 @@ export function tela(){
  let h=`<header class="topo"><div class="cresce"><p class="mut peq">${semana(hoje())}, ${longo(hoje())}</p><h1>${saudacao()}, ${esc(primeiro(eu.nome))}</h1></div>${euBt()}</header>`;
  if(versao.nova)h+=`<button class="faixa neutra" data-a="atualizar">${ic('atualiza')}Tem versão nova do app. Toque para atualizar</button>`;
  h+=heroi(x);
+ if(push.convidar()&&(lider()||EV().some(e=>resposta(e).vai)))h+=`<div class="cartao" style="margin-top:10px"><div class="fila"><span class="icone acc">${ic('sino')}</span><div class="cresce"><b>Quer ser avisado no celular?</b><p class="mut peq">Escala nova, mudança de horário e recado da liderança chegam como notificação.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p" data-a="avisos">Ligar avisos</button><button class="bt" data-a="depois">Agora não</button></div></div>`;
  if(x&&faltam(x.dt)==0&&resposta(x).vai)h+=hojeBloco(x);
  if(cv.length)h+=sec('Vagas abertas')+cv.slice(0,2).map(e=>`<div class="cartao" style="margin-bottom:8px"><div class="fila"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><b>${esc(e.nome)}</b><p class="mut peq">${semana(e.dt)}, chegada ${hr(e.ch)}. Para todos os times.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p m" data-a="vou" data-e="${esc(e.id)}">Eu posso</button><button class="bt m" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button><a class="bt f m" href="#ev/${esc(e.id)}">Detalhes</a></div></div>`).join('');
  h+=sec(`Precisa de você${pend.length?` (${pend.length})`:''}`);
@@ -52,4 +54,7 @@ export function tela(){
 export const ao={
  vou:b=>{const e=EV().find(x=>x.id==b.dataset.e);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
  naovou:b=>recusa(EV().find(x=>x.id==b.dataset.e)),
+ avisos:async b=>{b.disabled=true;b.textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}
+  if(r!='ligado')push.depois();toast(r=='ligado'?'Notificações ligadas. Dá para testar no seu Perfil.':r=='negado'?'O celular bloqueou as notificações. Veja como liberar no seu Perfil.':r=='erro'?'Não deu para ligar agora. Tente pelo seu Perfil.':'Tudo bem. Dá para ligar depois no seu Perfil.');ir('inicio')},
+ depois:()=>{push.depois();ir('inicio')},
  atualizar:async()=>{if(await atualizar()===false)toast('A rede está lenta. Tente de novo daqui a pouco.')}};

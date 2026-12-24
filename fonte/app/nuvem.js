@@ -84,6 +84,8 @@ export const acoes={
  criarConta:(e,s)=>createUserWithEmailAndPassword(auth,e,s),
  recuperar:e=>sendPasswordResetEmail(auth,e),
  // Sair apaga do aparelho o que o app guardou do banco (celular emprestado não fica com os dados do time).
+ // login da pessoa em forma de "crachá" temporário, para o servidor de notificações saber quem está pedindo
+ token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.resolve(null),
  sair:async()=>{await signOut(auth);try{await terminate(db);await clearIndexedDbPersistence(db)}catch(e){falha(e)}location.reload()},
  cadastrar:({nome,times})=>{const b=writeBatch(db);b.set(doc(db,'pessoas',uid()),{nome,times:times.slice(0,4),papel:'voluntario',status:'pendente',criado:serverTimestamp()});
   if(E.user.email)b.set(doc(db,'contatos',uid()),{email:E.user.email});return b.commit()},
