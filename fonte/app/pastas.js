@@ -3,7 +3,7 @@
 import {E} from './dados.js';
 import {acoes} from './nuvem.js';
 // Endereço do script publicado (Apps Script > Implantar > App da Web). Vazio = recurso desligado.
-export const URL_PASTAS='';
+export const URL_PASTAS=typeof PASTAS_TESTE=='string'?PASTAS_TESTE:'https://script.google.com/macros/s/AKfycbxzVUKpBs6d_2Iu_6yaZiWHgrgimKPM6AMXNLSPm373_-MFlkERO35zRvIt9VYJw_yA/exec';
 export const ligado=()=>!!URL_PASTAS&&!!E.eu&&['lider','admin'].includes(E.eu.papel);
 // Cria (ou acha) as pastas dos eventos passados e grava o link em cada um. Devolve quantos links gravou.
 export async function criar(eventos){const l=eventos.filter(e=>e&&e.id&&e.data&&e.nome).map(e=>({id:e.id,data:e.data,nome:e.nome}));if(!l.length||!ligado())return 0;

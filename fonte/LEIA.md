@@ -49,3 +49,8 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - Conversa: `fonte/app/telas/chat.js`, endereço `#chat/<id do evento>`. As mensagens ficam em `eventos/<id>/chat`; o evento guarda só o contador e o resumo da última (`chat: {n, em, de, nome, ult}`). Participa quem serve naquele culto e a liderança; fecha 3 dias depois do culto.
 - "Cheguei": fica na resposta da pessoa no evento (`r.<uid>.chegou`, em milissegundos; 0 = desfeito). O botão aparece no dia, a partir de 1h30 antes da chegada. A hora só aparece para a liderança.
 - `r.<uid>.silencio` = a pessoa silenciou as notificações da conversa daquele evento.
+
+## Fotos pelo nome do álbum e pastas do Drive (versões 15 e 16)
+
+- Fotos: todos usam a mesma conta do Lightroom, então o app mostra o NOME do álbum (padrão `AAAA-MM-DD Nome do evento`, ou o campo "Nome do álbum" do evento), um botão que abre o app do Lightroom (`https://lightroom.adobe.com/launchlr`) e "Copiar nome". Link de álbum para o navegador é opcional. Não existe forma de abrir um álbum específico no app nem de criar álbum por API.
+- Vídeos: a pasta de cada evento é criada por um Google Apps Script na conta da mídia (`fonte/servidor/pastas.gs`, publicado como App da Web, "executar como eu", acesso "qualquer pessoa"). O app chama com o login da pessoa (`fonte/app/pastas.js`) e o script confere no banco se é líder ou coordenação. As pastas ficam em "Mídia SG - Vídeos brutos" / ano / "data nome". Para mudar o script: editar em script.google.com, Implantar > Gerenciar implantações > editar > Nova versão (o endereço continua o mesmo).

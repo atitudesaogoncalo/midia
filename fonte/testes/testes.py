@@ -7,7 +7,7 @@ srv=subprocess.Popen(['python3','-m','http.server','8131','-d','/tmp/midia-teste
 UA='Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile Safari/604.1'
 ok=True;er=[];n=[0]
 import os;VER=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','versao.txt')).read().strip()
-pedidos=[];modo={}   # pedidos ao servidor de notificações (de mentira) e como ele deve responder: modo['/enviar']=500, ou 0 para simular rede caída
+pastasPed=[];pedidos=[];modo={}   # pedidos ao servidor de notificações (de mentira) e como ele deve responder: modo['/enviar']=500, ou 0 para simular rede caída
 CHAVE='BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM'
 def chk(nome,cond,extra=''):
     global ok;n[0]+=1
@@ -32,6 +32,12 @@ try:
       resp={'chave':CHAVE} if cam=='/chave' else {'ok':True,'agendado':corpo['espera'],'enviados':0,'semAparelho':0} if cam=='/enviar' and (corpo or {}).get('espera') else {'ok':True,'enviados':len((corpo or {}).get('para',[])),'semAparelho':0} if cam=='/enviar' else {'ok':True}
       r.fulfill(status=200,headers=cors,content_type='application/json',body=json.dumps(resp))
     c.route('https://avisos.midia-saogoncalo.workers.dev/**',servidor)
+    # script das pastas do Drive, de mentira: cria um link por evento pedido, a não ser que modo['pastas'] mande falhar
+    def drive(r):
+      corpo=json.loads(r.request.post_data or '{}');pastasPed.append(corpo);m=modo.get('pastas')
+      if m==0:return r.abort()
+      r.fulfill(status=200,headers={'access-control-allow-origin':'*'},content_type='application/json',body=json.dumps({'erro':m} if m else {'ok':True,'pastas':{e['id']:'https://drive.google.com/drive/folders/p_'+e['id'] for e in corpo.get('eventos',[])}}))
+    c.route('https://pastas.teste/**',drive)
     # celular de mentira: push é como o aparelho está ('denied' = bloqueado, 'default' = ainda não perguntou) e resp é o que a pessoa responde ao pedido
     c.add_init_script("(()=>{let perm=%s;const resp=%s;const N=function(){};N.requestPermission=async()=>{window.__pediu=(window.__pediu||0)+1;perm=resp;return perm};Object.defineProperty(N,'permission',{get:()=>perm});window.Notification=N;"
       "const sub={endpoint:'https://fcm.googleapis.com/fcm/send/aparelho1',options:{},toJSON(){return{endpoint:this.endpoint,keys:{p256dh:'BPchave',auth:'segredo'}}},unsubscribe:async()=>{window.__sub=null;return true}};window.__sub=null;"
@@ -349,7 +355,21 @@ try:
   chk('liderança pode dar outro nome ao álbum',g.inner_text('#albnome')=='Batismo janeiro' and g.evaluate("__t.B.eventos.e7.album")=='Batismo janeiro' and 'crie no Lightroom um álbum com este nome' in T(g),T(g))
   g.evaluate("navigator.clipboard.writeText=async t=>{window.__copiado=t}");g.click('[data-a=copiar]');g.wait_for_timeout(300)
   chk('copiar o nome do álbum',g.evaluate('window.__copiado')=='Batismo janeiro' and 'Nome do álbum copiado' in toast(g),toast(g))
-  chk('com o recurso de pastas desligado, não aparece botão de criar pasta',g.locator('[data-a=pasta]').count()==0)
+  # pastas do Drive
+  chk('salvar um evento que estava sem pasta já cria a pasta',g.evaluate("__t.B.eventos.e7.drive")=='https://drive.google.com/drive/folders/p_e7' and 'Vídeos: abrir a pasta' in T(g),T(g))
+  g.evaluate("(()=>{__t.B.eventos.e7.drive='';__t.sinc()})()");g.wait_for_timeout(300)
+  pastasPed.clear();modo.clear();g.click('[data-a=pasta]');g.wait_for_timeout(600)
+  chk('liderança cria a pasta de vídeos pelo app: pede com o login, guarda o link e mostra o botão',len(pastasPed)==1 and pastasPed[0]['token']=='teste.u1' and pastasPed[0]['eventos']==[{'id':'e7','data':'2027-01-03','nome':'Noite'}] and g.evaluate("__t.B.eventos.e7.drive")=='https://drive.google.com/drive/folders/p_e7' and 'Vídeos: abrir a pasta' in T(g) and 'Pasta criada no Drive' in toast(g),(pastasPed,toast(g)))
+  pastasPed.clear();ir(g,'admin');g.wait_for_timeout(300);chk('admin mostra quantos eventos estão sem pasta','Pastas do Drive' in T(g) and 'Criar a pasta de vídeos de' in T(g),T(g))
+  falta=g.evaluate("Object.entries(__t.B.eventos).filter(([k,e])=>e.data>='2026-12-23'&&!e.drive).length")
+  g.click('[data-a=pastas]');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(900)
+  chk('criar todas de uma vez: um pedido, link em cada evento, e o atalho some',len(pastasPed)==1 and len(pastasPed[0]['eventos'])==falta and g.evaluate("Object.values(__t.B.eventos).filter(e=>e.data>='2026-12-23'&&!e.drive).length")==0 and 'pastas criadas no Drive' in toast(g) and 'Pastas do Drive' not in T(g),(falta,len(pastasPed),toast(g)))
+  pastasPed.clear();ir(g,'escala');g.evaluate("location.hash='admin'");g.wait_for_timeout(200);g.click('[data-a=novoev]');g.wait_for_timeout(300);g.fill('#fn','Conferência');g.fill('#fd','2027-02-06');g.click('#cheia [data-salvar]');g.wait_for_timeout(900)
+  novo=g.evaluate("Object.entries(__t.B.eventos).find(([k,e])=>e.nome=='Conferência')")
+  chk('evento novo ganha a pasta sozinho',len(pastasPed)==1 and pastasPed[0]['eventos'][0]['nome']=='Conferência' and pastasPed[0]['eventos'][0]['data']=='2027-02-06' and novo[1].get('drive','').endswith('p_'+novo[0]),(pastasPed,novo))
+  pastasPed.clear();modo['pastas']='permissao';g.evaluate("(()=>{__t.B.eventos.e7.drive='';__t.sinc()})()");ir(g,'ev/e7/material');g.click('[data-a=pasta]');g.wait_for_timeout(600)
+  chk('script recusou: avisa e não inventa link','Só a liderança cria a pasta' in toast(g) and g.evaluate("__t.B.eventos.e7.drive")=='' and g.locator('[data-a=pasta]').count()==1,toast(g))
+  modo.clear();g=abre('u2',rota='admin');chk('voluntário não tem o atalho de pastas',g.locator('[data-a=pastas]').count()==0)
   er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
   # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):

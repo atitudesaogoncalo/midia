@@ -10,7 +10,7 @@ const saida=pasta?pasta.slice(8):teste?'/tmp/midia-teste':raiz,V=readFileSync(jo
 mkdirSync(saida,{recursive:true});
 const trocaNuvem={name:'nuvem-falsa',setup(b){b.onResolve({filter:/\/nuvem\.js$/},a=>({path:join(aqui,'app/nuvem.falsa.js')}))}};
 await build({entryPoints:[join(aqui,'app/main.js')],bundle:true,minify:!teste,format:'esm',target:'es2020',outfile:join(saida,'app.js'),
- define:{VERSAO:JSON.stringify(V)},plugins:teste?[trocaNuvem]:[],logLevel:'warning'});
+ define:{VERSAO:JSON.stringify(V),...(teste?{PASTAS_TESTE:JSON.stringify('https://pastas.teste/exec')}:{})},plugins:teste?[trocaNuvem]:[],logLevel:'warning'});
 // CSS: além do light-dark(), gera as variáveis fixas de cada tema (trocar o tema na mão repinta a tela na hora em qualquer navegador).
 let css=readFileSync(join(aqui,'estilo.css'),'utf8');
 const raizCss=/:root\{color-scheme:light dark;([^}]*)\}/.exec(css)[1],par=(m,i)=>raizCss.replace(/light-dark\(([^,()]+),([^()]+)\)/g,(_,a,b)=>[a,b][i].trim());

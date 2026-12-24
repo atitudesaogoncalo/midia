@@ -8,6 +8,9 @@ import * as fluxo from '../fluxos.js';
 import {QR} from '../qr.js';
 import {editarEvento} from './evento.js';
 import {editarGuia} from './guias.js';
+import * as pastas from '../pastas.js';
+// eventos que ainda vão acontecer e estão sem pasta de vídeos
+const semPasta=()=>futuros().filter(e=>!e.drive);
 
 export const guarda=()=>lider();
 let filtro='todos',busca='';
@@ -28,6 +31,7 @@ ${bloco('admin/numeros','lista','Números','Presença e entrega de material')}
 ${A?bloco('admin/times','ajuste','Times','Nomes, cores, líderes'):''}
 ${A?bloco('admin/guias','livro','Guias','Criar, editar e esconder'):''}
 ${A?bloco('admin/ajustes','lapis','Ajustes do app','Guia do dia, funções, atalhos'):''}
+${pastas.ligado()&&semPasta().length?bloco('','video','Pastas do Drive',`Criar a pasta de vídeos de ${semPasta().length} ${plural(semPasta().length,'evento','eventos')}`,'data-a="pastas"'):''}
 ${bloco('','qr','Convidar','QR code e link do app','data-a="convidar"')}
 ${bloco('','pessoa','Ver como voluntário','O app sem as ferramentas de líder','data-a="previa"')}
 </div>`;
@@ -128,6 +132,8 @@ export function convidar(){const t=`O app da mídia está no ar. Abre o link, en
  $('cpl').onclick=async()=>{try{await navigator.clipboard.writeText(base);$('cpl').textContent='Link copiado'}catch{$('cpl').textContent=base}}}
 const texto=(titulo,rotulo,valor,dica,salvar)=>cheia(titulo,`<label class="campo">${rotulo}<textarea id="ax" rows="12" maxlength="3000">${esc(valor)}</textarea></label><p class="nota" style="margin-top:8px">${dica}</p>`,()=>salvar($('ax').value));
 export const ao={
+ pastas:async b=>{const l=semPasta();if(!await confirmar(`Criar ${l.length} ${plural(l.length,'pasta','pastas')} no Drive da mídia?`,'Uma pasta por evento, dentro de "Mídia SG - Vídeos brutos", com a data e o nome. O link fica guardado em cada evento.','Criar as pastas',false))return;
+  toast('Criando as pastas...');try{const n=await pastas.criar(l);toast(`${n} ${plural(n,'pasta criada','pastas criadas')} no Drive`)}catch(x){console.warn(x);toast(pastas.erro(x))}},
  filtro:b=>{filtro=b.dataset.f;busca='';if(location.hash!='#admin/pessoas')ir('admin/pessoas');else ir('admin/pessoas')},
  pessoa:b=>fichaPessoa(b.dataset.p),
  novoev:()=>editarEvento(null),
