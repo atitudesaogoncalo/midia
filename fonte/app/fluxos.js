@@ -1,9 +1,9 @@
 // Regras de negócio: o que acontece quando alguém confirma, avisa que não vai, publica um recado etc.
 // Cada fluxo grava no banco (nuvem.js) e dispara os avisos para quem precisa saber.
-import {E,EV,lider,lideresDe,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre} from './dados.js';
+import {E,EV,lider,lideresDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre} from './dados.js';
 import {acoes} from './nuvem.js';
 import * as push from './push.js';
-import {curto,hr,hhmm,iso,semana,hoje,faltam} from './util.js';
+import {store,curto,hr,hhmm,iso,semana,hoje,faltam} from './util.js';
 
 const qd=e=>`${semana(e.dt).toLowerCase()}, ${curto(e.dt)}`;
 // Cada aviso vai para dois lugares: a lista de Avisos dentro do app (banco) e a notificação no celular da pessoa (servidor de push).
@@ -69,6 +69,19 @@ export async function publicarRecado(d){await acoes.salvarRecado(null,d);registr
  const alvo=d.para&&d.para!='todos'?doTime(d.para):E.gente;
  await avisar(alvo.map(p=>({para:p.id,tipo:'recado',titulo:d.titulo,texto:d.texto.slice(0,160),rota:'recados/mural'})))}
 // Conversa: uid = dono da conversa (o voluntário).
+// Conversa do evento. No celular chega para quem serve naquele culto, os líderes dele e quem já escreveu ali, menos quem silenciou.
+// No máximo uma notificação a cada 30 segundos por pessoa e por conversa, para três mensagens seguidas não virarem três toques no celular dos outros.
+// Das 21h às 8h a mensagem fica só no app (sem tocar o celular de ninguém), a não ser que o culto seja hoje.
+export function chat(e,texto){texto=texto.trim();const eu=E.eu,p=acoes.enviarChat(e.id,texto),k='chatp.'+e.id,h=new Date().getHours(),quieto=(h>=21||h<8)&&faltam(e.dt)!=0;
+ if(!quieto&&Date.now()-store.get(k,0)>30000){store.set(k,Date.now());
+  const para=[...new Set([...quemServe(e).filter(x=>x.id&&situacao(e,x)!='nao').map(x=>x.id),...lideresDe(e),...(E.chat[e.id]||[]).map(m=>m.de)])].filter(u=>u!=eu.uid&&!(e.r[u]&&e.r[u].silencio)&&E.gente.some(g=>g.id==u));
+  push.enviar(para.map(u=>({para:u,titulo:`${eu.nome} em ${e.nome}, ${curto(e.dt)}`,texto:texto.slice(0,140),rota:'chat/'+e.id})))}
+ return p}
+// "Pedir para a coordenação olhar" uma mensagem: vai só para a coordenação (não para os líderes de time).
+export const olhar=(e,m)=>avisar(coordenacao().map(u=>({para:u,tipo:'moderacao',titulo:`${E.eu.nome} pediu para a coordenação olhar uma mensagem`,texto:`${e.nome}, ${curto(e.dt)}. ${nomeDe(m.de)||m.nome||'Alguém'}: ${String(m.texto).slice(0,100)}`,rota:'chat/'+e.id})));
+export const silenciar=(e,s)=>acoes.responder(e.id,{silencio:!!s});
+// "Cheguei": fica na resposta da pessoa naquele evento. Desfazer grava 0.
+export const cheguei=(e,s=true)=>acoes.responder(e.id,{chegou:s?Date.now():0});
 export const sair=async()=>{await Promise.race([push.desligar(),new Promise(r=>setTimeout(r,3000))]);return acoes.sair()};
 export async function mensagem(uid,texto){texto=texto.trim();const eu=E.eu,meu=uid==eu.uid,p=acoes.enviarMsg(uid,texto,meu?eu.nome:nomeDe(uid));
  // quem recebe a notificação: se eu escrevi para a liderança, a coordenação e os líderes dos meus times (líder escreve só para a coordenação); senão, a pessoa

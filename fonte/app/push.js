@@ -14,7 +14,8 @@ export function estado(){if(!suporta())return ios&&!instalado()?'instalar':'sem'
  return Notification.permission=='granted'&&store.get('push.on',0)?'ligado':'desligado'}
 const prazo=()=>AbortSignal.timeout?AbortSignal.timeout(15000):undefined;
 async function chama(rota,corpo){const t=await acoes.token();if(!t)throw new Error('login');
- const r=await fetch(SERVIDOR+rota,{method:'POST',signal:prazo(),headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(corpo)});
+ // keepalive: o pedido termina de sair mesmo se a pessoa fechar o app logo depois de tocar
+ const r=await fetch(SERVIDOR+rota,{method:'POST',keepalive:true,signal:prazo(),headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(corpo)});
  if(!r.ok)throw Object.assign(new Error('push '+r.status),{status:r.status});return r.json()}
 async function registrar(){const reg=await navigator.serviceWorker.ready,{chave}=await(await fetch(SERVIDOR+'/chave',{signal:prazo()})).json();
  let sub=await reg.pushManager.getSubscription();
@@ -34,7 +35,9 @@ export function conferir(){if(estado()!='ligado'||Date.now()-store.get('push.sin
 // Convite do Início: aparece para quem ainda não ligou, e some por 3 semanas quando a pessoa toca em "Agora não".
 export const convidar=()=>estado()=='desligado'&&Date.now()-store.get('push.depois',0)>21*864e5;
 export const depois=()=>store.set('push.depois',Date.now());
-export const teste=()=>chama('/enviar',{para:[E.eu.uid],titulo:'Funcionou!',texto:'É assim que os avisos da mídia chegam neste celular.',rota:'perfil'});
+// Teste: o servidor espera 10 segundos antes de enviar, para dar tempo de fechar o app e ver a notificação chegar com ele fechado.
+export const ESPERA=10;
+export const teste=()=>chama('/enviar',{para:[E.eu.uid],titulo:'Funcionou!',texto:'É assim que os avisos da mídia chegam neste celular.',rota:'perfil',espera:ESPERA});
 
 // ---- pedir ao servidor que avise as pessoas
 // Os pedidos entram numa fila guardada no aparelho: sem internet, saem quando a rede voltar (até 6 horas depois; mais velho que isso não avisa mais).

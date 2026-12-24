@@ -27,21 +27,22 @@ const B={
   e9:dia('2027-01-10','Noite','17:00','18:00',{times:['ecos']}),
   e10:dia('2027-01-17','Manhã','09:00','10:00',{times:['manha']}),
   e11:dia('2027-01-17','Noite','17:00','18:00',{times:['inc']})},
- avisos:{},conversas:{},msgs:{},recados:{},guias:{},config:{},humor:{},log:[]};
-let n=0,eu=null,aberta='';const novoId=p=>p+(++n);
+ avisos:{},conversas:{},msgs:{},chat:{},recados:{},guias:{},config:{},humor:{},log:[]};
+let n=0,eu=null,aberta='',chatAb='';const novoId=p=>p+(++n);
 const copia=x=>JSON.parse(JSON.stringify(x)),lista=o=>Object.entries(o).map(([id,v])=>({id,...copia(v)}));
 const ok=v=>new Promise(r=>setTimeout(()=>r(v),20));
 function sinc(){
  if(!eu){E.user=null;E.eu=null;E.fase='fora'}
  else{E.user={uid:eu,email:(B.pessoas[eu]||{}).email||eu+'@exemplo.com',nome:'Pessoa Nova',foto:''};const d=B.pessoas[eu];
   E.eu=d?{uid:eu,email:E.user.email,...copia(d)}:null;E.fase=!d?'cadastro':d.status=='ativo'?'dentro':d.status=='bloqueado'?'bloqueado':'pendente'}
- if(E.fase!='dentro'){Object.assign(E,{gente:[],pend:[],bloq:[],eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:E.fase=='cadastro'?copia({times:B.config.times,ordem:B.config.ordem}):{},humor:null,humores:[]});mudou();return}
+ if(E.fase!='dentro'){Object.assign(E,{gente:[],pend:[],bloq:[],eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:E.fase=='cadastro'?copia({times:B.config.times,ordem:B.config.ordem}):{},humor:null,humores:[]});mudou();return}
  const l=lista(B.pessoas).sort((a,b)=>a.nome.localeCompare(b.nome,'pt')),lid=E.eu.papel!='voluntario';
  E.gente=l.filter(p=>p.status=='ativo');E.pend=l.filter(p=>p.status=='pendente');E.bloq=l.filter(p=>p.status=='bloqueado');
  E.eventos=lista(B.eventos);E.config=copia(B.config);E.genteOk=true;
  E.avisos=lista(B.avisos).filter(a=>a.para==eu).sort((a,b)=>b.criado-a.criado);
  E.conversas=lista(B.conversas).filter(c=>c.uid==eu||(E.eu.papel=='admin'&&(B.pessoas[c.uid]||{}).papel!='admin')||(E.eu.papel=='lider'&&(B.pessoas[c.uid]||{}).papel=='voluntario')).sort((a,b)=>b.atualizado-a.atualizado);
  E.msgs=aberta?{[aberta]:copia(B.msgs[aberta]||[])}:{};
+ E.chat=chatAb?{[chatAb]:copia(B.chat[chatAb]||[])}:{};
  E.recados=lista(B.recados);E.guias=lista(B.guias);E.log=lid?copia(B.log).reverse():[];
  const sem='2026-W52';E.humor=B.config.felicitometro?(B.humor[sem+'_'+eu]||false):null;E.humores=B.config.felicitometro&&E.eu.papel=='admin'?Object.values(copia(B.humor)):[];
  mudou()}
@@ -66,6 +67,9 @@ export const acoes={
  lerAvisos:ids=>grava(()=>ids.forEach(i=>{if(B.avisos[i])B.avisos[i].lido=true})),
  apagarAvisos:ids=>grava(()=>ids.forEach(i=>delete B.avisos[i])),
  abrirConversa:u=>{if(aberta==u)return;aberta=u;sinc()},fecharConversa:()=>{aberta=''},
+ abrirChat:id=>{if(chatAb==id)return;chatAb=id;sinc()},fecharChat:()=>{chatAb=''},
+ enviarChat:(id,texto)=>grava(()=>poeChat(id,eu,texto)),
+ apagarChat:(id,m)=>{const x=(B.chat[id]||[]).find(y=>y.id==m);if(!x||(x.de!=eu&&E.eu.papel=='voluntario'))return nega();return grava(()=>{B.chat[id]=B.chat[id].filter(y=>y.id!=m)})},
  enviarMsg:(u,texto,nome)=>grava(()=>{const meu=u==eu,t=Date.now()+(++n);(B.msgs[u]=B.msgs[u]||[]).push({id:'m'+n,de:eu,nome:E.eu.nome,texto,criado:t});
   const c=B.conversas[u]=B.conversas[u]||{uid:u,nome:nome||'',nlVol:0,nlLid:0};Object.assign(c,{nome:nome||c.nome,atualizado:t,ultimo:texto.slice(0,80),deUltimo:eu});
   if(meu){c.nlLid++;c.nlVol=0}else{c.nlVol++;c.nlLid=0}}),
@@ -79,6 +83,8 @@ export const acoes={
  registrar:texto=>grava(()=>{B.log.push({de:eu,nome:E.eu.nome,texto,criado:Date.now()+(++n)})}),
  humor:(nota,texto)=>grava(()=>{B.humor['2026-W52_'+eu]={uid:eu,semana:'2026-W52',nota,texto}})};
 // Ganchos para os testes mexerem no banco por fora (como se fosse outra pessoa).
-window.__t={B,sinc,como:u=>{eu=u;aberta='';sinc()},
+const poeChat=(id,de,texto)=>{const t=Date.now()+(++n);(B.chat[id]=B.chat[id]||[]).push({id:'c'+n,de,nome:B.pessoas[de].nome,texto,criado:t});const e=B.eventos[id];e.chat={n:((e.chat&&e.chat.n)||0)+1,em:t,de,nome:B.pessoas[de].nome,ult:texto.slice(0,90)}};
+window.__t={B,sinc,como:u=>{eu=u;aberta='';chatAb='';sinc()},
+ chatDe:(id,de,texto)=>{poeChat(id,de,texto);sinc()},
  outro:(id,u,p)=>{B.eventos[id].r[u]={...(B.eventos[id].r[u]||{}),...p};sinc()},
  msgDe:(u,de,texto)=>{const t=Date.now()+(++n);(B.msgs[u]=B.msgs[u]||[]).push({id:'m'+n,de,nome:B.pessoas[de].nome,texto,criado:t});const c=B.conversas[u]=B.conversas[u]||{uid:u,nome:B.pessoas[u].nome,nlVol:0,nlLid:0};Object.assign(c,{atualizado:t,ultimo:texto,deUltimo:de});if(de==u)c.nlLid++;else c.nlVol++;sinc()}};

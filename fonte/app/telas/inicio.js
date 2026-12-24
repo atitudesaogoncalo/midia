@@ -1,7 +1,7 @@
 // Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
 import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
-import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,checklist,atalhos,materialPendente} from '../dados.js';
-import {ic,avs,CHIP,sec,toast,feito,euBt} from '../ui.js';
+import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,checklist,atalhos,materialPendente,chatNovas,horaDeChegar,chegou} from '../dados.js';
+import {ic,avs,chip,CHIP,sec,toast,feito,euBt} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 import {recusa} from './evento.js';
 import {versao,atualizar} from '../sistema.js';
@@ -10,14 +10,15 @@ import * as push from '../push.js';
 const corEv=e=>e.times.length?T(e.times[0]).cor:'var(--acc)';
 function heroi(e){const cp=capa(),fundo=cp?` comfoto" style="--foto:url('${esc(cp)}');`:'" style="';
  if(!e)return`<div class="heroi" style="--c:var(--heroi-mut)"><span class="rot">Sua próxima escala</span><div class="quando"><div><b>Sem data marcada</b><span>Quando você for escalado, aparece aqui.</span></div></div><a class="bt" href="#escala">Ver a escala</a></div>`;
- const n=faltam(e.dt),r=resposta(e),resp=respondi(e),no=cobre(e,E.eu.uid),q=quemServe(e).filter(p=>p.id!=E.eu.uid&&situacao(e,p)!='nao'),nomes=q.slice(0,3).map(p=>primeiro(p.nome));
+ const n=faltam(e.dt),r=resposta(e),resp=respondi(e),no=cobre(e,E.eu.uid),q=quemServe(e).filter(p=>p.id!=E.eu.uid&&situacao(e,p)!='nao'),nomes=q.slice(0,3).map(p=>primeiro(p.nome)),nv=chatNovas(e),veio=chegou(e,E.eu.uid);
  return`<div class="heroi${fundo}--c:${esc(corEv(e))}">
 <span class="rot"><b>${n==0?'Você serve hoje':n==1?'Você serve amanhã':'Você serve'}</b>${n>1?`<span aria-hidden="true">·</span>${relativo(n).toLowerCase()}`:''}</span>
 <a class="quando" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="dia">${fmt(e.dt,{day:'2-digit'})}</span><div><b>${semana(e.dt)}</b><span>${fmt(e.dt,{month:'long'})}, ${esc(e.nome.toLowerCase())}</span></div></a>
 <div class="det"><span>${ic('relogio','p')}Chegada <b>${hr(e.ch)}</b></span><span>${ic('camera','p')}Culto <b>${hr(e.cu)}</b></span><span>${esc(rotuloTimes(e))}</span></div>
 ${q.length?`<div class="fila">${avs(q,4)}<span class="peq" style="color:var(--heroi-mut)">com ${esc(lista(nomes))}${q.length>3?` e mais ${q.length-3}`:''}</span></div>`:''}
 ${no&&!resp?`<span class="peq">${ic('troca','p')} Você entrou no lugar de ${esc(nomeDe(no)||'alguém que saiu do time')}.</span>`:''}
-${resp?`<div class="fila entre">${CHIP.sim()}${n==0?`<a class="bt m p" href="#ev/${esc(e.id)}/checklist">Abrir o guia do dia</a>`:briefNovo(e)?`<a class="bt m p" href="#ev/${esc(e.id)}/brief">Ler o briefing</a>`:`<a class="bt m" href="#ev/${esc(e.id)}">Ver detalhes</a>`}</div>`
+${nv?`<a class="peq fila" href="#chat/${esc(e.id)}" style="color:inherit">${ic('recado','p')}<span><b>${nv} ${plural(nv,'mensagem nova','mensagens novas')}</b> na conversa deste culto</span></a>`:''}
+${resp&&horaDeChegar(e)&&!veio?`<div class="bts"><button class="bt p" data-a="cheguei" data-e="${esc(e.id)}">Cheguei</button><a class="bt" href="#ev/${esc(e.id)}/checklist">Guia do dia</a></div>`:resp?`<div class="fila entre">${veio?chip('Você chegou','ok','certo'):CHIP.sim()}${n==0?`<a class="bt m p" href="#ev/${esc(e.id)}/checklist">Abrir o guia do dia</a>`:briefNovo(e)?`<a class="bt m p" href="#ev/${esc(e.id)}/brief">Ler o briefing</a>`:`<a class="bt m" href="#ev/${esc(e.id)}">Ver detalhes</a>`}</div>`
  :`<div class="bts"><button class="bt p" data-a="vou" data-e="${esc(e.id)}">Confirmar presença</button><button class="bt" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button></div>`}
 </div>`}
 const TAREFA={
@@ -54,6 +55,7 @@ export function tela(){
 export const ao={
  vou:b=>{const e=EV().find(x=>x.id==b.dataset.e);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
  naovou:b=>recusa(EV().find(x=>x.id==b.dataset.e)),
+ cheguei:b=>feito(fluxo.cheguei(EV().find(x=>x.id==b.dataset.e)),'Chegada marcada. Bom culto!'),
  avisos:async b=>{b.disabled=true;b.textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}
   if(r!='ligado')push.depois();toast(r=='ligado'?'Notificações ligadas. Dá para testar no seu Perfil.':r=='negado'?'O celular bloqueou as notificações. Veja como liberar no seu Perfil.':r=='erro'?'Não deu para ligar agora. Tente pelo seu Perfil.':'Tudo bem. Dá para ligar depois no seu Perfil.');ir('inicio')},
  depois:()=>{push.depois();ir('inicio')},

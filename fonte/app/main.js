@@ -12,6 +12,7 @@ import * as escala from './telas/escala.js';
 import * as evento from './telas/evento.js';
 import * as recados from './telas/recados.js';
 import * as conversa from './telas/conversa.js';
+import * as chat from './telas/chat.js';
 import * as guias from './telas/guias.js';
 import * as guia from './telas/guia.js';
 import * as perfil from './telas/perfil.js';
@@ -20,10 +21,10 @@ import * as admin from './telas/admin.js';
 
 // Página guardada de uma versão com o script de outra (rede lenta no meio de uma atualização): recarrega uma vez para alinhar.
 try{const vi=document.querySelector('meta[name=versao]');if(vi&&vi.content!=VERSAO&&!sessionStorage.getItem('midia.rv')){sessionStorage.setItem('midia.rv','1');location.reload()}else if(vi&&vi.content==VERSAO)sessionStorage.removeItem('midia.rv')}catch{}
-const ROTAS={inicio,escala,ev:evento,recados,conversa,guias,guia,perfil,equipe,admin};
+const ROTAS={inicio,escala,ev:evento,chat,recados,conversa,guias,guia,perfil,equipe,admin};
 // Quatro destinos para todo mundo; quem lidera ganha a quinta aba (Admin). O Perfil fica no avatar do topo.
 const ABAS=[['inicio','Início','casa'],['escala','Escala','agenda'],['recados','Recados','recado'],['guias','Guias','livro']],ADMIN=['admin','Admin','escudo'];
-const ABA_DE={ev:'escala',conversa:'recados',guia:'guias'};
+const ABA_DE={ev:'escala',chat:'escala',conversa:'recados',guia:'guias'};
 let atual='',mod=null,args=[];
 
 const dec=x=>{try{return decodeURIComponent(x)}catch{return x}};

@@ -1,7 +1,7 @@
 // Tela de um culto ou evento: minha resposta, quem serve, brief, envio de material e checklist.
 // Também exporta recusa() (janela "não vou conseguir") e editarEvento() (formulário da liderança).
-import {$,esc,store,hr,curto,semana,fmt,mes3,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
-import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,lideresDe} from '../dados.js';
+import {$,esc,store,hr,hora,curto,semana,fmt,mes3,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
+import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,lideresDe,noChat,chatNovas,chatAberto,horaDeChegar,chegou} from '../dados.js';
 
 import {ic,av,chip,chipTime,CHIP,linha,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar} from '../ui.js';
 import * as fluxo from '../fluxos.js';
@@ -34,10 +34,12 @@ export function recusa(e){const escalado=meuEv(e),l=escalado?livres(e):[],lid=li
  $('rgo').onclick=()=>{const mot=$('rmot')?$('rmot').value:'';fechar();feito(fluxo.recusar(e,s,mot),escalado?'A liderança foi avisada. Obrigado por avisar cedo.':'Resposta registrada')}}
 
 // ---- tela
-const linhaPessoa=(e,p)=>{const z=situacao(e,p);return`<div class="lin">${av(p.id?p.id:p.nome)}<span class="tx"><b>${z=='nao'?`<s>${esc(p.nome)}</s>`:esc(p.nome)}</b>${p.por?`<small>No lugar de ${esc(p.por)}</small>`:z=='semconta'?'<small>Ainda sem conta no app</small>':e.r[p.id]&&e.r[p.id].vai===false&&e.r[p.id].sub?`<small>${esc(nomeDe(e.r[p.id].sub)||'Alguém')} ${e.r[e.r[p.id].sub]&&e.r[e.r[p.id].sub].vai===false?'ia cobrir e não pode':'cobre'}</small>`:''}</span>${z=='semconta'?'':CHIP[z]()}</div>`};
+const linhaPessoa=(e,p)=>{const z=situacao(e,p);return`<div class="lin">${av(p.id?p.id:p.nome)}<span class="tx"><b>${z=='nao'?`<s>${esc(p.nome)}</s>`:esc(p.nome)}</b>${p.por?`<small>No lugar de ${esc(p.por)}</small>`:z=='semconta'?'<small>Ainda sem conta no app</small>':e.r[p.id]&&e.r[p.id].vai===false&&e.r[p.id].sub?`<small>${esc(nomeDe(e.r[p.id].sub)||'Alguém')} ${e.r[e.r[p.id].sub]&&e.r[e.r[p.id].sub].vai===false?'ia cobrir e não pode':'cobre'}</small>`:''}</span>${z=='semconta'?'':p.id&&chegou(e,p.id)?chip(lider()?`Chegou ${hora(chegou(e,p.id))}`:'Chegou','ok','certo'):CHIP[z]()}</div>`};
 function meuBloco(e,n){const r=resposta(e),resp=respondi(e),m=meuEv(e),no=cobre(e,E.eu.uid);
  if(n<0||!(m||e.todos||resp))return'';
  if(!resp)return`<div class="cartao">${no?`<p class="peq fila" style="margin-bottom:10px">${ic('troca','p')}Você entrou no lugar de ${esc(nomeDe(no)||'alguém que saiu do time')}.</p>`:e.todos&&!m?'<p class="peq mut" style="margin-bottom:10px">Convocação geral: vale para todos os times.</p>':''}<div class="bts"><button class="bt p" data-a="vou">${m?'Confirmar presença':'Eu posso'}</button><button class="bt" data-a="naovou">Não posso ir</button></div></div>`;
+ if(r.vai&&chegou(e,E.eu.uid))return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone ok">${ic('certo')}</span><span><b>Você chegou</b><br><small class="mut">Marcado às ${hora(chegou(e,E.eu.uid))}. Bom culto!</small></span></span><button class="lk peq" data-a="naocheguei">Desfazer</button></div></div>`;
+ if(r.vai&&horaDeChegar(e))return`<div class="cartao"><div class="fila"><span class="icone ok">${ic('certo')}</span><div class="cresce"><b>Você confirmou presença</b><p class="mut peq">Já está na igreja? Avise o time.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p" data-a="cheguei">Cheguei</button><button class="bt" data-a="naovou">Não vou mais</button></div></div>`;
  if(r.vai)return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone ok">${ic('certo')}</span><b>Você confirmou presença</b></span><button class="lk peq" data-a="naovou">Não vou mais</button></div>${store.get('ag.'+e.id,0)?'':`<button class="bt m larga" data-a="agenda" style="margin-top:12px">${ic('calendario','p')}Pôr na agenda com lembrete</button>`}</div>`;
  return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone acc">${ic('x')}</span><span><b>Você avisou que não vai</b>${r.sub?`<br><small class="mut">${{sim:`${esc(nomeDe(r.sub)||'Seu substituto')} confirmou que cobre você.`,espera:`${esc(nomeDe(r.sub)||'Seu substituto')} ainda não confirmou que cobre você.`,nao:`${esc(nomeDe(r.sub)||'Seu substituto')} não pode mais cobrir. Combine com outra pessoa ou avise a liderança.`}[minhaTroca(e)]}</small>`:''}</span></span><button class="lk peq" data-a="vou">Agora eu vou</button></div></div>`}
 
@@ -50,12 +52,15 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
  let h=`<header class="topo"><a class="volta" href="#escala">${ic('volta')}Escala</a><span class="cresce"></span>${L?`<button class="bt m" data-a="editar">${ic('lapis','p')}Editar</button>`:''}</header>
 <div class="fila" style="align-items:flex-start;gap:14px;margin-bottom:16px"><span class="data ${m&&r.vai!==false?'eu':''}" style="width:64px;height:68px"><b style="font-size:28px">${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><p class="peq forte" style="color:var(--acc)">${n>=0?relativo(n):'Já passou'}</p><h1 style="font-size:23px">${esc(e.nome)}</h1><p class="mut" style="margin-top:2px">${semana(e.dt)}. Chegada ${hr(e.ch)}, culto ${hr(e.cu)}.</p><p class="fila" style="margin-top:8px;flex-wrap:wrap">${e.times.map(chipTime).join('')||chip(rotuloTimes(e))}</p></div></div>`;
  h+=meuBloco(e,n);
+ if(noChat(e)&&(chatAberto(e)||e.chatN)){const nv=chatNovas(e),u=e.chatUlt;
+  h+=`<a class="cartao toque fila" href="#chat/${esc(e.id)}" style="text-decoration:none;margin-top:10px"><span class="icone ${nv?'acc':''}">${ic('recado')}</span><div class="cresce" style="min-width:0"><b>Conversa deste culto</b><p class="mut peq" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${u&&u.texto?`${esc(u.de==E.eu.uid?'Você':primeiro(nomeDe(u.de)||u.nome))}: ${esc(u.texto)}`:'Combine com quem serve com você'}</p></div>${nv?`<span class="selo" aria-label="${nv} ${plural(nv,'mensagem nova','mensagens novas')}">${nv>9?'9+':nv}</span>`:ic('seta')}</a>`}
  // quem serve
  const falta=faltaResponder(e).filter(p=>p.id!=E.eu.uid);
  let quem=q.length?q.map(p=>linhaPessoa(e,p)).join(''):`<p class="mut peq" style="padding:6px 0">${e.todos?'Ninguém confirmou ainda.':'Ninguém escalado ainda.'}</p>`;
  if(L&&n>=0){if(e.todos&&!e.times.length)quem+=`<div class="bts" style="margin-top:12px"><button class="bt m" data-a="chamar">${ic('megafone','p')}Chamar todos pelo app</button></div>`;
   else if(falta.length)quem+=`<p class="nota" style="margin-top:10px">Falta responder: ${esc(lista(falta.map(p=>primeiro(p.nome))))}.</p><div class="bts" style="margin-top:8px"><button class="bt m" data-a="lembrar">${ic('sino','p')}Lembrar pelo app</button><a class="bt m f" target="_blank" rel="noopener" href="${esc(zap(`Pessoal, falta confirmar presença para ${semana(e.dt).toLowerCase()}, ${curto(e.dt)} (${com(e)}, chegada ${hr(e.ch)}): ${falta.map(p=>p.nome).join(', ')}.\nÉ rapidinho pelo app:\n${base}#ev/${e.id}`))}">WhatsApp</a></div>`}
- const P={equipe:(q.length?`<p class="mut peq" style="padding:10px 0 2px">Quem serve${m?' com você':''}. ${s.s} de ${q.length-s.sc||q.length} ${plural(s.s,'confirmou','confirmaram')}</p>`:'')+quem};
+ const ja=q.filter(p=>p.id&&chegou(e,p.id)).length;
+ const P={equipe:(q.length?`<p class="mut peq" style="padding:10px 0 2px">Quem serve${m?' com você':''}. ${s.s} de ${q.length-s.sc||q.length} ${plural(s.s,'confirmou','confirmaram')}${n==0&&ja?`. ${ja} já ${plural(ja,'chegou','chegaram')}`:''}</p>`:'')+quem};
  // brief
  P.brief=e.brief.length?`<ol class="passos" style="padding:14px 0 10px">${e.brief.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>`:`<div class="vazio"><span class="icone">${ic('papel')}</span><b>O briefing ainda não saiu</b><span>Quando a liderança publicar, você recebe um aviso e ele aparece aqui.</span>${L?`<button class="bt m" data-a="editar" style="margin-top:8px">${ic('lapis','p')}Escrever o briefing</button>`:''}</div>`;
  // material
@@ -76,6 +81,8 @@ export const ao={
  aba:(b,[id])=>{aba=b.dataset.k;ir('ev/'+id+'/'+aba)},
  vou:(b,[id])=>{const e=ev(id);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
  naovou:(b,[id])=>recusa(ev(id)),
+ cheguei:(b,[id])=>feito(fluxo.cheguei(ev(id)),'Chegada marcada. Bom culto!'),
+ naocheguei:(b,[id])=>feito(fluxo.cheguei(ev(id),false),'Chegada desmarcada'),
  agenda:()=>agenda(),
  editar:(b,[id])=>editarEvento(ev(id)),
  // um lembrete por culto a cada 12 horas, para ninguém receber uma fila de avisos iguais

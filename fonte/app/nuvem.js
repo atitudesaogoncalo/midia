@@ -19,7 +19,7 @@ const colC=u=>reservada(u)?'reservadas':'conversas';
 let cv={conversas:[],reservadas:[]};
 const juntaConv=()=>{E.conversas=[...cv.conversas,...cv.reservadas].filter(c=>c.col==colC(c.uid)).sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));mudou()};
 const ouveConv=(k,col,ref,um)=>{P[k]=onSnapshot(ref,s=>{cv[col]=(um?(s.exists()?[s]:[]):s.docs).map(d=>({id:d.id,col,...d.data()}));juntaConv()},falhaDe(k))};
-const P={};let papelOuvido='',sem='',conversaAberta='',fotoOk=false,migrou=false;
+const P={};let papelOuvido='',sem='',conversaAberta='',chatAberto='',fotoOk=false,migrou=false;
 const para=(...ks)=>ks.forEach(k=>{if(P[k]){P[k]();delete P[k]}});
 const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 const falha=e=>console.warn(e);
@@ -33,8 +33,8 @@ let cfg={app:{},times:{}};
 const juntaCfg=()=>{E.config=E.fase=='dentro'?{...cfg.app,...cfg.times}:{...cfg.times};if(E.fase=='dentro')ouvirHumor();mudou()};
 function ouvir(){const eu=E.eu,on=E.fase=='dentro',lid=on&&['lider','admin'].includes(eu.papel),adm=on&&eu.papel=='admin';
  if(on||E.fase=='cadastro'){if(!P.cfgT)P.cfgT=onSnapshot(doc(db,'config','times'),s=>{cfg.times=s.exists()?s.data():{};juntaCfg()},falha)}else{para('cfgT');cfg.times={}}
- if(!on){para(...Object.keys(P).filter(k=>k!='eu'&&k!='cfgT'));papelOuvido='';conversaAberta='';cfg.app={};
-  Object.assign(E,{gente:[],pend:[],bloq:[],genteOk:false,contatos:{},eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:{...cfg.times},humor:null,humores:[],log:[]});return}
+ if(!on){para(...Object.keys(P).filter(k=>k!='eu'&&k!='cfgT'));papelOuvido='';conversaAberta='';chatAberto='';cfg.app={};
+  Object.assign(E,{gente:[],pend:[],bloq:[],genteOk:false,contatos:{},eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:{...cfg.times},humor:null,humores:[],log:[]});return}
 
  if(!P.ev){const c=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
   P.ev=onSnapshot(query(collection(db,'eventos'),where('data','>=',c)),s=>{E.eventos=docs(s);mudou()},falhaDe('ev'))}
@@ -103,6 +103,14 @@ export const acoes={
  abrirConversa:u=>{if(conversaAberta==u)return;para('msgs');conversaAberta=u;
   P.msgs=onSnapshot(query(collection(db,colC(u),u,'msgs'),orderBy('criado','desc'),limit(100)),s=>{E.msgs={...E.msgs,[u]:docs(s).reverse()};mudou()},falha)},
  fecharConversa:()=>{para('msgs');conversaAberta=''},
+ // Conversa de um evento (eventos/<id>/chat). O evento guarda só o contador e um resumo da última mensagem.
+ abrirChat:id=>{if(chatAberto==id)return;para('chat');chatAberto=id;
+  P.chat=onSnapshot(query(collection(db,'eventos',id,'chat'),orderBy('criado','desc'),limit(150)),s=>{E.chat={[id]:docs(s).reverse()};mudou()},falha)},
+ fecharChat:()=>{para('chat');chatAberto=''},
+ enviarChat:(id,texto)=>{const b=writeBatch(db),t=Date.now();texto=String(texto).slice(0,1000);
+  b.set(doc(collection(db,'eventos',id,'chat')),{de:uid(),nome:E.eu.nome,texto,criado:t});
+  b.update(doc(db,'eventos',id),{'chat.n':increment(1),'chat.em':t,'chat.de':uid(),'chat.nome':E.eu.nome,'chat.ult':texto.slice(0,90)});return b.commit()},
+ apagarChat:(id,m)=>deleteDoc(doc(db,'eventos',id,'chat',m)),
  enviarMsg:(u,texto,nome)=>{const meu=u==uid(),t=Date.now(),b=writeBatch(db),col=colC(u);
   b.set(doc(collection(db,col,u,'msgs')),{de:uid(),nome:E.eu.nome,texto:String(texto).slice(0,1000),criado:t});
   b.set(doc(db,col,u),{uid:u,nome:String(nome||'').slice(0,40),atualizado:t,ultimo:String(texto).slice(0,80),deUltimo:uid(),[meu?'nlLid':'nlVol']:increment(1),[meu?'nlVol':'nlLid']:0},{merge:true});

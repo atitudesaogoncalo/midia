@@ -6,7 +6,7 @@ export const E={
  user:null,eu:null,
  gente:[],pend:[],bloq:[],
  eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:{},
- humor:null,humores:[],log:[],contatos:{},genteOk:false,previa:false};
+ chat:{},humor:null,humores:[],log:[],contatos:{},genteOk:false,previa:false};
 export const pronto=()=>E.fase=='dentro'&&E.eventos!==null&&E.genteOk;
 
 const ouvintes=new Set();let marcado=false;
@@ -69,7 +69,9 @@ const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),no
  quem:Array.isArray(x.quem)?x.quem.filter(p=>p&&typeof p=='object'&&p.nome).map(p=>({...(p.id?{id:String(p.id)}:{}),nome:String(p.nome),...(p.por?{por:String(p.por)}:{})})):null,
  brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:link(x.drive),lr:link(x.lightroom),
  // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
- r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v)))});
+ r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v))),
+ // conversa do evento: quantas mensagens já teve e um resumo da última (o texto das mensagens fica em eventos/<id>/chat)
+ chatN:num(x.chat&&x.chat.n),chatUlt:x.chat&&typeof x.chat=='object'?{nome:String(x.chat.nome||'').slice(0,40),texto:String(x.chat.ult||'').slice(0,90),de:String(x.chat.de||'')}:null});
 let cache=null;
 export function EV(){if(cache)return cache;
  return cache=(E.eventos||[]).map(norm).filter(e=>!isNaN(e.dt)).sort((a,b)=>(a.data+a.ch).localeCompare(b.data+b.ch))}
@@ -105,6 +107,17 @@ export function situ(e){const q=quemServe(e);let s=0,f=0,sc=0;
 export const faltaResponder=e=>quemServe(e).filter(p=>situacao(e,p)=='espera');
 // Quem pode cobrir: tem conta, não está na escala do dia e não avisou que não vai.
 export const livres=e=>{const q=quemServe(e);return E.gente.filter(p=>p.id!=E.eu.uid&&!(e.r[p.id]&&e.r[p.id].vai===false)&&!q.some(x=>x.id==p.id))};
+// Conversa do evento: participa quem serve naquele culto e a liderança. Fica aberta até 3 dias depois do culto (o prazo de entrega das fotos cabe dentro).
+export const noChat=e=>!!E.eu&&(lider()||quemServe(e).some(p=>p.id==E.eu.uid));
+export const chatAberto=e=>(hoje()-e.dt)/864e5<=3;
+export const chatNovas=e=>noChat(e)?Math.max(0,e.chatN-num(store.get('chatv.'+e.id,0))):0;
+// Conversas de evento que são "minhas" (eu sirvo ou lidero aquele culto) e ainda estão abertas: entram na aba Recados e no selo.
+export const meusChats=()=>!E.eu?[]:EV().filter(e=>chatAberto(e)&&noChat(e)&&((meuEv(e)&&resposta(e).vai!==false)||lideresDe(e).includes(E.eu.uid)));
+export const chatsNovos=()=>meusChats().reduce((n,e)=>n+chatNovas(e),0);
+export const chatVisto=e=>{if(num(store.get('chatv.'+e.id,0))!=e.chatN)store.set('chatv.'+e.id,e.chatN)};
+// "Cheguei": só no dia, a partir de 1h30 antes do horário de chegada, para quem confirmou.
+export function horaDeChegar(e){if(e.dt.getTime()!=hoje().getTime()||!resposta(e).vai)return false;const[h,m]=e.ch.split(':'),t=new Date(e.dt);t.setHours(+h,+m);return Date.now()>=t-90*6e4}
+export const chegou=(e,u)=>{const x=e.r[u];return x&&x.vai&&num(x.chegou)>0?num(x.chegou):0};
 export const briefNovo=e=>e.brief.length>0&&store.get('lido.'+e.id,'')!=JSON.stringify(e.brief);
 export const historico=()=>{const u=E.eu&&E.eu.uid,h=hoje();return EV().filter(e=>e.dt<h&&e.r[u]&&e.r[u].vai).length};
 export const lerBrief=e=>{if(e.brief.length)store.set('lido.'+e.id,JSON.stringify(e.brief))};
@@ -131,7 +144,7 @@ export const naoLi=r=>!!E.eu&&r.de!=E.eu.uid&&!(r.lidos&&r.lidos[E.eu.uid]);
 export const muralNovo=()=>E.recados.filter(r=>paraMim(r)&&naoLi(r)).length;
 export const paraMim=r=>!r.para||r.para=='todos'||meusTimes().includes(r.para)||lider();
 export const recadosVisiveis=()=>E.recados.filter(paraMim).sort((a,b)=>(b.fixo?1:0)-(a.fixo?1:0)||(b.criado||0)-(a.criado||0));
-export const selo=()=>avisosNaoLidos()+conversasNaoLidas()+muralNovo();
+export const selo=()=>avisosNaoLidos()+conversasNaoLidas()+chatsNovos()+muralNovo();
 
 // ---- o que eu preciso fazer (tela inicial). Cada item: {tipo,ev?,n?,texto,sub,rota}
 export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;

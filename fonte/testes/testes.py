@@ -29,7 +29,7 @@ try:
       cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type'}
       if q.method=='OPTIONS':return r.fulfill(status=204,headers=cors)
       if st!=200:return r.fulfill(status=st,headers=cors,content_type='application/json',body='{"erro":"x"}')
-      resp={'chave':CHAVE} if cam=='/chave' else {'ok':True,'enviados':len((corpo or {}).get('para',[])),'semAparelho':0} if cam=='/enviar' else {'ok':True}
+      resp={'chave':CHAVE} if cam=='/chave' else {'ok':True,'agendado':corpo['espera'],'enviados':0,'semAparelho':0} if cam=='/enviar' and (corpo or {}).get('espera') else {'ok':True,'enviados':len((corpo or {}).get('para',[])),'semAparelho':0} if cam=='/enviar' else {'ok':True}
       r.fulfill(status=200,headers=cors,content_type='application/json',body=json.dumps(resp))
     c.route('https://avisos.midia-saogoncalo.workers.dev/**',servidor)
     # celular de mentira: push é como o aparelho está ('denied' = bloqueado, 'default' = ainda não perguntou) e resp é o que a pessoa responde ao pedido
@@ -232,7 +232,8 @@ try:
   chk('assinatura usa a chave do servidor',g.evaluate("(()=>{const k=window.__opc.applicationServerKey;return window.__opc.userVisibleOnly===true&&k.length==65&&k[0]==4})()"))
   chk('ligado: aviso na tela e linha do perfil','Notificações ligadas' in toast(g) and 'Ligadas neste celular' in T(g),T(g))
   g.click('[data-a=notif]');g.wait_for_timeout(300);g.click('#nt');g.wait_for_timeout(500)
-  chk('teste vai só para mim',len(env())==1 and env()[0]['b']['para']==['u2'] and env()[0]['b']['titulo']=='Funcionou!' and 'Enviado' in toast(g),env())
+  chk('teste vai só para mim, com espera, e manda fechar o app',len(env())==1 and env()[0]['b']['para']==['u2'] and env()[0]['b']['titulo']=='Funcionou!' and env()[0]['b']['espera']==10 and 'Feche o app agora' in T(g,'#folha') and '10 segundos' in T(g,'#folha'),(env(),T(g,'#folha')))
+  g.click('#folha [data-fechar]');g.wait_for_timeout(200)
   ir(g,'inicio');chk('com notificação ligada o convite não aparece','Quer ser avisado no celular?' not in T(g))
   # avisos que saem para o celular dos outros
   limpa();ir(g,'ev/e7');g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rgo');g.wait_for_timeout(500)
@@ -279,10 +280,73 @@ try:
   ir(g,'perfil');chk('e o perfil continua mostrando desligado','Receba os avisos' in T(g),T(g))
   limpa();g=abre('u3',push='default');chk('líder vê o convite mesmo sem ter confirmado nada','Quer ser avisado no celular?' in T(g),T(g))
   er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
-  # ---------- 14. layout em telas estreitas, nos dois temas
+  # ---------- 14. conversa do evento e "cheguei"
+  er0=len(er);limpa();g=abre('u2',rota='ev/e7');t=T(g)
+  chk('tela do culto tem a entrada da conversa','Conversa deste culto' in t and 'Combine com quem serve com você' in t,t)
+  g.click('a[href="#chat/e7"]');g.wait_for_timeout(400)
+  chk('conversa abre em tela cheia, com campo e aviso de quem lê',g.evaluate('location.hash')=='#chat/e7' and g.is_hidden('#nav') and g.is_visible('#msgtx') and 'a liderança leem esta conversa' in T(g) and 'Noite, 03/01' in T(g),T(g))
+  chk('fora do dia do culto não tem resposta pronta',g.locator('#prontas').count()==0)
+  g.fill('#msgtx','Alguém leva o tripé?');g.click('#escreve button');g.wait_for_timeout(500)
+  e=env();dest=sorted(u for x in e for u in x['b']['para'])
+  chk('mensagem aparece e o evento guarda o contador e o resumo',g.locator('.bolha.eu').count()==1 and g.evaluate("__t.B.eventos.e7.chat.n")==1 and g.evaluate("__t.B.eventos.e7.chat.ult")=='Alguém leva o tripé?',T(g))
+  chk('quem serve e a liderança do culto são avisados no celular, menos quem escreveu','u1' in dest and 'u2' not in dest and 'u6' not in dest and e[0]['b']['titulo']=='Daniel em Noite, 03/01' and e[0]['b']['rota']=='chat/e7',e)
+  chk('conversa não vira aviso na lista de Avisos',not g.evaluate("Object.values(__t.B.avisos).some(a=>(a.rota||'').startsWith('chat/'))"))
+  n0=len(env());g.fill('#msgtx','Eu levo o meu');g.click('#escreve button');g.wait_for_timeout(400)
+  chk('duas mensagens seguidas tocam o celular dos outros uma vez só',len(env())==n0 and g.locator('.bolha.eu').count()==2,len(env()))
+  ir(g,'inicio');g.evaluate("__t.chatDe('e7','u1','Levo o tripé e a <b>luz</b>')");g.wait_for_timeout(400);t=T(g)
+  chk('mensagem nova aparece no cartão do Início e no selo','1 mensagem nova' in T(g,'.heroi') and g.locator('#nav .selo').count()==1,T(g,'.heroi'))
+  ir(g,'recados/conversas');t=T(g);chk('conversa do evento aparece em Recados, com o resumo','Noite, 03/01' in t and 'Caio: Levo o tripé e a <b>luz</b>' in t and 'Falar com a liderança' in t,t)
+  ir(g,'ev/e7');chk('entrada da conversa mostra a última mensagem e o selo','Caio: Levo o tripé' in T(g) and g.locator('a[href="#chat/e7"] .selo').count()==1,T(g))
+  chk('texto de mensagem nunca vira HTML',g.locator('#tela b:has-text("luz")').count()==0)
+  g.click('a[href="#chat/e7"]');g.wait_for_timeout(400);ir(g,'inicio')
+  chk('abrir a conversa zera as novas','mensagem nova' not in T(g,'.heroi') and g.locator('#nav .selo').count()==0,T(g,'.heroi'))
+  # apagar a própria; pedir para a coordenação olhar a de outro
+  ir(g,'chat/e7');g.click('.bolha.eu >> nth=0');g.wait_for_timeout(300)
+  chk('minha mensagem: posso apagar, não tem "pedir para olhar"',g.locator('#capaga').count()==1 and g.locator('#colha').count()==0,T(g,'#folha'))
+  g.click('#capaga');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(400)
+  chk('mensagem apagada some para todos',g.locator('.bolha.eu').count()==1 and len(g.evaluate("__t.B.chat.e7"))==2,T(g))
+  limpa();g.click('.bolha:not(.eu)');g.wait_for_timeout(300)
+  chk('mensagem de outro: voluntário não apaga, mas pode chamar a coordenação',g.locator('#capaga').count()==0 and g.locator('#colha').count()==1 and 'Só a coordenação fica sabendo' in T(g,'#folha'),T(g,'#folha'))
+  g.click('#colha');g.wait_for_timeout(400);mod=g.evaluate("Object.values(__t.B.avisos).filter(a=>a.tipo=='moderacao').map(a=>a.para).sort()")
+  chk('pedido de olhar vai só para a coordenação (líder de time não recebe)',mod==['u1','u4'] and 'A coordenação foi avisada' in toast(g),mod)
+  # liderança: apaga qualquer uma, silencia
+  como(g,'u1');ir(g,'chat/e7');g.click('.bolha:not(.eu) >> nth=0');g.wait_for_timeout(300)
+  chk('liderança pode apagar mensagem de outra pessoa',g.locator('#capaga').count()==1 and g.locator('#colha').count()==0)
+  g.click('#folha [data-fechar]');g.wait_for_timeout(200);g.click('[data-a=silencio]');g.wait_for_timeout(400)
+  chk('silenciar fica guardado na resposta da pessoa',g.evaluate("__t.B.eventos.e7.r.u1.silencio")==True and 'silenciada' in toast(g),toast(g))
+  limpa();como(g,'u2');ir(g,'chat/e7');g.clock.fast_forward(31000);g.fill('#msgtx','Combinado');g.click('#escreve button');g.wait_for_timeout(500)
+  dest=sorted(u for x in env() for u in x['b']['para']);chk('quem silenciou não recebe no celular','u1' not in dest and len(dest)>=1,dest)
+  # horário de silêncio: mensagem de noite, em culto que não é hoje, não toca o celular de ninguém
+  limpa();g.clock.fast_forward(7*3600*1000+60000);g.fill('#msgtx','Boa noite, pessoal');g.click('#escreve button');g.wait_for_timeout(500)
+  chk('das 21h às 8h a mensagem fica só no app',len(env())==0 and 'Boa noite, pessoal' in T(g),env())
+  # quem não serve naquele culto não entra; conversa de culto antigo fica só para leitura
+  g=abre('u6',rota='chat/e7');chk('quem não serve naquele culto não abre a conversa',g.evaluate('location.hash')=='#inicio')
+  ir(g,'ev/e7');chk('nem vê a entrada na tela do culto','Conversa deste culto' not in T(g),T(g))
+  g=abre('u2');g.evaluate("(()=>{const B=__t.B;B.eventos.v1={nome:'Culto antigo',data:'2026-12-13',chegada:'17:00',culto:'18:00',times:['inc'],pessoas:[],todos:false,brief:[],lightroom:'',drive:'',r:{u2:{vai:true}},chat:{n:1,em:1,de:'u1',nome:'Caio Lima',ult:'<img src=x onerror=\"window.__xss3=1\">'}};B.chat.v1=[{id:'c0',de:'u1',nome:'Caio Lima',texto:'<img src=x onerror=\"window.__xss3=1\">',criado:Date.parse('2026-12-13T20:00:00Z')}];__t.sinc()})()")
+  ir(g,'ev/v1');ir(g,'chat/v1');g.wait_for_timeout(300)
+  chk('conversa de culto que passou há mais de 3 dias fica só para leitura','Conversa encerrada' in T(g) and g.locator('#msgtx').count()==0 and g.locator('.bolha').count()==1,T(g))
+  chk('resumo e mensagem com código não executam nada',g.evaluate('window.__xss3')==None)
+  # ---- cheguei
+  g=abre('u2');g.evaluate("(()=>{const B=__t.B,m=(h,c)=>({nome:'Culto de quarta',data:'2026-12-23',chegada:h,culto:c,times:['inc'],pessoas:[],todos:false,brief:[],lightroom:'',drive:'',r:{u2:{vai:true},u1:{vai:true}}});B.eventos.h1=m('16:00','17:00');__t.sinc()})()");g.wait_for_timeout(400)
+  chk('no dia, perto do horário, o Início oferece "Cheguei"','Você serve hoje' in T(g,'.heroi') and g.locator('.heroi [data-a=cheguei]').count()==1,T(g,'.heroi'))
+  g.click('.heroi [data-a=cheguei]');g.wait_for_timeout(400)
+  chk('marcar chegada: aviso, cartão muda e fica gravado','Chegada marcada. Bom culto!' in toast(g) and 'Você chegou' in T(g,'.heroi') and g.locator('.heroi [data-a=cheguei]').count()==0 and g.evaluate("__t.B.eventos.h1.r.u2.chegou")>0 and g.evaluate("__t.B.eventos.h1.r.u2.vai")==True,T(g,'.heroi'))
+  ir(g,'ev/h1/equipe');t=T(g)
+  chk('tela do culto: você chegou, contador, e colega vê "Chegou" sem a hora','Você chegou' in t and 'Marcado às 15:00' in t and '1 já chegou' in t and g.locator('.lin:has-text("Daniel") .chip:text-is("Chegou")').count()==1,t)
+  como(g,'u1');ir(g,'ev/h1/equipe');t=T(g)
+  chk('liderança vê a hora da chegada; quem não marcou segue como Confirmado, sem alerta','Chegou 15:00' in g.locator('.lin',has_text='Daniel').inner_text() and g.locator('#tela [data-a=cheguei]').count()==1 and 'atras' not in t.lower(),t)
+  como(g,'u2');ir(g,'ev/h1');g.click('[data-a=naocheguei]');g.wait_for_timeout(400)
+  chk('desfazer a chegada volta o botão',g.evaluate("__t.B.eventos.h1.r.u2.chegou")==0 and g.locator('#tela [data-a=cheguei]').count()==1 and 'Chegada desmarcada' in toast(g),T(g))
+  ir(g,'chat/h1');chk('no dia do culto a conversa tem respostas prontas',g.locator('#prontas [data-t]').count()==3 and 'Estou a caminho' in g.inner_text('#prontas'))
+  limpa();g.click('#prontas [data-t] >> nth=0');g.wait_for_timeout(500)
+  chk('resposta pronta vira mensagem com um toque','Estou a caminho' in g.inner_text('.bolha.eu') and g.evaluate("__t.B.eventos.h1.chat.n")==1 and len(env())>=1,T(g))
+  g.evaluate("(()=>{const e=__t.B.eventos.h1;e.chegada='20:00';e.culto='21:00';__t.sinc()})()");ir(g,'inicio');g.wait_for_timeout(300)
+  chk('cedo demais (mais de 1h30 antes) o botão não aparece','Você serve hoje' in T(g,'.heroi') and g.locator('.heroi [data-a=cheguei]').count()==0,T(g,'.heroi'))
+  er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
+  # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):
     g=abre('u1',w,tema);ruim=[]
-    for r in('inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','recados','recados/conversas','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):
+    for r in('inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','recados','recados/conversas','chat/e7','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):
       ir(g,r);sw=g.evaluate("(()=>{const t=document.getElementById('tela');return Math.max(t.scrollWidth-t.clientWidth,document.documentElement.scrollWidth-innerWidth)})()")
       if sw>0:ruim.append((r,sw))
     chk(f'sem rolagem lateral em {w}px ({tema})',not ruim,ruim)

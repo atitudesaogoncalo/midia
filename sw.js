@@ -1,7 +1,7 @@
 // Guarda o app no celular. Com internet busca a versão nova; sem internet (ou com rede lenta) usa a salva.
 // Regra que evita tela quebrada: a página inicial guardada e o app.js dela são sempre da MESMA versão.
 // Por isso um service worker novo espera a página da versão dele pedir ("ativar") antes de assumir.
-const V='13',C='midia-v'+V,A=['./','app.js?v='+V,'app.css?v='+V,'manifest.webmanifest','archivo.woff2','icone-192.png'];
+const V='14',C='midia-v'+V,A=['./','app.js?v='+V,'app.css?v='+V,'manifest.webmanifest','archivo.woff2','icone-192.png'];
 addEventListener('message',e=>{const d=e.data||{};if(d.ativar==V||d.ativar=='agora')skipWaiting()});
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
  // Quem vem da versão 11 tem o service worker antigo (cache "midia-10"), que troca a página guardada sem trocar o script.
@@ -24,8 +24,9 @@ addEventListener('fetch',e=>{
   return Promise.race([rede.then(r=>r.ok?r:antigo()).catch(antigo),new Promise(r=>setTimeout(r,3500)).then(antigo)]);
  })());
 });
-// Notificações (quando o envio for ligado): mostra o aviso e abre o app na tela certa.
+// Notificações: mostra o aviso e abre o app na tela certa.
+// O servidor manda no formato declarativo ({web_push:8030,notification:{title,body,navigate,data:{rota}}}): iPhone novo mostra sozinho, sem passar por aqui; os outros aparelhos passam.
 addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}const n=d.notification||d.data||d;
- e.waitUntil(registration.showNotification(n.title||'Mídia Atitude SG',{body:n.body||'',icon:'icone-192.png',badge:'icone-192.png',data:{rota:(d.data&&d.data.rota)||n.rota||''}}))});
+ e.waitUntil(registration.showNotification(n.title||'Mídia Atitude SG',{body:n.body||'',icon:'icone-192.png',badge:'icone-192.png',data:{rota:(n.data&&n.data.rota)||(d.data&&d.data.rota)||n.rota||''}}))});
 addEventListener('notificationclick',e=>{e.notification.close();const alvo=new URL('./#'+(e.notification.data.rota||'recados'),registration.scope).href;
  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const c=l.find(x=>x.url.startsWith(registration.scope));return c?c.navigate(alvo).then(x=>x&&x.focus()):clients.openWindow(alvo)}))});

@@ -157,6 +157,8 @@ dialog.cheia form{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)
 .bolha small{display:block;font-size:11.5px;opacity:.88;margin-top:2px}
 .bolha b{display:block;font-size:12.5px;margin-bottom:1px}
 .dia-msg{justify-self:center;font-size:12.5px;color:var(--mut);margin:8px 0 2px}
+.prontas{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 0;background:var(--sup);border-top:1px solid var(--line);scrollbar-width:none}.prontas .chip{height:34px;padding:0 14px;border-radius:17px;font-weight:550;border:1px solid var(--line);background:var(--bg)}.prontas+.escreve{border-top:0}
+button.bolha{text-align:left;font:inherit;color:inherit;cursor:pointer}button.bolha.eu{color:var(--acc-tx)}
 .escreve{display:flex;gap:8px;align-items:flex-end;padding:8px 12px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--sup)}
 .escreve textarea{flex:1;min-height:44px;max-height:120px;resize:none;border:1px solid var(--line);border-radius:22px;padding:10px 14px;background:var(--bg);font-size:16px;line-height:1.3}
 .escreve button{width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--acc-tx);display:grid;place-items:center;flex:none}
@@ -228,8 +230,9 @@ details.rec .dentro{padding:0 0 14px}
 .mesh:first-letter{text-transform:uppercase}
 .mesh small{font-weight:400;color:var(--mut);font-size:13px}
 .culto .st{margin-top:6px;justify-self:start}
-.eu{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;margin-right:-2px}
-.eu .av{border-color:var(--line)}
+/* avatar do topo (porta do Perfil). Só o link: a classe "eu" também marca a minha mensagem (.bolha.eu) e o meu dia (.data.eu). */
+a.eu{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;margin-right:-2px}
+a.eu .av{border-color:var(--line)}
 .fotos{display:grid;gap:10px;margin-top:12px}.fotos.duas{grid-template-columns:1fr 1fr}
 .fotos figure{margin:0;display:grid;gap:6px}
 .fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--line);display:block}

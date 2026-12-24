@@ -43,3 +43,9 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - A chave do servidor é criada por ele mesmo na primeira chamada e nunca sai de lá. Não existe chave nem senha neste repositório.
 - No app, tudo passa por `fonte/app/push.js`. Os avisos nascem em `fonte/app/fluxos.js` (função `avisar`): cada um vai para a lista de Avisos do app e para o celular.
 - Para mudar o servidor: editar `worker.js`, rodar `node fonte/servidor/teste.mjs` (precisa de `npm i http_ece`) e colar o código no painel da Cloudflare (Workers & Pages > avisos > Edit code > Deploy).
+
+## Conversa do evento e "Cheguei" (desde a versão 14)
+
+- Conversa: `fonte/app/telas/chat.js`, endereço `#chat/<id do evento>`. As mensagens ficam em `eventos/<id>/chat`; o evento guarda só o contador e o resumo da última (`chat: {n, em, de, nome, ult}`). Participa quem serve naquele culto e a liderança; fecha 3 dias depois do culto.
+- "Cheguei": fica na resposta da pessoa no evento (`r.<uid>.chegou`, em milissegundos; 0 = desfeito). O botão aparece no dia, a partir de 1h30 antes da chegada. A hora só aparece para a liderança.
+- `r.<uid>.silencio` = a pessoa silenciou as notificações da conversa daquele evento.
