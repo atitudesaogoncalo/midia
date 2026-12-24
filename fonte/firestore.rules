@@ -77,12 +77,12 @@ service cloud.firestore {
       // Liderança altera o evento. Voluntário só mexe na própria resposta, e no formato certo.
       // Conversa do evento: quem manda mensagem soma 1 no contador do evento e deixa um resumo da última (nada além disso).
       function contaChat() {
-        let c = request.resource.data.chat;
+        let c = request.resource.data.get('chat', {});
         return mudou(['chat']) && c is map && c.keys().hasOnly(['n', 'em', 'de', 'nome', 'ult'])
-          && c.n is int && c.n == resource.data.get('chat', {'n': 0}).n + 1
-          && c.de == request.auth.uid && c.em is number
-          && c.nome is string && c.nome.size() <= 40
-          && c.ult is string && c.ult.size() <= 90;
+          && c.get('n', 0) is int && c.get('n', 0) == resource.data.get('chat', {}).get('n', 0) + 1
+          && c.get('de', '') == request.auth.uid && c.get('em', 0) is number
+          && c.get('nome', '') is string && c.get('nome', '').size() <= 40
+          && c.get('ult', '') is string && c.get('ult', '').size() <= 90;
       }
       function alteraEvento() {
         let p = papel();
