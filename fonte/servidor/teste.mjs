@@ -43,7 +43,7 @@ r=await pede('/enviar',{uid:'A',corpo:{para:[],titulo:'x'}});chk('sem destinatá
 r=await pede('/enviar',{uid:'A',corpo:{para:['B','A','Z'],titulo:'Saiu o briefing de domingo',texto:'Levar toalha  extra\n\n',rota:'ev/abc/brief<script>'}});const j=await r.json();
 chk('envia para quem tem celular e conta quem não tem',r.status==200&&j.enviados==2&&j.semAparelho==1&&enviados.length==2,j);
 const pa=enviados.find(e=>e.u.includes('apple'));const aberto=JSON.parse(ece.decrypt(pa.corpo,{version:'aes128gcm',privateKey:ua2,authSecret:auth2}).toString());
-chk('o iPhone de destino abre a mensagem certa, com a rota limpa',aberto.title=='Saiu o briefing de domingo'&&aberto.body=='Levar toalha extra'&&aberto.rota=='ev/abc/briefscript',aberto);
+chk('o celular de destino abre a mensagem certa, no formato que o iPhone mostra sozinho, com a rota limpa',aberto.web_push===8030&&aberto.notification.title=='Saiu o briefing de domingo'&&aberto.notification.body=='Levar toalha extra'&&aberto.notification.navigate=='https://atitudesaogoncalo.github.io/midia/#ev/abc/briefscript'&&aberto.notification.data.rota=='ev/abc/briefscript',aberto);
 const m=/vapid t=([^,]+), k=(.+)/.exec(pa.h.authorization);const [jh,jp,js]=m[1].split('.');const P=JSON.parse(Buffer.from(jp,'base64url'));
 const pubKey=crypto.createPublicKey({key:{kty:'EC',crv:'P-256',x:b64u(Buffer.from(chave,'base64url').subarray(1,33)),y:b64u(Buffer.from(chave,'base64url').subarray(33))},format:'jwk'});
 chk('identificação do servidor (VAPID) é válida para a Apple',m[2]==chave&&P.aud=='https://web.push.apple.com'&&P.exp-Date.now()/1000<=86400&&P.sub.startsWith('https://')&&crypto.verify('sha256',Buffer.from(jh+'.'+jp),{key:pubKey,dsaEncoding:'ieee-p1363'},Buffer.from(js,'base64url'))&&pa.h['content-encoding']=='aes128gcm'&&pa.h.ttl=='86400',P);
@@ -51,6 +51,13 @@ respostaPush=410;enviados.length=0;r=await pede('/enviar',{uid:'A',corpo:{para:[
 chk('celular que não existe mais sai da lista',(await r.json()).enviados==0&&!kv.has('s:B'));
 respostaPush=201;r=await pede('/sair',{uid:'A',corpo:{endpoint:sub.endpoint}});chk('sair tira o celular',r.status==200&&!kv.has('s:A'));
 await pede('/assinar',{uid:'A',corpo:{sub}});kv.set('r:A:'+Math.floor(Date.now()/3600e3),'150');r=await pede('/enviar',{uid:'A',corpo:{para:['A'],titulo:'x'}});chk('freio de envios por hora',r.status==429);
+// teste com espera: responde na hora e envia depois (o app fecha e a notificação chega)
+kv.delete('r:A:'+Math.floor(Date.now()/3600e3));enviados.length=0;let depois=null;const ctx={waitUntil:p=>{depois=p}};
+r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'POST',headers:{origin:'https://atitudesaogoncalo.github.io',authorization:'Bearer '+token('A'),'content-type':'application/json'},body:JSON.stringify({para:['A'],titulo:'Funcionou!',espera:0.2})}),env,ctx);
+let je=await r.json();chk('teste com espera: responde na hora, sem ter enviado ainda',r.status==200&&je.agendado==0.2&&enviados.length==0&&!!depois,je);
+await depois;chk('e envia depois da espera',enviados.length==1);
+enviados.length=0;depois=null;r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'POST',headers:{origin:'https://atitudesaogoncalo.github.io',authorization:'Bearer '+token('A'),'content-type':'application/json'},body:JSON.stringify({para:['B'],titulo:'x',espera:5})}),env,ctx);
+chk('espera só vale para teste em si mesmo (para outra pessoa envia na hora)',depois===null&&(await r.json()).agendado===undefined);
 r=await pede('/enviar',{metodo:'GET'});chk('endereço errado: 404',r.status==404);
 r=await W.default.fetch(new Request('https://w.dev/enviar',{method:'OPTIONS',headers:{origin:'https://atitudesaogoncalo.github.io'}}),env);chk('navegador pode chamar (CORS)',r.status==204&&r.headers.get('access-control-allow-headers').includes('authorization'));
 r=await pede('/chave',{metodo:'GET',origem:'https://outro.site'});chk('outro site não é liberado',r.headers.get('access-control-allow-origin')=='https://atitudesaogoncalo.github.io');

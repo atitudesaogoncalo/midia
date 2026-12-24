@@ -107,7 +107,7 @@ const subOk = s => s && typeof s.endpoint == 'string' && s.endpoint.length < 100
 const aparelhos = async (env, uid) => (await env.KV.get('s:' + uid, 'json')) || [];
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const origem = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': ORIGENS.includes(origem) ? origem : ORIGENS[0], 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', vary: 'origin' };
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
     const rota = new URL(req.url).pathname;
@@ -142,20 +142,32 @@ export default {
       // enviar: manda a notificação para os celulares das pessoas indicadas
       if (rota == '/enviar') {
         const para = [...new Set((Array.isArray(d.para) ? d.para : []).map(String))].filter(u => u && u.length <= 128).slice(0, MAX_PARA);
-        const titulo = limpa(d.titulo, 120), corpo = JSON.stringify({ title: titulo, body: limpa(d.texto, 300), rota: limpa(d.rota, 100).replace(/[^\w\-/.]/g, '') });
+        // Formato "declarativo" (padrão novo do Web Push): o próprio celular mostra o aviso, mesmo com o app fechado e sem acordar o app (iPhone com iOS 18.4 ou mais novo).
+        // Nos outros, o app recebe este mesmo texto e mostra a notificação (sw.js).
+        const titulo = limpa(d.titulo, 120), caminho = limpa(d.rota, 100).replace(/[^\w\-/.]/g, '');
+        const corpo = JSON.stringify({ web_push: 8030, notification: { title: titulo, body: limpa(d.texto, 300), navigate: CONTATO + '#' + (caminho || 'recados'), data: { rota: caminho } } });
         if (!para.length || !titulo) return json({ erro: 'pedido' }, 400);
         // freio: cada pessoa pode disparar até MAX_POR_HORA envios por hora
         const hora = 'r:' + q.uid + ':' + Math.floor(Date.now() / 3600e3), usados = +(await env.KV.get(hora)) || 0;
         if (usados >= MAX_POR_HORA) return json({ erro: 'limite' }, 429);
         await env.KV.put(hora, String(usados + para.length), { expirationTtl: 7200 }).catch(() => {});
         let enviados = 0, semAparelho = 0;
-        await Promise.all(para.map(async uid => {
+        const manda = () => Promise.all(para.map(async uid => {
           const l = await aparelhos(env, uid);
           if (!l.length) { semAparelho++; return; }
           const res = await Promise.all(l.map(s => empurra(env, s, corpo)));
           if (res.includes('ok')) enviados++;
           if (res.includes('fora')) { const fica = l.filter((_, i) => res[i] != 'fora'); await (fica.length ? env.KV.put('s:' + uid, JSON.stringify(fica)) : env.KV.delete('s:' + uid)).catch(() => {}); }
         }));
+        // teste com espera: só para a própria pessoa. O servidor responde na hora e envia alguns segundos depois,
+        // para dar tempo de fechar o app e ver a notificação chegar com ele fechado.
+        const espera = para.length == 1 && para[0] == q.uid ? Math.min(20, Math.max(0, +d.espera || 0)) : 0;
+        if (espera && ctx && ctx.waitUntil) {
+          const n = (await aparelhos(env, q.uid)).length;
+          if (n) ctx.waitUntil(new Promise(r => setTimeout(r, espera * 1000)).then(manda).catch(() => {}));
+          return json({ ok: true, agendado: n ? espera : 0, enviados: 0, semAparelho: n ? 0 : 1 });
+        }
+        await manda();
         return json({ ok: true, enviados, semAparelho });
       }
       return json({ erro: 'nao encontrado' }, 404);

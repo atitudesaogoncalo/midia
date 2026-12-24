@@ -65,7 +65,9 @@ service cloud.firestore {
     match /eventos/{id} {
       // Formato da resposta de cada pessoa (campo r.<uid>).
       function respOk(x) {
-        return x is map && x.keys().hasOnly(['vai', 'sub', 'motivo', 'fotos', 'videos'])
+        return x is map && x.keys().hasOnly(['vai', 'sub', 'motivo', 'fotos', 'videos', 'chegou', 'silencio'])
+          && (!('chegou' in x) || x.chegou is number)
+          && (!('silencio' in x) || x.silencio is bool)
           && (!('vai' in x) || x.vai is bool)
           && (!('sub' in x) || (x.sub is string && x.sub.size() <= 128))
           && (!('motivo' in x) || (x.motivo is string && x.motivo.size() <= 200))
@@ -73,16 +75,42 @@ service cloud.firestore {
           && (!('videos' in x) || x.videos is bool);
       }
       // Liderança altera o evento. Voluntário só mexe na própria resposta, e no formato certo.
+      // Conversa do evento: quem manda mensagem soma 1 no contador do evento e deixa um resumo da última (nada além disso).
+      function contaChat() {
+        let c = request.resource.data.chat;
+        return mudou(['chat']) && c is map && c.keys().hasOnly(['n', 'em', 'de', 'nome', 'ult'])
+          && c.n is int && c.n == resource.data.get('chat', {'n': 0}).n + 1
+          && c.de == request.auth.uid && c.em is number
+          && c.nome is string && c.nome.size() <= 40
+          && c.ult is string && c.ult.size() <= 90;
+      }
       function alteraEvento() {
         let p = papel();
-        return p in ['lider', 'admin'] || (p == 'voluntario'
-          && mudou(['r'])
+        return p in ['lider', 'admin'] || (p == 'voluntario' && (contaChat() || (
+          mudou(['r'])
           && request.resource.data.r.diff(resource.data.get('r', {})).affectedKeys().hasOnly([request.auth.uid])
-          && (!(request.auth.uid in request.resource.data.r) || respOk(request.resource.data.r[request.auth.uid])));
+          && (!(request.auth.uid in request.resource.data.r) || respOk(request.resource.data.r[request.auth.uid])))));
       }
       allow read: if ativo();
       allow create, delete: if lider();
       allow update: if logado() && alteraEvento();
+
+      // Mensagens da conversa do evento. Qualquer pessoa ativa do time lê (o app mostra para quem serve naquele culto e para a liderança).
+      // Cada um escreve em seu nome e apaga a própria mensagem; a liderança apaga qualquer uma. Ninguém edita.
+      match /chat/{m} {
+        function minhaMsg() {
+          let p = get(/databases/$(database)/documents/pessoas/$(request.auth.uid)).data;
+          return p.status == 'ativo' && request.resource.data.nome == p.nome;
+        }
+        allow read: if ativo();
+        allow create: if logado()
+          && request.resource.data.keys().hasOnly(['de', 'nome', 'texto', 'criado'])
+          && request.resource.data.de == request.auth.uid
+          && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1000
+          && request.resource.data.criado is number
+          && minhaMsg();
+        allow delete: if logado() && (resource.data.de == request.auth.uid ? ativo() : lider());
+      }
     }
 
     // Avisos: um documento por pessoa avisada. Qualquer ativo cria (em nome próprio); só o destinatário lê, marca como lido e apaga.
