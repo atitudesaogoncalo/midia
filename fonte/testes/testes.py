@@ -16,7 +16,7 @@ def chk(nome,cond,extra=''):
 try:
  with sync_playwright() as p:
   b=p.chromium.launch()
-  def abre(quem='u1',w=390,tema='dark',rota='inicio',push='denied',resp='granted'):
+  def abre(quem='u1',w=390,tema='dark',rota='inicio',push='denied',resp='granted',agora='2026-12-23T18:00:00Z'):
     c=b.new_context(viewport={'width':w,'height':844},timezone_id='America/Sao_Paulo',locale='pt-BR',user_agent=UA,color_scheme=tema,device_scale_factor=2,service_workers='block')
     # servidor de notificações de mentira: guarda cada pedido em "pedidos" e responde como o de verdade
     def servidor(r):
@@ -43,7 +43,7 @@ try:
       "const sub={endpoint:'https://fcm.googleapis.com/fcm/send/aparelho1',options:{},toJSON(){return{endpoint:this.endpoint,keys:{p256dh:'BPchave',auth:'segredo'}}},unsubscribe:async()=>{window.__sub=null;return true}};window.__sub=null;"
       "const pm={getSubscription:async()=>window.__sub,subscribe:async o=>{window.__opc=o;window.__sub=sub;return sub}};"
       "try{Object.defineProperty(ServiceWorkerContainer.prototype,'ready',{get:()=>Promise.resolve({pushManager:pm})})}catch(e){}})()"%(json.dumps(push),json.dumps(resp)))
-    g=c.new_page();g.set_default_timeout(6000);g.clock.install(time='2026-12-23T18:00:00Z')
+    g=c.new_page();g.set_default_timeout(6000);g.clock.install(time=agora)
     g.on('pageerror',lambda e:er.append('PE '+str(e)));g.on('console',lambda m:m.type=='error' and er.append(m.text[:300]))
     g.goto(f'http://localhost:8131/?quem={quem}#{rota}');g.wait_for_timeout(500);return g
   def ir(g,r):g.evaluate(f"location.hash='{r}'");g.wait_for_timeout(300)
@@ -371,13 +371,224 @@ try:
   chk('script recusou: avisa e não inventa link','Só a liderança cria a pasta' in toast(g) and g.evaluate("__t.B.eventos.e7.drive")=='' and g.locator('[data-a=pasta]').count()==1,toast(g))
   modo.clear();g=abre('u2',rota='admin');chk('voluntário não tem o atalho de pastas',g.locator('[data-a=pastas]').count()==0)
   er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
+
+  # ---------- 14b. jogo (pontos, placar, loja) e foto de perfil
+  import re,io
+  tenta=lambda g,js:g.evaluate("(async()=>{try{await "+js+";return 'passou'}catch(e){return (e&&e.code)||String(e)}})()")
+  B=lambda g,js:g.evaluate("(()=>{const B=__t.B,J=__t.J,D=__t.D;return "+js+"})()")
+  # dia 6 de janeiro: os cultos de 27/12, 31/12 e 03/01 já passaram há 2 dias ou mais
+  g=abre('u2',agora='2027-01-06T18:00:00Z')
+  g.evaluate("""(()=>{const B=__t.B,d=s=>Date.parse(s);
+   B.eventos.e4.r={u3:{vai:true,em:d('2026-12-20T15:00:00Z'),chegou:d('2026-12-27T20:30:00Z')},u6:{vai:false,sub:'u7',motivo:'',em:d('2026-12-20T15:00:00Z')},u7:{vai:true,em:d('2026-12-21T15:00:00Z'),chegou:d('2026-12-27T19:50:00Z'),fotos:true,fotosEm:d('2026-12-28T15:00:00Z')}};
+   B.eventos.e7.r={u1:{vai:true},u2:{vai:true,em:d('2026-12-28T15:00:00Z'),chegou:d('2027-01-03T20:04:00Z'),fotos:true,fotosEm:d('2027-01-04T12:00:00Z')}};
+   B.eventos.f1={nome:'Noite',data:'2027-01-24',chegada:'17:00',culto:'18:00',times:['inc'],pessoas:[],todos:false,brief:[],lightroom:'',drive:'',r:{}};
+   B.pessoas.u3.equip={anel:'anel-aurora'};__t.sinc()})()""");g.wait_for_timeout(300)
+  # -- jogo desligado: nada aparece
+  ir(g,'jogo');h1=g.evaluate('location.hash');ir(g,'loja');h2=g.evaluate('location.hash')
+  chk('jogo desligado: placar e loja não abrem',h1=='#inicio' and h2=='#inicio',(h1,h2))
+  ir(g,'perfil');t=T(g);ir(g,'ev/e7');t+=T(g);ir(g,'inicio');t+=T(g);ir(g,'equipe')
+  chk('jogo desligado: nada no perfil, no culto, no início nem na equipe',g.locator('#pjogo').count()==0 and not any(x in t for x in('Placar','Loja','Previsto','pontos')) and g.locator('.av.anel').count()==0,t)
+  # -- previsão de pontos (função pura), caso a caso
+  g.evaluate("""(()=>{const B=__t.B;B.eventos.p1={nome:'Teste',data:'2027-01-03',chegada:'17:00',culto:'18:00',times:['inc'],pessoas:[],todos:false,brief:[],lightroom:'',drive:'',r:{}};__t.sinc();
+   window.prev=async(r,u='u2',ex={})=>{Object.assign(B.eventos.p1,{todos:false,drive:'',data:'2027-01-03',lightroom:''},ex);B.eventos.p1.r=r;__t.sinc();await new Promise(f=>setTimeout(f,0));const e=__t.D.EV().find(x=>x.id=='p1'),l=__t.J.prever(e,u),x=__t.J.pontos(l,__t.J.temEnvio(e));return{...l,pts:x.pts,base:x.base,extra:x.extra,itens:x.itens}};window.d=s=>Date.parse(s)})()""")
+  P=lambda js:g.evaluate(js)
+  x=P("prev({u2:{vai:true,em:d('2026-12-31T03:00:00Z'),chegou:d('2027-01-03T20:05:00Z'),fotos:true,fotosEm:d('2027-01-05T02:59:00Z')}})")
+  chk('previsão: tudo no limite do prazo vale 20',x['pts']==20 and x['base']==20 and x['extra']==0 and x['itens']=={'serviu':10,'prazo':2,'horario':3,'envio':5},x)
+  x=P("prev({u2:{vai:true,em:d('2026-12-31T03:00:01Z'),chegou:d('2027-01-03T20:05:01Z'),fotos:true,fotosEm:d('2027-01-05T03:00:01Z')}})")
+  chk('previsão: resposta, chegada e envio fora do prazo deixam só os 10 de servir',x['pts']==10 and not x['prazo'] and not x['horario'] and not x['envio'],x)
+  x=P("prev({u2:{vai:true,fotos:true}})");chk('previsão: resposta e envio antigos (sem horário guardado) contam; sem "Cheguei" não tem horário',x['pts']==17 and x['prazo'] and x['envio'] and not x['horario'],x)
+  x=P("prev({u2:{vai:true,chegou:0,fotos:false}})");chk('previsão: envio não marcado não pontua',x['pts']==12 and not x['envio'],x)
+  x=P("prev({u2:{vai:true,fotos:true}},'u2',{drive:'https://drive.google.com/drive/folders/x'})");y=P("prev({u2:{vai:true,fotos:true,videos:true,videosEm:d('2027-01-04T12:00:00Z')}},'u2',{drive:'https://drive.google.com/drive/folders/x'})")
+  chk('previsão: quem faz stories precisa marcar os vídeos (fotos não bastam); marcando, pontua',not x['envio'] and y['envio'] and y['pts']==17,(x,y))
+  x=P("prev({u7:{vai:true,fotos:true}},'u7',{drive:'https://drive.google.com/drive/folders/x'})");y=P("prev({u7:{vai:true,videos:true}},'u7',{drive:'https://drive.google.com/drive/folders/x'})")
+  chk('previsão: quem fotografa pontua com as fotos, sem precisar dos vídeos (e vídeo não vale por foto)',x['envio'] and not y['envio'],(x,y))
+  x=P("prev({u3:{vai:true,videos:true}},'u3',{drive:'https://drive.google.com/drive/folders/x'})");y=P("prev({u6:{vai:true,fotos:true}},'u6',{drive:'https://drive.google.com/drive/folders/x'})")
+  chk('previsão: quem faz as duas funções, ou não tem função no cadastro, pontua com uma das entregas',x['envio'] and y['envio'],(x,y))
+  x=P("prev({u2:{vai:true,chegou:d('2026-12-13T19:50:00Z')}},'u2',{data:'2026-12-13'})");chk('previsão: culto sem álbum nem pasta vale no máximo 15',x['pts']==15 and not x['envio'],x)
+  x=P("prev({u2:{vai:false,sub:'u3',em:d('2026-12-29T12:00:00Z')},u3:{vai:true,em:d('2026-12-29T13:00:00Z')}},'u3')");chk('previsão: quem cobriu um colega ganha +6',x['cobriu'] and x['extra']==6 and x['pts']==18,x)
+  x=P("prev({u6:{vai:true,em:d('2026-12-29T12:00:00Z')}},'u6',{todos:true})");chk('previsão: convocação geral dá +5',x['especial'] and x['extra']==5 and x['pts']==17,x)
+  x=P("prev({u2:{vai:false,em:d('2026-12-29T12:00:00Z'),chegou:5,fotos:true}})");y=P("prev({u2:{vai:false,em:d('2027-01-02T12:00:00Z')}})");z=P("prev({})")
+  chk('previsão: não serviu mas avisou no prazo ganha 2; avisou tarde ou não respondeu, nada',x['pts']==2 and x['itens']=={'prazo':2} and y['pts']==0 and z['pts']==0,(x,y,z))
+  x=B(g,"[J.faixa({temp:{id:'t',evs:[20]}}).nome,J.ranking({temp:{id:'t',evs:[20,20],extra:99}})]");chk('carteira de outra temporada conta como vazia',x==['Começando',0],x)
+  g.evaluate("(()=>{delete __t.B.eventos.p1;__t.sinc()})()")
+  # -- começar o jogo
+  chk('líder e voluntário não começam o jogo (nem pela chamada direta)',tenta(g,"__t.acoes.criarJogo({ativo:true,juizes:['u2'],temporada:{id:'2027-1'}})")=='permission-denied' and B(g,'B.jogo')==None)
+  como(g,'u3');ir(g,'admin');chk('líder não vê "Jogo: começar"','Jogo' not in T(g),T(g))
+  como(g,'u1');chk('coordenação não cria o jogo com outra pessoa de juiz',tenta(g,"__t.acoes.criarJogo({ativo:true,juizes:['u4'],temporada:{id:'2027-1'}})")=='permission-denied')
+  ir(g,'admin');chk('coordenação vê "Jogo: começar"','Jogo: começar' in T(g) and 'Fechar cultos' not in T(g),T(g))
+  g.click('[data-a=jcomecar]');g.wait_for_timeout(300);chk('começar pede confirmação e explica o juiz','Você vira o juiz' in T(g,'#folha') and '6 pessoas ganham 30 pontos' in T(g,'#folha'),T(g,'#folha'))
+  g.click('#simconf');g.wait_for_timeout(900)
+  j=B(g,'B.jogo');c=B(g,'B.carteiras')
+  chk('jogo criado: quem começou é o único juiz, temporada de janeiro a março',j['ativo']==True and j['juizes']==['u1'] and j['temporada']=={'id':'2027-1','nome':'Jan a mar','de':'2026-12-25','ate':'2027-03-31'} and j.get('fundador',0)>0 and 'Jogo começou. 6 pessoas receberam o bônus' in toast(g),(j,toast(g)))
+  chk('bônus de fundador: 30 para cada pessoa ativa, menos o juiz',sorted(c)==['u2','u3','u4','u5','u6','u7'] and all(v=={'gasto':0,'itens':{},'temp':{'id':'2027-1','evs':[],'extra':0},'ganho':30} for v in c.values()),c)
+  l=B(g,'B.lancamentos');chk('o bônus fica no livro de pontos',sorted(l)==['fundador_'+u for u in('u2','u3','u4','u5','u6','u7')] and l['fundador_u2']['pts']==30 and l['fundador_u2']['por']=='u1' and l['fundador_u2']['tipo']=='bonus' and l['fundador_u2']['temp']=='2027-1',l.get('fundador_u2'))
+  chk('começar não dispara aviso no celular de ninguém (a coordenação anuncia do jeito dela)',not any(a.startswith('jogo|') for a in avisos(g,'u2')+avisos(g,'u1')),avisos(g,'u2'))
+  chk('repetir o bônus é negado (a linha do livro não se regrava)',tenta(g,"__t.acoes.lancar([{id:'fundador_u2',uid:'u2',lanc:{uid:'u2',por:'u1',pts:30},carteira:{}}])")=='permission-denied' and B(g,'B.carteiras.u2.ganho')==30)
+  ir(g,'admin');chk('juiz vê "Fechar cultos" com a conta certa (só da temporada, 2 dias depois)','Fechar cultos (5)' in T(g) and 'Jogo: começar' not in T(g),T(g))
+  # -- previsto na tela do culto
+  como(g,'u2');ir(g,'ev/e7');chk('culto que passou mostra o previsto para quem estava na escala','Previsto: +20 pontos. Vale quando o culto for fechado.' in T(g),T(g))
+  ir(g,'ev/e4');chk('quem não estava na escala não vê previsto','Previsto' not in T(g),T(g))
+  ir(g,'ev/e11');chk('culto que ainda vai acontecer não mostra previsto','Previsto' not in T(g))
+  g.click('[data-a=vou]');g.wait_for_timeout(300);chk('confirmar grava a hora da resposta; sem o enfeite não tem confete',B(g,'B.eventos.e11.r.u2.em')>0 and g.locator('#confete').count()==0,B(g,'B.eventos.e11.r.u2'))
+  em=B(g,'B.eventos.e11.r.u2.em');g.clock.fast_forward(5000);g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rgo');g.wait_for_timeout(400)
+  chk('mudar a resposta atualiza a hora',B(g,'B.eventos.e11.r.u2.vai')==False and B(g,'B.eventos.e11.r.u2.em')>em,B(g,'B.eventos.e11.r.u2'))
+  ir(g,'ev/e7/material');g.uncheck('[data-k=fotos]');g.wait_for_timeout(300);z=B(g,'B.eventos.e7.r.u2.fotosEm');g.check('[data-k=fotos]');g.wait_for_timeout(300)
+  chk('marcar "já enviei" guarda a hora; desmarcar zera',z==0 and B(g,'B.eventos.e7.r.u2.fotosEm')>0 and B(g,'B.eventos.e7.r.u2.fotos')==True,z)
+  g.evaluate("(()=>{__t.B.eventos.e7.r.u2.fotosEm=Date.parse('2027-01-04T12:00:00Z');__t.sinc()})()")
+  # -- fechar culto
+  como(g,'u1');ir(g,'admin/fechar');chk('lista de cultos para fechar',g.locator('#tela a.lin').count()==5 and 'Culto da Virada' in T(g),T(g))
+  ir(g,'admin/fechar/e4');g.wait_for_timeout(200)
+  nomes=[x.strip() for x in g.locator('.mesa .fila b.cresce').all_inner_texts()];pts=g.locator('.mesa .pts').all_inner_texts()
+  chk('mesa do culto: quem estava na escala (sem o juiz), já com os pontos previstos',nomes==['Raphael','Sandy','Fabio'] and pts==['12','2','26'] and 'Fechar e lançar os pontos (40)' in T(g),(nomes,pts,T(g)))
+  chk('quem não serviu só pode ganhar o prazo',g.is_disabled('.mesa[data-u=u6] [data-k=horario]') and g.is_enabled('.mesa[data-u=u6] [data-k=prazo]') and g.get_attribute('.mesa[data-u=u7] [data-k=cobriu]','aria-pressed')=='true')
+  alt=g.evaluate("Math.min(...[...document.querySelectorAll('.crit')].map(b=>b.getBoundingClientRect().height))");chk('botões de critério têm tamanho de dedo',alt>=44,alt)
+  g.click('.mesa[data-u=u3] [data-k=horario]');g.wait_for_timeout(300)
+  chk('o juiz troca um critério e o total acompanha',g.inner_text('.mesa[data-u=u3] .pts')=='15' and 'Fechar e lançar os pontos (43)' in T(g),T(g))
+  g.click('[data-a=jfechar]');g.wait_for_timeout(300);chk('fechar pede confirmação com o total','43 pontos para 3 pessoas' in T(g,'#folha') and 'Não dá para desfazer' in T(g,'#folha'),T(g,'#folha'))
+  g.click('#simconf');g.wait_for_timeout(900)
+  l=B(g,'B.lancamentos');c=B(g,'B.carteiras')
+  chk('lançamentos do culto no formato certo',l['e4_u3']['pts']==15 and l['e4_u3']['itens']=={'serviu':10,'prazo':2,'horario':3} and l['e4_u3']['uid']=='u3' and l['e4_u3']['por']=='u1' and l['e4_u3']['tipo']=='culto' and l['e4_u3']['ev']=='e4' and l['e4_u3']['nome']=='Noite' and l['e4_u3']['data']=='2026-12-27' and l['e4_u3']['temp']=='2027-1' and l['e4_u6']['pts']==2 and l['e4_u6']['itens']=={'prazo':2} and l['e4_u7']['pts']==26 and l['e4_u7']['itens']=={'serviu':10,'prazo':2,'horario':3,'envio':5,'cobriu':6} and 'e4_u1' not in l,(l.get('e4_u3'),l.get('e4_u6'),l.get('e4_u7')))
+  chk('carteiras: ganho soma, o culto entra na temporada de quem serviu e o extra vai à parte',c['u3']['ganho']==45 and c['u3']['temp']=={'id':'2027-1','evs':[15],'extra':0} and c['u7']['ganho']==56 and c['u7']['temp']=={'id':'2027-1','evs':[20],'extra':6} and c['u6']['ganho']==32 and c['u6']['temp']=={'id':'2027-1','evs':[],'extra':0} and c['u3']['gasto']==0 and c['u3']['itens']=={} and 'u1' not in c,(c['u3'],c['u6'],c['u7']))
+  f=B(g,'B.fechamentos.e4');pl=B(g,"B.placar['2027-1']")
+  chk('fechamento gravado e toast','Culto fechado: 43 pontos para 3 pessoas' in toast(g) and f['n']==3 and f['total']==43 and f['por']=='u1' and f['em']>0 and g.evaluate('location.hash')=='#admin/fechar',(f,toast(g)))
+  chk('placar: time do evento para quem é dele, primeiro time para quem cobriu; no topo só quem já pontuou em culto (o bônus de fundador não conta)',pl['times']=={'ecos':{'g':15,'p':20},'sent':{'g':20,'p':20}} and pl['top']==[{'uid':'u7','pts':26},{'uid':'u3','pts':15}],pl)
+  chk('quem ganhou pontos recebe o aviso',avisos(g,'u3').count('jogo|Você ganhou 15 pontos|Noite, 27/12. Veja o placar.')==1 and any(a.startswith('jogo|Você ganhou 2 pontos') for a in avisos(g,'u6')),avisos(g,'u3'))
+  chk('culto fechado sai da lista e não fecha de novo',g.locator('#tela a.lin').count()==4 and tenta(g,"__t.acoes.fecharCulto('e4',{em:1,por:'u1',n:1,total:1},'2027-1',{times:{},top:[]})")=='permission-denied' and tenta(g,"__t.acoes.lancar([{id:'e4_u3',uid:'u3',lanc:{uid:'u3',por:'u1',pts:15},carteira:{}}])")=='permission-denied' and B(g,'B.carteiras.u3.ganho')==45)
+  ir(g,'admin/fechar/e4');chk('abrir um culto fechado mostra o resumo, sem botão','Culto fechado' in T(g) and g.locator('[data-a=jfechar]').count()==0,T(g))
+  ir(g,'admin/fechar/e7');chk('o juiz não entra na conta do próprio culto',[x.strip() for x in g.locator('.mesa .fila b.cresce').all_inner_texts()]==['Daniel'] and g.locator('.mesa .pts').all_inner_texts()==['20'],T(g))
+  g.click('[data-a=jfechar]');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(900);pl=B(g,"B.placar['2027-1']")
+  chk('segundo culto soma no placar',pl['times']=={'ecos':{'g':15,'p':20},'sent':{'g':20,'p':20},'inc':{'g':20,'p':20}} and [x['uid'] for x in pl['top']]==['u7','u2','u3'] and B(g,'B.carteiras.u2.ganho')==50 and B(g,'B.carteiras.u2.temp.evs')==[20],pl)
+  chk('ponto fora do intervalo ou em nome de outro é negado',tenta(g,"__t.acoes.lancar([{id:'z1',uid:'u2',lanc:{uid:'u2',por:'u1',pts:101},carteira:{}}])")=='permission-denied' and tenta(g,"__t.acoes.lancar([{id:'z2',uid:'u2',lanc:{uid:'u2',por:'u4',pts:5},carteira:{}}])")=='permission-denied' and tenta(g,"__t.acoes.lancar([{id:'z3',uid:'u2',lanc:{uid:'u2',por:'u1',pts:1.5},carteira:{}}])")=='permission-denied')
+  ir(g,'jogo');chk('juiz vê o placar, sem saldo nem ranking próprio','Você é o juiz: não joga e tem tudo liberado.' in T(g) and 'Caio' not in T(g) and 'para gastar' not in T(g),T(g))
+  # -- quem não é juiz não fecha nem lança
+  for u,rot in(('u4','coordenadora que não é juiz'),('u3','líder')):
+    como(g,u);ir(g,'admin');t=T(g);ir(g,'admin/fechar/e5');t2=T(g)
+    chk(f'{rot}: não vê "Fechar cultos" nem abre a mesa',not any(x in t for x in('Fechar cultos','Jogo:')) and 'Área de admin' in t2 and g.locator('.mesa').count()==0 and g.locator('[data-a=jfechar]').count()==0,t)
+    chk(f'{rot}: chamadas diretas são negadas',tenta(g,"__t.acoes.lancar([{id:'e5_"+u+"',uid:'"+u+"',lanc:{uid:'"+u+"',por:'"+u+"',pts:20},carteira:{}}])")=='permission-denied' and tenta(g,"__t.acoes.fecharCulto('e5',{em:1,por:'"+u+"',n:1,total:20},'2027-1',{times:{},top:[]})")=='permission-denied' and tenta(g,"__t.acoes.jogoCfg({juizes:['"+u+"']})")=='permission-denied' and tenta(g,"__t.acoes.carteirasAgora()")=='permission-denied' and tenta(g,"__t.acoes.criarJogo({ativo:true,juizes:['"+u+"'],temporada:{id:'x'}})")=='permission-denied' and B(g,'Object.keys(B.fechamentos).sort().join()')=='e4,e7' and B(g,'B.jogo.juizes.join()')=='u1')
+    chk(f'{rot}: joga como todo mundo (tem carteira e cartão no perfil)',B(g,'!!__t.D.E.carteira&&__t.D.E.carteiras===null')==True and (ir(g,'perfil') or g.locator('#pjogo').count()==1))
+  # -- voluntário: aviso no início, culto, placar
+  como(g,'u2');ir(g,'inicio');chk('início: faixa discreta com os pontos novos','Você ganhou 50 pontos. Ver o placar' in T(g),T(g))
+  ir(g,'ev/e7');chk('culto fechado mostra quanto a pessoa ganhou','Você ganhou 20 pontos neste culto.' in T(g) and 'Previsto' not in T(g),T(g))
+  ir(g,'inicio');g.click('[data-a=placar]');g.wait_for_timeout(300);t=T(g)
+  chk('a faixa leva ao placar',g.evaluate('location.hash')=='#jogo' and all(x in t for x in('Temporada Jan a mar','Mídia inteira','92%','Meta de 85% batida','Os 5 primeiros','Você')),t)
+  tm=[x.strip().replace('\n',' ') for x in g.locator('#tela .cartao .fila.entre.peq').all_inner_texts()]
+  chk('placar dos times por aproveitamento, com empate quando a diferença é pequena',tm==['Incendiários Empate 100%','Sentinelas Empate 100%','Ecos 75%'] and 'Faíscas' not in t,tm)
+  tp=[x.strip() for x in g.locator('#tela .lin:has(.pos) .tx').all_inner_texts()];tn=g.locator('#tela .lin:has(.pos) .pts').all_inner_texts()
+  x=B(g,"(()=>{const C={};['u2','u3','u4','u5','u6','u7'].forEach((u,i)=>C[u]={temp:{id:'2027-1',evs:[i<2?20:18-i],extra:0}});return J.calcTop(C).map(t=>t.uid+':'+t.pts)})()")
+  chk('topo: no máximo 5, do maior para o menor, empate decide pelo nome',x==['u2:20','u3:20','u4:16','u5:15','u6:14'],x)
+  chk('os 5 primeiros com os pontos',tp==['Fabio','Daniel','Raphael'] and tn==['26','20','15'] and g.locator('#tela .lin:has(.pos) .av.anel-aurora').count()==1,(tp,tn))
+  chk('"Você": pontos, faixa, cultos e últimos lançamentos',all(x in t for x in('pontos na temporada','Começando','1 culto na temporada. 50 pontos para gastar.','Noite','+20','Bônus de fundador','+30')),t)
+  ir(g,'inicio');chk('depois de ver o placar a faixa some','Ver o placar' not in T(g),T(g))
+  ir(g,'jogo');g.click('[data-a=regras]');g.wait_for_timeout(300);t=T(g,'#folha')
+  chk('"Como funciona" explica os valores, quem lança, a temporada, as faixas e que é só enfeite',all(x in t for x in('Cada culto vale até 20 pontos','Servir no culto','10','até 3 dias antes','+6','+5','Quem lança os pontos é Caio','3 meses','6 melhores cultos','Ouro','Prata','Bronze','só tem enfeites')) and '—' not in t,t);g.click('#folha [data-fechar]')
+  como(g,'u6');ir(g,'jogo');t=T(g);tp=[x.strip() for x in g.locator('#tela .lin:has(.pos) .tx').all_inner_texts()]
+  chk('quem está fora dos 5 primeiros não vê a própria posição, só pontos e faixa','Sandy' not in tp and len(tp)==3 and '32 pontos para gastar' in t and 'Começando' in t and not any(x in t.lower() for x in('lugar','posição','último','atras')),t)
+  x=B(g,"[[20,18],[20,12],[10,12],[20],[20,20,20,20,20,20,20,10]].map(v=>{const c={temp:{id:'2027-1',evs:v,extra:41}};return J.faixa(c).nome+' '+J.ranking(c)})")
+  chk('faixa (Ouro, Prata, Bronze, Começando) e ranking (6 melhores cultos e até 30 de extra)',x==['Ouro 68','Prata 62','Bronze 52','Começando 50','Ouro 150'],x)
+  como(g,'u2');g.evaluate("(()=>{__t.B.carteiras.u2.temp.evs=[20,12];__t.sinc()})()");ir(g,'perfil');t=T(g,'#pjogo')
+  chk('perfil: cartão do jogo com saldo, faixa e atalhos','50 pontos' in t and 'para gastar na loja' in t and 'Prata' in t and g.get_attribute('#pjogo a >> nth=0','href')=='#jogo' and g.get_attribute('#pjogo a >> nth=1','href')=='#loja',t)
+  g.evaluate("(()=>{__t.B.carteiras.u2.temp.evs=[20];__t.sinc()})()")
+  # -- loja
+  regras=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','firestore.rules'),encoding='utf8').read()
+  tabela={k:int(v) for k,v in re.findall(r"'([a-z-]+)': (\d+)",re.search(r'function precos\(\) \{(.*?)\}\s*\}',regras,re.S).group(1))}
+  cat=B(g,'Object.fromEntries(__t.ITENS.map(i=>[i.id,i.preco]))');lug=B(g,"__t.ITENS.every(i=>i.id.startsWith(i.lugar+'-'))")
+  chk('catálogo do app bate com a tabela de preços das regras do banco',len(tabela)==12 and cat==tabela and B(g,'__t.PRECOS')==tabela and lug,(tabela,cat))
+  ir(g,'loja');t=T(g);est=lambda i:g.inner_text(f'[data-i={i}] small').strip()
+  chk('loja: saldo e estado de cada item',g.inner_text('#saldo')=='50' and est('anel-duplo')=='Comprar' and g.inner_text('[data-i=anel-duplo] .min')=='25 pontos' and est('nome-cor')=='Comprar' and est('nome-ouro')=='Faltam 70' and g.inner_text('[data-i=nome-ouro] .min')=='120 pontos' and g.locator('.item').count()==12 and all(x in t for x in('Bordas da foto','Nome e selo','Extras')),t)
+  g.click('[data-i=nome-ouro]');g.wait_for_timeout(300)
+  chk('sem saldo: a folha mostra quanto falta e não tem botão de compra','Custa 120 pontos. Faltam 70.' in T(g,'#folha') and g.locator('#lj').count()==0 and g.locator('#folha .nome-ouro').count()==1,T(g,'#folha'));g.click('#folha [data-fechar]')
+  chk('compra sem saldo é negada pela regra',tenta(g,"__t.acoes.comprar('nome-ouro',120)")=='permission-denied' and B(g,'B.carteiras.u2.gasto')==0)
+  g.click('[data-i=anel-duplo]');g.wait_for_timeout(300);chk('folha do item com a prévia na própria pessoa',g.locator('#folha .av.g.anel-duplo').count()==1 and g.inner_text('#lj')=='Comprar por 25 pontos',T(g,'#folha'))
+  g.click('#lj');g.wait_for_timeout(300);chk('comprar pede confirmação','Comprar Anel duplo por 25 pontos?' in T(g,'#folha') and 'Fica seu para sempre.' in T(g,'#folha'),T(g,'#folha'))
+  g.click('#simconf');g.wait_for_timeout(500);c=B(g,'B.carteiras.u2')
+  chk('compra gravada no formato da regra',c['gasto']==25 and c['itens']=={'anel-duplo':25} and c['ultima']=='anel-duplo' and c['ganho']==50 and g.inner_text('#saldo')=='25' and g.inner_text('#lj')=='Usar' and B(g,"(B.pessoas.u2.equip||{}).anel||''")=='',c)
+  g.click('#lj');g.wait_for_timeout(400)
+  chk('usar o enfeite',B(g,'B.pessoas.u2.equip')=={'anel':'anel-duplo','nome':'','selo':'','fundo':'','tema':'','festa':''} and est('anel-duplo')=='Em uso' and 'Anel duplo em uso' in toast(g),B(g,'B.pessoas.u2.equip'))
+  chk('item repetido, preço errado e item que não existe são negados',tenta(g,"__t.acoes.comprar('anel-duplo',25)")=='permission-denied' and tenta(g,"__t.acoes.comprar('selo-camera',1)")=='permission-denied' and tenta(g,"__t.acoes.comprar('anel-ouro',1)")=='permission-denied' and B(g,'B.carteiras.u2.gasto')==25)
+  chk('usar enfeite que não comprou é negado',tenta(g,"__t.acoes.meuPerfil({equip:{anel:'anel-extra'}})")=='permission-denied' and tenta(g,"__t.acoes.meuPerfil({equip:{anel:'anel-duplo',cor:'x'}})")=='permission-denied' and B(g,'B.pessoas.u2.equip.anel')=='anel-duplo')
+  ir(g,'equipe');chk('o anel aparece no avatar da pessoa para o time',g.locator('.lin:has-text("Daniel") .av.anel.anel-duplo').count()==1 and g.locator('a.eu .av.anel-duplo').count()==0)
+  ir(g,'inicio');chk('e no avatar do topo',g.locator('a.eu .av.anel-duplo').count()==1)
+  ir(g,'loja');g.click('[data-i=anel-duplo]');g.wait_for_timeout(300);chk('em uso: a folha oferece tirar',g.inner_text('#lj')=='Tirar' and 'Em uso' in T(g,'#folha'))
+  g.click('#lj');g.wait_for_timeout(400);chk('tirar o enfeite',B(g,'B.pessoas.u2.equip.anel')=='' and est('anel-duplo')=='Usar' and B(g,'B.carteiras.u2.itens')=={'anel-duplo':25},est('anel-duplo'))
+  # saldo maior (pelo banco) para comprar o resto
+  g.evaluate("(()=>{__t.B.carteiras.u2.ganho=2000;__t.sinc()})()");g.wait_for_timeout(200)
+  def compra(i):
+    g.click(f'[data-i={i}]');g.wait_for_timeout(250);g.click('#lj');g.wait_for_timeout(250);g.click('#simconf');g.wait_for_timeout(450);g.click('#lj');g.wait_for_timeout(400)
+  for i in('nome-ouro','selo-raio','fundo-grade','tema-noite','festa-confete','anel-brilho'):compra(i)
+  c=B(g,'B.carteiras.u2');chk('várias compras: gasto e itens somam certo',c['gasto']==25+120+60+90+150+70+200 and len(c['itens'])==7 and g.inner_text('#saldo')==str(2000-715) and B(g,'B.pessoas.u2.equip')=={'anel':'anel-brilho','nome':'nome-ouro','selo':'selo-raio','fundo':'fundo-grade','tema':'tema-noite','festa':'festa-confete'},(c,B(g,'B.pessoas.u2.equip')))
+  chk('tema azul noite muda a cor de destaque só neste aparelho',g.evaluate("document.documentElement.dataset.cor")=='noite' and g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()")=='#8fb0ff',g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--acc')"))
+  an=g.evaluate("getComputedStyle(document.querySelector('[data-i=anel-brilho] .av')).animationName");chk('anel animado gira',an=='gira',an)
+  ir(g,'perfil');chk('perfil: nome dourado, selo e cartão quadriculado',g.locator('#pcartao.fundo-grade').count()==1 and g.locator('#pcartao h2 .nome-ouro').count()==1 and g.locator('#pcartao h2 svg.selo-i').count()==1 and g.locator('#pcartao .av.g.anel-brilho').count()==1)
+  ir(g,'equipe');chk('equipe: nome com cor e selo',g.locator('.lin:has-text("Daniel") .nome-ouro').count()==1 and g.locator('.lin:has-text("Daniel") svg.selo-i').count()==1 and g.locator('.lin:has-text("Sandy") .nome-ouro').count()==0)
+  ir(g,'ev/f1');g.click('[data-a=vou]');g.wait_for_timeout(200);chk('confete ao confirmar presença, só para quem usa',g.locator('#confete i').count()==30,g.locator('#confete').count())
+  g.clock.fast_forward(3000);g.wait_for_timeout(200);chk('o confete some sozinho',g.locator('#confete').count()==0)
+  ir(g,'chat/f1');g.fill('#msgtx','Oi, time');g.click('#escreve button');g.wait_for_timeout(400)
+  como(g,'u1');chk('o tema de uma pessoa não passa para outra no mesmo aparelho',g.evaluate("document.documentElement.dataset.cor")==None)
+  ir(g,'chat/f1');g.wait_for_timeout(300);chk('conversa do culto: nome enfeitado acima da bolha',g.locator('.bolha b .nome-ouro').count()==1 and g.locator('.bolha b svg.selo-i').count()==1 and 'Daniel' in g.inner_text('.bolha b'),T(g))
+  ir(g,'jogo');chk('placar: avatar e nome com os enfeites',g.locator('.lin:has(.pos):has-text("Daniel") .av.anel-brilho').count()==1 and g.locator('.lin:has(.pos) .nome-ouro').count()==1)
+  # juiz: tudo liberado, sem preço
+  ir(g,'loja');t=T(g);ests=[x.strip() for x in g.locator('.item small').all_inner_texts()]
+  chk('juiz: loja sem preço, tudo "Usar"','Tudo liberado' in t and ests==['Usar']*12 and 'pontos' not in ''.join(g.locator('.item').all_inner_texts()) and g.locator('#saldo').count()==0,ests)
+  g.click('[data-i=anel-extra]');g.wait_for_timeout(300);g.click('#lj');g.wait_for_timeout(400)
+  chk('juiz usa qualquer enfeite sem comprar',B(g,'B.pessoas.u1.equip.anel')=='anel-extra' and est('anel-extra')=='Em uso' and B(g,"'u1' in B.carteiras")==False and g.locator('a.eu .av.anel-extra').count()==0 and (ir(g,'inicio') or g.locator('a.eu .av.anel-extra').count()==1))
+  chk('juiz não compra (não tem carteira)',tenta(g,"__t.acoes.comprar('anel-duplo',25)")=='permission-denied')
+  # -- foto de perfil
+  como(g,'u2');ir(g,'perfil');g.click('[data-a=editar]');g.wait_for_timeout(300)
+  im=Image.new('RGB',(600,200),(255,0,0));im.paste((0,200,0),(200,0,400,200));im.paste((0,0,255),(400,0,600,200));bf=io.BytesIO();im.save(bf,'PNG')
+  chk('cadastro tem "Trocar foto" e, sem foto, não tem "Tirar a foto"','Trocar foto' in T(g,'#folha') and g.get_attribute('#mfoto','accept')=='image/*' and g.locator('#mfx').count()==0)
+  g.set_input_files('#mfoto',files=[{'name':'foto.png','mimeType':'image/png','buffer':bf.getvalue()}]);g.wait_for_timeout(700)
+  f=B(g,'B.pessoas.u2.foto');dim=g.evaluate("new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.drawImage(i,0,0);const a=x.getImageData(4,64,1,1).data,b=x.getImageData(123,64,1,1).data;r([i.naturalWidth,i.naturalHeight,a[0]<90&&a[1]>140&&a[2]<90,b[0]<90&&b[1]>140&&b[2]<90])};i.src=__t.B.pessoas.u2.foto})")
+  chk('foto trocada: JPEG de 128x128, cortado no centro, dentro do limite',f.startswith('data:image/jpeg;base64,') and len(f)<=24000 and dim==[128,128,True,True] and 'Foto trocada' in toast(g) and g.locator('#mfav .av img').count()==1,(len(f),dim,toast(g)))
+  g.click('#folha [data-fechar]');g.wait_for_timeout(200);chk('a foto aparece no perfil',g.get_attribute('#pcartao .av img','src')==f)
+  g.click('[data-a=editar]');g.wait_for_timeout(300);bf=io.BytesIO();Image.frombytes('RGB',(1500,1100),os.urandom(1500*1100*3)).save(bf,'PNG')
+  g.set_input_files('#mfoto',files=[{'name':'ruido.png','mimeType':'image/png','buffer':bf.getvalue()}]);g.wait_for_timeout(1200);f2=B(g,'B.pessoas.u2.foto')
+  chk('foto pesada: a qualidade baixa até caber no limite do banco',f2!=f and f2.startswith('data:image/jpeg;base64,') and len(f2)<=24000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/=]+',f2) is not None,len(f2))
+  g.set_input_files('#mfoto',files=[{'name':'nada.txt','mimeType':'text/plain','buffer':b'isto nao e imagem'}]);g.wait_for_timeout(500)
+  chk('arquivo que não é imagem: avisa e não mexe na foto','Não deu para abrir essa imagem' in toast(g) and B(g,'B.pessoas.u2.foto')==f2,toast(g))
+  chk('endereço qualquer no lugar da foto é negado',tenta(g,"__t.acoes.meuPerfil({foto:'https://exemplo.com/x.png'})")=='permission-denied' and tenta(g,"__t.acoes.meuPerfil({foto:'data:image/png;base64,AAAA'})")=='permission-denied' and tenta(g,"__t.acoes.meuPerfil({foto:'data:image/jpeg;base64,'+'A'.repeat(24000)})")=='permission-denied' and B(g,'B.pessoas.u2.foto')==f2)
+  g.click('#folha [data-fechar]');g.wait_for_timeout(200);g.click('[data-a=editar]');g.wait_for_timeout(300);g.click('#mfx');g.wait_for_timeout(400)
+  chk('tirar a foto',B(g,'B.pessoas.u2.foto')=='' and 'Foto removida' in toast(g) and g.locator('#pcartao .av img').count()==0,toast(g))
+  g.evaluate("(()=>{__t.B.pessoas.u2.foto='"+f+"';__t.sinc()})()")
+  como(g,'u3');ir(g,'equipe');g.click('[data-p=u2]');g.wait_for_timeout(300)
+  chk('líder não tira a foto de outra pessoa',g.locator('#ffoto').count()==0 and tenta(g,"__t.acoes.pessoa('u2',{foto:''})")=='permission-denied');g.click('#folha [data-fechar]')
+  como(g,'u1');ir(g,'admin/pessoas');g.click('[data-p=u2]');g.wait_for_timeout(300);chk('coordenação tem "Remover foto" na ficha',g.locator('#ffoto').count()==1)
+  g.click('#ffoto');g.wait_for_timeout(400);chk('remover foto pela ficha',B(g,'B.pessoas.u2.foto')=='' and 'Foto removida' in toast(g),toast(g))
+  g.click('[data-p=u3]');g.wait_for_timeout(300);chk('sem foto, a ficha não mostra o botão',g.locator('#ffoto').count()==0);g.click('#folha [data-fechar]')
+  # -- texto com HTML em nome de pessoa, evento e lançamento não vira HTML; enfeite estranho no banco não vira classe
+  g.evaluate("""(()=>{const B=__t.B,x='<img src=x onerror="window.__xssj=1">';B.pessoas.u7.nome=x+'Fabio';B.eventos.e6.nome=x+'Manhã';B.eventos.e6.quem=null;B.eventos.e6.r={u5:{vai:true}};B.lancamentos.e7_u2.nome=x+'Noite';
+   B.pessoas.u3.equip={anel:'anel-x" onmouseover="window.__xssj=1',nome:'nome-ouro"><img src=x onerror=window.__xssj=1>',selo:7,fundo:'anel-duplo'};__t.sinc()})()""")
+  ir(g,'admin/fechar');t=T(g);ir(g,'admin/fechar/e6');t+=T(g);g.click('[data-a=jfechar]');g.wait_for_timeout(300);t+=T(g,'#folha');g.click('#simconf');g.wait_for_timeout(900);t+=toast(g)
+  ir(g,'jogo');t+=T(g);ir(g,'equipe');t+=T(g);chk('enfeite fora do catálogo não vira classe nem atributo',g.locator('.lin:has-text("Raphael") .av.anel').count()==0 and g.locator('.lin:has-text("Raphael") [class*=nome-]').count()==0 and g.locator('.lin:has-text("Raphael") svg.selo-i').count()==0)
+  como(g,'u5');ir(g,'recados');t+=T(g);ir(g,'jogo');t+=T(g);ir(g,'inicio');t+=T(g)
+  como(g,'u2');ir(g,'jogo');t+=T(g);ir(g,'ev/e7');t+=T(g)
+  chk('nome de pessoa, de evento e de lançamento com HTML aparece como texto',g.evaluate('window.__xssj')==None and t.count('<img src=x')>=6 and B(g,'B.lancamentos.e6_u5.pts')>0,t[:900])
+  # -- temporada nova
+  como(g,'u1');g.evaluate("(()=>{__t.B.jogo.temporada={id:'2026-4',nome:'Out a dez',de:'2026-12-25',ate:'2026-12-31'};__t.sinc()})()");ir(g,'admin');g.wait_for_timeout(200)
+  chk('temporada vencida: só os cultos dela entram para fechar','Fechar cultos (2)' in T(g),T(g))
+  ir(g,'admin/fechar');chk('a tela avisa que a temporada terminou','A temporada Out a dez terminou' in T(g) and 'Começar a temporada Jan a mar' in T(g),T(g))
+  g.click('[data-a=jtemporada]');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(500)
+  chk('temporada nova: placar recomeça, pontos para gastar continuam',B(g,'B.jogo.temporada')=={'id':'2027-1','nome':'Jan a mar','de':'2027-01-01','ate':'2027-03-31'} and B(g,"J.ranking({temp:{id:'2026-4',evs:[20],extra:30}})")==0 and B(g,"J.saldo(B.carteiras.u2)")==1285 and 'Temporada Jan a mar começou' in toast(g),(B(g,'B.jogo.temporada'),toast(g)))
+  # -- desligar o jogo: tudo some de novo, para todo mundo
+  g.evaluate("(()=>{__t.B.jogo.ativo=false;__t.sinc()})()");g.wait_for_timeout(300)
+  ir(g,'admin');t=T(g);ir(g,'admin/fechar');t+=T(g);ir(g,'perfil');t+=T(g);ir(g,'jogo');h1=g.evaluate('location.hash')
+  chk('jogo desligado depois de ligado: juiz não vê mais nada do jogo',not any(x in t for x in('Fechar cultos','Jogo:','Placar','Loja')) and h1=='#inicio' and g.locator('.av.anel').count()==0,t)
+  como(g,'u2');ir(g,'perfil');t=T(g);ir(g,'equipe');t+=T(g);ir(g,'ev/e7');t+=T(g);ir(g,'loja')
+  chk('jogo desligado depois de ligado: voluntário sem cartão, sem enfeites, sem tema e sem loja',g.locator('#pjogo').count()==0 and 'ganhou' not in t and 'Previsto' not in t and g.evaluate('location.hash')=='#inicio' and g.evaluate("document.documentElement.dataset.cor")==None and g.locator('.av.anel').count()==0 and g.locator('[class*=nome-ouro]').count()==0 and g.locator('svg.selo-i').count()==0 and g.locator('.fundo-grade').count()==0,t)
   # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):
     g=abre('u1',w,tema);ruim=[]
-    for r in('inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','recados','recados/conversas','chat/e7','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):
+    # jogo ligado, com placar, enfeites e um culto para fechar, para as telas novas entrarem na conferência
+    g.evaluate("""(()=>{const B=__t.B;B.jogo={ativo:true,juizes:['u1'],temporada:{id:'2026-4',nome:'Out a dez',de:'2026-12-01',ate:'2026-12-31'},criado:1,fundador:1};
+     B.carteiras.u2={ganho:80,gasto:25,itens:{'anel-duplo':25},temp:{id:'2026-4',evs:[20],extra:30}};B.pessoas.u2.equip={anel:'anel-visor',nome:'nome-ouro',selo:'selo-camera'};
+     B.pessoas.u1.equip={anel:'anel-extra',nome:'nome-ouro',selo:'selo-raio',fundo:'fundo-grade'};B.pessoas.u3.equip={anel:'anel-brilho'};
+     B.placar['2026-4']={times:{inc:{g:20,p:20},ecos:{g:15,p:20},sent:{g:31,p:40},manha:{g:19,p:20}},top:[{uid:'u2',pts:50},{uid:'u3',pts:45},{uid:'u5',pts:30},{uid:'u6',pts:30},{uid:'u7',pts:30}],atualizado:1};__t.sinc()})()""");g.wait_for_timeout(200)
+    for r in('jogo','loja','admin/fechar','admin/fechar/e2','inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','recados','recados/conversas','chat/e7','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):
       ir(g,r);sw=g.evaluate("(()=>{const t=document.getElementById('tela');return Math.max(t.scrollWidth-t.clientWidth,document.documentElement.scrollWidth-innerWidth)})()")
       if sw>0:ruim.append((r,sw))
+      if r in('jogo','loja','admin/fechar/e2') and g.evaluate('location.hash')!='#'+r:ruim.append((r,'não abriu'))
     chk(f'sem rolagem lateral em {w}px ({tema})',not ruim,ruim)
+    ir(g,'loja');g.click('[data-i=anel-extra]');g.wait_for_timeout(250);sw=g.evaluate("(()=>{const f=document.getElementById('folha');return f.scrollWidth-f.clientWidth})()")
+    chk(f'folha da loja cabe em {w}px ({tema})',sw<=0 and g.locator('#folha .av.g').count()==1,sw)
   chk('sem erros de script',not er,er[:5])
 finally:srv.terminate()
 print(f'{n[0]} verificações.','TUDO OK' if ok else 'HÁ ERROS');sys.exit(0 if ok else 1)

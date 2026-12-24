@@ -1,9 +1,10 @@
 // Regras de negócio: o que acontece quando alguém confirma, avisa que não vai, publica um recado etc.
 // Cada fluxo grava no banco (nuvem.js) e dispara os avisos para quem precisa saber.
-import {E,EV,lider,lideresDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre} from './dados.js';
+import {E,EV,lider,lideresDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre,num} from './dados.js';
 import {acoes} from './nuvem.js';
 import * as push from './push.js';
 import {store,curto,hr,hhmm,iso,semana,hoje,faltam} from './util.js';
+import {temporada,temporadaInicial,proximaTemporada,juiz,FUNDADOR,pontos,temEnvio,escalados,timeDe,tempDe,calcTop,equipDe,tenho} from './jogo.js';
 
 const qd=e=>`${semana(e.dt).toLowerCase()}, ${curto(e.dt)}`;
 // Cada aviso vai para dois lugares: a lista de Avisos dentro do app (banco) e a notificação no celular da pessoa (servidor de push).
@@ -11,7 +12,8 @@ const avisar=l=>{l=l.filter(a=>a.para&&a.para!=E.eu.uid);push.enviar(l);return a
 
 // Confirmar. Se a pessoa tinha avisado que não ia, a liderança e quem ia cobrir ficam sabendo que mudou.
 export async function confirmar(e){const eu=E.eu,r=resposta(e),voltou=r.vai===false&&meuEvAntes(e),sub=voltou?r.sub:'';
- const p=acoes.responder(e.id,{vai:true,sub:'',motivo:''});
+ // "em" = quando respondeu (vale para o prazo do jogo). Repetir a mesma resposta não muda o horário da primeira.
+ const p=acoes.responder(e.id,{vai:true,sub:'',motivo:'',...(r.vai===true?{}:{em:Date.now()})});
  if(!voltou)return p;
  const l=lideresDe(e).map(u=>({para:u,tipo:'escala',titulo:`${eu.nome} agora vai ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. Tinha avisado que não ia.`,rota:'ev/'+e.id}));
  if(sub)l.push({para:sub,tipo:'cobertura',titulo:`Você não precisa mais cobrir ${eu.nome}`,texto:`${eu.nome} vai servir ${qd(e)}. Obrigado por se dispor.`,rota:'ev/'+e.id});
@@ -22,7 +24,7 @@ const meuEvAntes=e=>e.times.some(t=>(E.eu.times||[]).includes(t))||e.pessoas.inc
 export async function recusar(e,sub='',motivo=''){motivo=String(motivo).trim().slice(0,200);
  // quem só recusou um convite aberto não estava escalado: não é ausência, ninguém precisa ser avisado
  const estava=meuEvAntes(e)||!!(e.todos&&resposta(e).vai),cobria=cobre(e,E.eu.uid);
- const p=acoes.responder(e.id,{vai:false,sub,motivo:''});
+ const p=acoes.responder(e.id,{vai:false,sub,motivo:'',...(resposta(e).vai===false?{}:{em:Date.now()})});
  if(!estava)return p;
  const eu=E.eu,l=lideresDe(e).map(u=>({para:u,tipo:'ausencia',titulo:`${eu.nome} não vai ${qd(e)}`,
   texto:`${e.nome}, chegada ${hr(e.ch)}. ${sub?nomeDe(sub)+' cobre.':'Ainda sem substituto.'}${motivo?' Motivo: '+motivo:''}`,rota:'ev/'+e.id}));
@@ -30,7 +32,8 @@ export async function recusar(e,sub='',motivo=''){motivo=String(motivo).trim().s
  if(sub)l.push({para:sub,tipo:'cobertura',titulo:`Você entrou no lugar de ${eu.nome}`,texto:`${semana(e.dt)}, ${curto(e.dt)}. ${e.nome}, chegada ${hr(e.ch)}. Confirme no app.`,rota:'ev/'+e.id});
  // a resposta e os avisos entram juntos na fila: sem internet, os dois saem quando a rede voltar
  avisar(l);await p}
-export const material=(e,k,v)=>acoes.responder(e.id,{[k]:!!v});
+// "Já enviei": guarda também a hora (fotosEm, videosEm) para o prazo do envio no jogo; desmarcar zera.
+export const material=(e,k,v)=>acoes.responder(e.id,{[k]:!!v,[k+'Em']:v?Date.now():0});
 // Líder lembra quem ainda não respondeu.
 export async function lembrar(e){const l=faltaResponder(e).filter(p=>p.id!=E.eu.uid);
  const av=l.map(p=>({para:p.id,tipo:'lembrete',titulo:`Falta confirmar ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. É rapidinho.`,rota:'ev/'+e.id}));push.enviar(av);await acoes.avisar(av);return l.length}
@@ -88,3 +91,46 @@ export async function mensagem(uid,texto){texto=texto.trim();const eu=E.eu,meu=u
  const para=meu?E.gente.filter(x=>x.id!=eu.uid&&(x.papel=='admin'||(eu.papel=='voluntario'&&x.papel=='lider'&&(x.times||[]).some(k=>(eu.times||[]).includes(k))))).map(x=>x.id):[uid];
  push.enviar(para.map(u=>({para:u,titulo:`Mensagem de ${eu.nome}`,texto:texto.slice(0,140),rota:'conversa/'+uid})));
  return p}
+
+// ---- jogo
+const semRede=()=>{if(navigator.onLine===false)throw Object.assign(new Error('Sem internet. Conecte para lançar os pontos.'),{code:'unavailable'})};
+// Começar o jogo (coordenação): cria config/jogo com quem começou como único juiz e dá o bônus de fundador a cada pessoa ativa.
+// Pode ser chamado de novo se parar no meio: quem já tem carteira não recebe outra vez, e "fundador" só é marcado quando todos receberam.
+export async function comecarJogo(){semRede();const eu=E.eu.uid,agora=Date.now();
+ if(!E.jogo)await acoes.criarJogo({ativo:true,juizes:[eu],temporada:temporadaInicial(),criado:agora});
+ const j=E.jogo||{juizes:[eu],temporada:temporadaInicial()},t=j.temporada,tem=await acoes.carteirasAgora();
+ const l=E.gente.filter(p=>!(j.juizes||[]).includes(p.id)&&!tem[p.id]).map(p=>({id:'fundador_'+p.id,uid:p.id,
+  lanc:{uid:p.id,por:eu,pts:FUNDADOR,tipo:'bonus',nome:'Bônus de fundador',data:iso(hoje()),itens:{},temp:t.id,criado:agora},
+  carteira:{gasto:0,itens:{},temp:{id:t.id,evs:[],extra:0}}}));   // o bônus é para gastar: não entra no ranking da temporada
+ // sem aviso no celular aqui: cada pessoa vê a faixa "Você ganhou 30 pontos" no Início, e a coordenação anuncia o jogo do jeito dela
+ await acoes.lancar(l);await acoes.jogoCfg({fundador:agora});registrar('Começou o jogo');return l.length}
+// Fechar um culto (só o juiz): lança os pontos de cada pessoa, marca o culto como fechado e atualiza o placar.
+// linhas = {uid:{serviu,prazo,horario,envio,cobriu,especial}}, já conferidas pelo juiz na tela.
+export async function fecharCulto(e,linhas){semRede();if(!juiz()||!E.carteiras)throw Object.assign(new Error('juiz'),{code:'permission-denied'});
+ const t=temporada(),eu=E.eu.uid,agora=Date.now(),env=temEnvio(e),mx=env?20:15,ja=new Set(await acoes.lancados(e.id)),C={...E.carteiras},lancs=[];
+ const pl=JSON.parse(JSON.stringify(E.placar||{})),times=pl.times&&typeof pl.times=='object'?pl.times:{};let total=0,n=0;
+ for(const p of escalados(e)){const lin=linhas[p.id];if(!lin)continue;const x=pontos(lin,env);if(!x.pts)continue;   // não serviu e não ganhou nada: fica de fora
+  n++;total+=x.pts;let temp=null;
+  // Só o culto em que a pessoa serviu entra na temporada dela (melhores cultos e faixa) e no placar do time.
+  // Quem não foi e avisou no prazo ganha os 2 pontos para gastar, sem que a ausência pese na faixa nem no time.
+  if(lin.serviu){const a=tempDe(C[p.id]);temp={id:t.id,evs:[...a.evs,x.base].slice(-60),extra:a.extra+x.extra};
+   const k=timeDe(e,p.id);if(k){const z=times[k]&&typeof times[k]=='object'?times[k]:{};times[k]={g:num(z.g)+x.base,p:num(z.p)+mx}}}
+  if(ja.has(p.id))continue;   // já lançado numa tentativa anterior que parou no meio: a carteira dele já está certa
+  if(temp)C[p.id]={...(C[p.id]||{}),temp};
+  lancs.push({id:e.id+'_'+p.id,uid:p.id,lanc:{uid:p.id,por:eu,pts:x.pts,tipo:'culto',ev:e.id,nome:String(e.nome).slice(0,60),data:e.data,itens:x.itens,temp:t.id,criado:agora},carteira:temp?{temp}:{}})}
+ await acoes.lancar(lancs);
+ // o fechamento e o placar só entram depois que todos os pontos entraram: culto "fechado" quer dizer completo
+ await acoes.fecharCulto(e.id,{em:agora,por:eu,n,total},t.id,{times,top:calcTop(C),atualizado:agora});
+ registrar(`Fechou ${e.nome} de ${curto(e.dt)} no jogo`);
+ avisar(lancs.map(x=>({para:x.uid,tipo:'jogo',titulo:`Você ganhou ${x.lanc.pts} ${x.lanc.pts==1?'ponto':'pontos'}`,texto:`${e.nome}, ${curto(e.dt)}. Veja o placar.`,rota:'jogo'})));
+ return{n,total}}
+// Temporada nova (só o juiz): o placar recomeça; os pontos para gastar continuam com cada um.
+export async function novaTemporada(){semRede();const t=proximaTemporada();await acoes.jogoCfg({temporada:t});registrar(`Começou a temporada ${t.nome} do jogo`);return t}
+// Loja: comprar (as regras do banco conferem preço, saldo e item repetido) e pôr ou tirar um enfeite.
+export const comprar=i=>acoes.comprar(i.id,i.preco);
+export function usar(i,por=true){const q={anel:'',nome:'',selo:'',fundo:'',tema:'',festa:'',...equipDe(E.eu)};
+ if(por&&!tenho(i.id))return Promise.reject(Object.assign(new Error('item'),{code:'permission-denied'}));
+ q[i.lugar]=por?i.id:'';return acoes.meuPerfil({equip:q})}
+// Foto de perfil: miniatura JPEG gravada no próprio cadastro ('' tira a foto).
+export const foto=f=>acoes.meuPerfil({foto:f});
+export const tirarFotoDe=p=>acoes.pessoa(p.id,{foto:''}).then(()=>registrar(`Tirou a foto de ${p.nome}`));

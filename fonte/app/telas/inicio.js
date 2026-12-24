@@ -1,7 +1,8 @@
 // Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
 import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
 import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,checklist,atalhos,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
-import {ic,avs,chip,CHIP,sec,toast,feito,euBt} from '../ui.js';
+import {ic,avs,chip,CHIP,sec,toast,feito,euBt,festejar} from '../ui.js';
+import {ganhoNovo,ultimoLanc} from '../jogo.js';
 import * as fluxo from '../fluxos.js';
 import {recusa} from './evento.js';
 import {versao,atualizar} from '../sistema.js';
@@ -38,6 +39,8 @@ export function tela(){
  const eu=E.eu,l=minhas(),x=l[0],pend=pendencias().filter(p=>!(x&&(p.tipo=='confirmar'||p.tipo=='brief')&&p.ev.id==x.id)),cv=futuros().filter(convite),s=selo(),rec=recadosVisiveis()[0],tk=meusTimes()[0];
  let h=`<header class="topo"><div class="cresce"><p class="mut peq">${semana(hoje())}, ${longo(hoje())}</p><h1>${saudacao()}, ${esc(primeiro(eu.nome))}</h1></div>${euBt()}</header>`;
  if(versao.nova)h+=`<button class="faixa neutra" data-a="atualizar">${ic('atualiza')}Tem versão nova do app. Toque para atualizar</button>`;
+ // Jogo: por 48 horas depois de um lançamento novo, uma faixa discreta. Some ao tocar (e ao abrir o placar).
+ const gn=ganhoNovo(store.get('jogo.visto',0));if(gn)h+=`<button class="faixa neutra" data-a="placar">${ic('trofeu')}<span class="cresce">Você ganhou ${gn} ${plural(gn,'ponto','pontos')}. Ver o placar</span>${ic('seta','p')}</button>`;
  h+=heroi(x);
  if(push.convidar()&&(lider()||EV().some(e=>resposta(e).vai)))h+=`<div class="cartao" style="margin-top:10px"><div class="fila"><span class="icone acc">${ic('sino')}</span><div class="cresce"><b>Quer ser avisado no celular?</b><p class="mut peq">Escala nova, mudança de horário e recado da liderança chegam como notificação.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p" data-a="avisos">Ligar avisos</button><button class="bt" data-a="depois">Agora não</button></div></div>`;
  if(x&&faltam(x.dt)==0&&resposta(x).vai)h+=hojeBloco(x);
@@ -53,7 +56,8 @@ export function tela(){
  h+=sec('Atalhos')+`<div class="grade">${eu.papel=='admin'?'':atl('#conversa/'+eu.uid,'recado',eu.papel=='lider'?'Falar com a coordenação':'Falar com a liderança')}${atl('#guias','livro','Guias do time')}${at.map(a=>atl(a.url,'link',a.nome,true)).join('')}</div>`;
  return h}
 export const ao={
- vou:b=>{const e=EV().find(x=>x.id==b.dataset.e);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
+ vou:b=>{const e=EV().find(x=>x.id==b.dataset.e);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`);festejar()},
+ placar:()=>{store.set('jogo.visto',ultimoLanc());ir('jogo')},
  naovou:b=>recusa(EV().find(x=>x.id==b.dataset.e)),
  cheguei:b=>feito(fluxo.cheguei(EV().find(x=>x.id==b.dataset.e)),'Chegada marcada. Bom culto!'),
  avisos:async b=>{b.disabled=true;b.textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}

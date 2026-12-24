@@ -2,7 +2,7 @@
 // Nos testes este arquivo é trocado por nuvem.falsa.js, que tem as mesmas funções.
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signOut} from 'firebase/auth';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,terminate,clearIndexedDbPersistence,doc,setDoc,addDoc,updateDoc,deleteDoc,deleteField,writeBatch,onSnapshot,collection,query,where,orderBy,limit,serverTimestamp,increment} from 'firebase/firestore';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,terminate,clearIndexedDbPersistence,doc,setDoc,addDoc,updateDoc,deleteDoc,deleteField,writeBatch,onSnapshot,collection,query,where,orderBy,limit,serverTimestamp,increment,getDocsFromServer,FieldPath} from 'firebase/firestore';
 import {E,mudou,reservada} from './dados.js';
 
 const app=initializeApp({apiKey:'AIzaSyD8_k4WdZdyaY9VYo7ylY9HiKOgbt9wuck',authDomain:'midia-atitude-sg.firebaseapp.com',projectId:'midia-atitude-sg',storageBucket:'midia-atitude-sg.firebasestorage.app',messagingSenderId:'849204226968',appId:'1:849204226968:web:90d7f3167522f6cc2419ed'});
@@ -19,13 +19,13 @@ const colC=u=>reservada(u)?'reservadas':'conversas';
 let cv={conversas:[],reservadas:[]};
 const juntaConv=()=>{E.conversas=[...cv.conversas,...cv.reservadas].filter(c=>c.col==colC(c.uid)).sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));mudou()};
 const ouveConv=(k,col,ref,um)=>{P[k]=onSnapshot(ref,s=>{cv[col]=(um?(s.exists()?[s]:[]):s.docs).map(d=>({id:d.id,col,...d.data()}));juntaConv()},falhaDe(k))};
-const P={};let papelOuvido='',sem='',conversaAberta='',chatAberto='',fotoOk=false,migrou=false;
+const P={};let papelOuvido='',sem='',conversaAberta='',chatAberto='',fotoOk=false,migrou=false,tempOuvida='';
 const para=(...ks)=>ks.forEach(k=>{if(P[k]){P[k]();delete P[k]}});
 const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 const falha=e=>console.warn(e);
 // Ouvinte que deu erro é desligado e tentado de novo (até 3 vezes), para os dados não pararem de atualizar até recarregar.
 const tent={};
-const falhaDe=k=>e=>{console.warn(k,e);para(k);if(k=='gente'||k=='conv'||k=='conv2')papelOuvido='';tent[k]=(tent[k]||0)+1;if(tent[k]<=3)setTimeout(()=>{if(E.fase=='dentro')ouvir()},3000*tent[k])};
+const falhaDe=k=>e=>{console.warn(k,e);para(k);if(k=='gente'||k=='conv'||k=='conv2')papelOuvido='';if(k=='placar')tempOuvida='';tent[k]=(tent[k]||0)+1;if(tent[k]<=3)setTimeout(()=>{if(E.fase=='dentro')ouvir()},3000*tent[k])};
 const uid=()=>E.user.uid;
 
 // Os times ficam em config/times (quem está se cadastrando precisa ver os nomes); o resto, em config/app (só quem já foi aprovado).
@@ -34,7 +34,8 @@ const juntaCfg=()=>{E.config=E.fase=='dentro'?{...cfg.app,...cfg.times}:{...cfg.
 function ouvir(){const eu=E.eu,on=E.fase=='dentro',lid=on&&['lider','admin'].includes(eu.papel),adm=on&&eu.papel=='admin';
  if(on||E.fase=='cadastro'){if(!P.cfgT)P.cfgT=onSnapshot(doc(db,'config','times'),s=>{cfg.times=s.exists()?s.data():{};juntaCfg()},falha)}else{para('cfgT');cfg.times={}}
  if(!on){para(...Object.keys(P).filter(k=>k!='eu'&&k!='cfgT'));papelOuvido='';conversaAberta='';chatAberto='';cfg.app={};
-  Object.assign(E,{gente:[],pend:[],bloq:[],genteOk:false,contatos:{},eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:{...cfg.times},humor:null,humores:[],log:[]});return}
+  Object.assign(E,{gente:[],pend:[],bloq:[],genteOk:false,contatos:{},eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:{...cfg.times},humor:null,humores:[],log:[]});
+  E.jogo=undefined;limpaJogo();return}
 
  if(!P.ev){const c=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
   P.ev=onSnapshot(query(collection(db,'eventos'),where('data','>=',c)),s=>{E.eventos=docs(s);mudou()},falhaDe('ev'))}
@@ -54,7 +55,21 @@ function ouvir(){const eu=E.eu,on=E.fase=='dentro',lid=on&&['lider','admin'].inc
   else if(lid){ouveConv('conv','conversas',collection(db,'conversas'));ouveConv('conv2','reservadas',doc(db,'reservadas',uid()),true)}
   else ouveConv('conv','conversas',doc(db,'conversas',uid()),true);
   para('humores');ouvirHumor()}
- ouvirHumor()}
+ // Jogo: config/jogo diz se o jogo existe, quem é juiz e qual é a temporada. "Não existe" só vale quando veio do servidor.
+ if(!P.jogo)P.jogo=onSnapshot(doc(db,'config','jogo'),{includeMetadataChanges:true},s=>{if(!s.exists()&&s.metadata.fromCache)return;E.jogo=s.exists()?s.data():null;ouvirJogo();mudou()},falhaDe('jogo'));
+ ouvirHumor();ouvirJogo()}
+// ---- jogo: com o jogo ativo, cada um ouve a própria carteira, os próprios lançamentos, o placar da temporada e os cultos já fechados.
+// O juiz ouve também todas as carteiras (precisa delas para fechar um culto e montar os 5 primeiros).
+const limpaJogo=()=>{para('cart','lanc','placar','fech','carts');tempOuvida='';Object.assign(E,{carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null})};
+function ouvirJogo(){const j=E.fase=='dentro'&&E.jogo&&E.jogo.ativo===true?E.jogo:null,t=j&&j.temporada&&typeof j.temporada.id=='string'?j.temporada.id:'';
+ if(!j||!t){limpaJogo();return}
+ const jz=Array.isArray(j.juizes)&&j.juizes.includes(uid());
+ if(!P.cart)P.cart=onSnapshot(doc(db,'carteiras',uid()),s=>{E.carteira=s.exists()?s.data():null;mudou()},falhaDe('cart'));
+ if(!P.lanc)P.lanc=onSnapshot(query(collection(db,'lancamentos'),where('uid','==',uid())),s=>{E.lancamentos=docs(s).sort((a,b)=>(b.criado||0)-(a.criado||0));mudou()},falhaDe('lanc'));
+ if(!P.fech)P.fech=onSnapshot(collection(db,'fechamentos'),s=>{E.fechamentos=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));mudou()},falhaDe('fech'));
+ if(tempOuvida!=t){para('placar');tempOuvida=t;E.placar=null;P.placar=onSnapshot(doc(db,'placar',t),s=>{E.placar=s.exists()?s.data():null;mudou()},falhaDe('placar'))}
+ if(jz&&!P.carts)P.carts=onSnapshot(collection(db,'carteiras'),s=>{E.carteiras=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));mudou()},falhaDe('carts'));
+ if(!jz){para('carts');E.carteiras=null}}
 // O e-mail saiu do cadastro que o time inteiro lê e foi para contatos/{uid} (só a pessoa e a liderança leem).
 // Cadastros antigos são passados para lá na primeira vez que a coordenação abre o app.
 function migrar(l){const c=l.filter(p=>p.email);if(migrou||!c.length)return;migrou=true;
@@ -72,8 +87,9 @@ export function iniciar(){
    if(!d&&s.metadata.fromCache)return;
    E.eu=d?{uid:u.uid,email:u.email,...d,times:d.times||[],funcoes:d.funcoes||[]}:null;
    E.fase=!d?'cadastro':d.status=='ativo'?'dentro':d.status=='bloqueado'?'bloqueado':'pendente';ouvir();mudou();
-   // guarda a foto da conta Google para o time se reconhecer (uma vez por sessão)
-   if(E.fase=='dentro'&&/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u.photoURL||'')&&d.foto!=u.photoURL&&!fotoOk){fotoOk=true;updateDoc(doc(db,'pessoas',u.uid),{foto:u.photoURL}).catch(falha)}},
+   // guarda a foto da conta Google para o time se reconhecer (uma vez por sessão).
+   // Só para quem nunca teve foto ou ainda usa a do Google: a foto que a pessoa escolheu no app (ou tirou) não é trocada de volta.
+   if(E.fase=='dentro'&&/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u.photoURL||'')&&d.foto!=u.photoURL&&(d.foto===undefined||/^https:/.test(d.foto))&&!fotoOk){fotoOk=true;updateDoc(doc(db,'pessoas',u.uid),{foto:u.photoURL}).catch(falha)}},
    e=>{falha(e);if(E.fase=='carregando'){E.fase='semrede';mudou()}})})}
 
 // Lotes em pedaços pequenos: as regras do banco leem o cadastro de quem grava a cada operação e há um teto de 20 leituras por lote.
@@ -126,4 +142,15 @@ export const acoes={
  config:p=>{const grava=(id,d)=>Object.keys(d).length?updateDoc(doc(db,'config',id),d).catch(e=>e.code=='not-found'?setDoc(doc(db,'config',id),d):Promise.reject(e)):Promise.resolve();
   const t={},a={};for(const k in p)(k=='times'||k=='ordem'?t:a)[k]=p[k];return Promise.all([grava('times',t),grava('app',a)])},
  registrar:texto=>addDoc(collection(db,'log'),{de:uid(),nome:E.eu.nome,texto:String(texto).slice(0,160),criado:Date.now()}).catch(falha),
- humor:(nota,texto)=>setDoc(doc(db,'humor',sem+'_'+uid()),{uid:uid(),semana:sem,nota,texto:String(texto||'').slice(0,300),criado:serverTimestamp()})};
+ humor:(nota,texto)=>setDoc(doc(db,'humor',sem+'_'+uid()),{uid:uid(),semana:sem,nota,texto:String(texto||'').slice(0,300),criado:serverTimestamp()}),
+ // ---- jogo. As regras do banco só deixam o juiz lançar ponto; a pessoa só consegue comprar (um item, pelo preço da tabela, sem passar do que ganhou).
+ criarJogo:d=>setDoc(doc(db,'config','jogo'),d),
+ jogoCfg:p=>updateDoc(doc(db,'config','jogo'),p),
+ // Direto do servidor (nunca do cache): é o que evita lançar duas vezes quando uma tentativa anterior parou no meio.
+ carteirasAgora:async()=>Object.fromEntries((await getDocsFromServer(collection(db,'carteiras'))).docs.map(d=>[d.id,d.data()])),
+ lancados:async ev=>(await getDocsFromServer(query(collection(db,'lancamentos'),where('ev','==',ev)))).docs.map(d=>d.data().uid),
+ // Cada pessoa = 2 operações no mesmo lote (a linha no livro e a carteira): ou entram as duas, ou nenhuma. 4 pessoas por lote = 8 operações.
+ // A linha tem id fixo (<evento>_<uid>) e as regras não deixam alterar: mandar de novo o mesmo lançamento é negado, não soma em dobro.
+ lancar:l=>l.length?lote(l,(b,x)=>{b.set(doc(db,'lancamentos',x.id),x.lanc);b.set(doc(db,'carteiras',x.uid),{...x.carteira,ganho:increment(x.lanc.pts)},{merge:true})},4):Promise.resolve(),
+ fecharCulto:(ev,f,temp,placar)=>{const b=writeBatch(db);b.set(doc(db,'fechamentos',ev),f);b.set(doc(db,'placar',temp),placar);return b.commit()},
+ comprar:(id,preco)=>updateDoc(doc(db,'carteiras',uid()),'gasto',increment(preco),new FieldPath('itens',id),preco,'ultima',id)};

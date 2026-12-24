@@ -1,7 +1,7 @@
 // Guarda o app no celular. Com internet busca a versão nova; sem internet (ou com rede lenta) usa a salva.
 // Regra que evita tela quebrada: a página inicial guardada e o app.js dela são sempre da MESMA versão.
 // Por isso um service worker novo espera a página da versão dele pedir ("ativar") antes de assumir.
-const V='16',C='midia-v'+V,A=['./','app.js?v='+V,'app.css?v='+V,'manifest.webmanifest','archivo.woff2','icone-192.png'];
+const V='17',C='midia-v'+V,A=['./','app.js?v='+V,'app.css?v='+V,'manifest.webmanifest','archivo.woff2','icone-192.png'];
 addEventListener('message',e=>{const d=e.data||{};if(d.ativar==V||d.ativar=='agora')skipWaiting()});
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
  // Quem vem da versão 11 tem o service worker antigo (cache "midia-10"), que troca a página guardada sem trocar o script.

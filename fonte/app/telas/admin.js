@@ -9,6 +9,8 @@ import {QR} from '../qr.js';
 import {editarEvento} from './evento.js';
 import {editarGuia} from './guias.js';
 import * as pastas from '../pastas.js';
+import * as fechar_ from './fechar.js';
+import {juiz,paraFechar,temporadaAcabou} from '../jogo.js';
 // eventos que ainda vão acontecer e estão sem pasta de vídeos
 const semPasta=()=>futuros().filter(e=>!e.drive);
 
@@ -17,6 +19,12 @@ let filtro='todos',busca='';
 const bloco=(href,icone,titulo,sub,attrs='',cor='')=>`<${href?'a':'button'} class="bloco" ${href?`href="#${href}"`:''} ${attrs} style="text-decoration:none"><span class="icone ${cor}">${ic(icone)}</span><b>${titulo}</b><small>${sub}</small></${href?'a':'button'}>`;
 const medidor=(rot,v,base,dica,bom=true)=>`<div class="cartao" style="margin-bottom:8px"><div class="fila entre"><b>${rot}</b><b class="cond" style="font-size:22px">${v==null?'sem dados':v+'%'}</b></div>${v==null?'':`<div class="barra ${bom?'ok':''}" style="margin:8px 0 6px"><i style="width:${v}%"></i></div>`}<p class="nota">${v==null?dica:base}</p></div>`;
 
+// ---- jogo: a coordenação começa (uma vez); depois só o juiz vê "Fechar cultos". Líder e coordenação que não é juiz não veem nada disso.
+function jogoBloco(){if(E.jogo===null)return admin()?bloco('','trofeu','Jogo: começar','Pontos, placar e loja de enfeites','data-a="jcomecar"'):'';
+ if(!juiz())return'';
+ // começo que parou no meio (sem internet, por exemplo): dá para terminar sem dar o bônus duas vezes
+ if(!E.jogo.fundador)return bloco('','trofeu','Jogo: terminar o começo','Falta dar o bônus a todo mundo','data-a="jcomecar"','acc');
+ const n=paraFechar().length;return n||temporadaAcabou()?bloco('admin/fechar','trofeu',`Fechar cultos (${n})`,n?'Lançar os pontos do jogo':'A temporada terminou','','acc'):''}
 // ---- início da área
 function hub(){const A=admin(),n=numeros(),fut=n.fut.slice(0,3);
  let h=topo('Área de admin',{acoes:euBt()});
@@ -24,6 +32,7 @@ function hub(){const A=admin(),n=numeros(),fut=n.fut.slice(0,3);
  h+=sec('Próximos cultos',`<a href="#escala">Ver a escala</a>`)+(fut.length?`<div class="lista">${fut.map(e=>{const s=situ(e),t=s.s+s.n+s.f,x=[s.s?`${s.s} ${plural(s.s,'confirmou','confirmaram')}`:'',s.n?`${s.n} não ${plural(s.n,'vai','vão')}`:'',s.f?`${s.f} sem resposta`:''].filter(Boolean).join(', ');
    return`<a class="lin" href="#ev/${esc(e.id)}" style="align-items:flex-start"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${esc(e.nome)}<span class="mut" style="font-weight:400"> · ${esc(rotuloTimes(e))}</span></b>${t?`<span class="segb">${s.s?`<i class="s" style="flex:${s.s}"></i>`:''}${s.n?`<i class="n" style="flex:${s.n}"></i>`:''}${s.f?`<i class="f" style="flex:${s.f}"></i>`:''}</span>`:''}<small>${x||(e.todos?'Aberto. Ninguém respondeu ainda.':'Ninguém com conta nessa escala.')}</small></span></a>`}).join('')}</div><p class="leg"><span><i class="s"></i>Confirmou</span><span><i class="n"></i>Não vai</span><span><i class="f"></i>Sem resposta</span></p>`:vazio('agenda','Nenhum culto marcado','',`<button class="bt m" data-a="novoev" style="margin-top:8px">${ic('mais','p')}Criar evento</button>`));
  h+=sec('Ferramentas')+`<div class="grade">
+${jogoBloco()}
 ${bloco('admin/pessoas','gente','Pessoas',E.pend.length?`${E.pend.length} para aprovar`:'Aprovar, papéis e acesso','',E.pend.length?'acc':'')}
 ${bloco('','agenda','Novo evento','Culto, batismo, conferência','data-a="novoev"')}
 ${bloco('recados/mural','megafone','Recado no mural','Avisa o time todo ou um time')}
@@ -64,6 +73,7 @@ ${pend?'<p class="nota" style="margin-top:10px">Só aprove quem você conhece e 
 ${podeMexer?`<button class="bt p larga" id="fs" style="margin-top:14px">${pend?'Aprovar e liberar o acesso':bloq?'Salvar':'Salvar'}</button>`:'<p class="nota" style="margin-top:12px">Só a coordenação altera o cadastro de líderes.</p>'}
 ${podeConversar(p.id)?`<button class="bt larga" id="fm" style="margin-top:8px">${ic('recado','p')}Mandar mensagem</button>`:''}
 ${podeMexer&&!eu&&!pend?`<button class="bt larga" id="fb" style="margin-top:8px">${ic(bloq?'certo':'cadeado','p')}${bloq?'Reativar o acesso':'Pausar o acesso'}</button>`:''}
+${A&&p.foto?`<button class="bt larga" id="ffoto" style="margin-top:8px">${ic('imagem','p')}Remover foto</button>`:''}
 ${A&&!eu?`<button class="bt perigo larga" id="fx" style="margin-top:8px">${pend?'Recusar cadastro':'Remover do app'}</button>`:''}`);
  const DESC={voluntario:'Vê a escala, responde e conversa com a liderança',lider:'Cria eventos e briefing, aprova pessoas, lê as conversas',admin:'Tudo: papéis, times, guias e ajustes'};
  const pt=()=>{$('ft').innerHTML=ordem().map(k=>opcao({attrs:`data-k="${esc(k)}"`,titulo:esc(T(k).nome),on:ts.includes(k),antes:ponto(k)})).join('');
@@ -75,6 +85,7 @@ ${A&&!eu?`<button class="bt perigo larga" id="fx" style="margin-top:8px">${pend?
  if($('fs'))$('fs').onclick=()=>{const d={times:ts,funcoes:fs,...(A&&!eu?{papel}:{})};
   (pend?fluxo.aprovar(p,d):acoes.pessoa(p.id,d)).then(()=>{const mp=!pend&&d.papel&&d.papel!=p.papel;if(mp)fluxo.registrar(`${p.nome} agora é ${PAPEL[d.papel].toLowerCase()}`);fechar();toast(pend?`${primeiro(p.nome)} já pode usar o app`:mp?`${primeiro(p.nome)} agora é ${PAPEL[d.papel].toLowerCase()}`:'Cadastro salvo')}).catch(falha)};
  if($('fm'))$('fm').onclick=()=>{fechar();ir('conversa/'+p.id)};
+ if($('ffoto'))$('ffoto').onclick=()=>{fechar();fluxo.tirarFotoDe(p).then(()=>toast('Foto removida')).catch(erroTela)};
  if($('fb'))$('fb').onclick=async()=>{try{if(bloq){fechar();await acoes.pessoa(p.id,{status:'ativo'});fluxo.registrar(`Reativou o acesso de ${p.nome}`);toast('Acesso reativado')}
   else if(await confirmar(`Pausar o acesso de ${primeiro(p.nome)}?`,'A pessoa não consegue mais abrir o app até você reativar. O cadastro e o histórico ficam guardados.','Pausar o acesso')){await acoes.pessoa(p.id,{status:'bloqueado'});fluxo.registrar(`Pausou o acesso de ${p.nome}`);toast('Acesso pausado')}}catch(x){erroTela(x)}};
  if($('fx'))$('fx').onclick=async()=>{try{if(await confirmar(pend?`Recusar o cadastro de ${primeiro(p.nome)}?`:`Remover ${primeiro(p.nome)} do app?`,'O cadastro é apagado. Se a pessoa entrar de novo, começa do zero.',pend?'Recusar':'Remover')){await acoes.removerPessoa(p.id);fluxo.registrar(`${pend?'Recusou o cadastro de':'Removeu'} ${p.nome}`);toast(pend?'Cadastro recusado':'Pessoa removida')}}catch(x){erroTela(x)}}}
@@ -124,14 +135,17 @@ ${linha({attrs:'data-a="ecapa"',icone:'imagem',titulo:'Foto da tela inicial',sub
 ${linha({attrs:'data-a="eatalhos"',icone:'link',titulo:'Atalhos da tela inicial',sub:atalhos().length?esc(lista(atalhos().map(a=>a.nome))):'Nenhum. Ex.: Lightroom, Drive, Instagram'})}
 </div>`}
 
-export function tela([sub]){return sub=='pessoas'?pessoas():sub=='times'&&admin()?telaTimes():sub=='numeros'?telaNumeros():sub=='guias'&&admin()?telaGuias():sub=='ajustes'&&admin()?telaAjustes():hub()}
+export function tela([sub,id]){return sub=='fechar'&&juiz()?fechar_.tela([id]):sub=='pessoas'?pessoas():sub=='times'&&admin()?telaTimes():sub=='numeros'?telaNumeros():sub=='guias'&&admin()?telaGuias():sub=='ajustes'&&admin()?telaAjustes():hub()}
 export function ligar(t,[sub]){const i=$('pb');if(i)i.oninput=()=>{busca=i.value;$('pl').innerHTML=listaPessoas()}}
 export function atualizar(){if($('pl'))$('pl').innerHTML=listaPessoas()}
 export function convidar(){const t=`O app da mídia está no ar. Abre o link, entra com Google ou e-mail e escolhe o seu time:\n${base}\n\niPhone: abrir no Safari > Compartilhar > Adicionar à Tela de Início\nAndroid: abrir no Chrome > três pontinhos > Instalar app`;
  folha('Convidar para o app','Mostre o código ou mande o link.',`<div id="qr">${QR}</div><a class="bt p larga" target="_blank" rel="noopener" href="${esc(zap(t))}">Mandar no WhatsApp</a><button class="bt larga" id="cpl" style="margin-top:8px">Copiar link</button>`);
  $('cpl').onclick=async()=>{try{await navigator.clipboard.writeText(base);$('cpl').textContent='Link copiado'}catch{$('cpl').textContent=base}}}
 const texto=(titulo,rotulo,valor,dica,salvar)=>cheia(titulo,`<label class="campo">${rotulo}<textarea id="ax" rows="12" maxlength="3000">${esc(valor)}</textarea></label><p class="nota" style="margin-top:8px">${dica}</p>`,()=>salvar($('ax').value));
-export const ao={
+export const ao={...fechar_.ao,
+ jcomecar:async()=>{const n=E.gente.filter(p=>p.id!=E.eu.uid).length;
+  if(!await confirmar('Começar o jogo?',`Cada culto passa a valer pontos, com placar e loja de enfeites. ${n} ${plural(n,'pessoa ganha','pessoas ganham')} 30 pontos de bônus agora. Você vira o juiz: lança os pontos e não joga.`,'Começar o jogo',false))return;
+  toast('Começando o jogo...');try{const q=await fluxo.comecarJogo();toast(`Jogo começou. ${q} ${plural(q,'pessoa recebeu','pessoas receberam')} o bônus`)}catch(x){console.warn(x);toast(x&&x.code=='permission-denied'?'Só a coordenação começa o jogo.':'Não deu para terminar. Confira a internet e toque de novo.')}},
  pastas:async b=>{const l=semPasta();if(!await confirmar(`Criar ${l.length} ${plural(l.length,'pasta','pastas')} no Drive da mídia?`,'Uma pasta por evento, dentro de "Mídia SG - Vídeos brutos", com a data e o nome. O link fica guardado em cada evento.','Criar as pastas',false))return;
   toast('Criando as pastas...');try{const n=await pastas.criar(l);toast(`${n} ${plural(n,'pasta criada','pastas criadas')} no Drive`)}catch(x){console.warn(x);toast(pastas.erro(x))}},
  filtro:b=>{filtro=b.dataset.f;busca='';if(location.hash!='#admin/pessoas')ir('admin/pessoas');else ir('admin/pessoas')},

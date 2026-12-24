@@ -5,7 +5,7 @@ import {acoes} from '../nuvem.js';
 import {ic,av,chip,chipTime,vazio,opcao,folha,fechar,cheia,toast,confirmar,euBt} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 
-const ICONE={ausencia:['x','acc'],cobertura:['troca','amb'],lembrete:['relogio','amb'],convite:['megafone','amb'],escala:['agenda','ok'],brief:['papel','acc'],boasvindas:['coracao','ok'],recado:['megafone','']};
+const ICONE={ausencia:['x','acc'],cobertura:['troca','amb'],lembrete:['relogio','amb'],convite:['megafone','amb'],escala:['agenda','ok'],brief:['papel','acc'],boasvindas:['coracao','ok'],recado:['megafone',''],jogo:['trofeu','amb']};
 let lendo=false;
 const selo=n=>{n=num(n);return n?`<span class="selo">${n>9?'9+':n}</span>`:''};
 function avisos(){const l=E.avisos;if(!l.length)return vazio('sino','Nenhum aviso','Quando algo mudar na sua escala, aparece aqui.');

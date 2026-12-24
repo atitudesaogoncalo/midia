@@ -3,9 +3,11 @@
 import {$,esc,store,hr,hora,curto,semana,fmt,mes3,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
 import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,lideresDe,noChat,chatNovas,chatAberto,horaDeChegar,chegou,temFotos,temMaterial,albumDe} from '../dados.js';
 
-import {ic,av,chip,chipTime,CHIP,linha,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar} from '../ui.js';
+import {ic,av,chip,chipTime,CHIP,linha,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar,festejar} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 import * as pastas from '../pastas.js';
+import {ativo,ehJuiz,naTemporada,fechado,escalados,prever,pontos,temEnvio} from '../jogo.js';
+import {num} from '../dados.js';
 
 let aba='',deQuem='';
 const com=e=>e.times.length?e.times.map(k=>T(k).nome).join(' e '):e.todos?'todos os times':e.nome;
@@ -44,6 +46,11 @@ function meuBloco(e,n){const r=resposta(e),resp=respondi(e),m=meuEv(e),no=cobre(
  if(r.vai)return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone ok">${ic('certo')}</span><b>Você confirmou presença</b></span><button class="lk peq" data-a="naovou">Não vou mais</button></div>${store.get('ag.'+e.id,0)?'':`<button class="bt m larga" data-a="agenda" style="margin-top:12px">${ic('calendario','p')}Pôr na agenda com lembrete</button>`}</div>`;
  return`<div class="cartao"><div class="fila entre"><span class="fila"><span class="icone acc">${ic('x')}</span><span><b>Você avisou que não vai</b>${r.sub?`<br><small class="mut">${{sim:`${esc(nomeDe(r.sub)||'Seu substituto')} confirmou que cobre você.`,espera:`${esc(nomeDe(r.sub)||'Seu substituto')} ainda não confirmou que cobre você.`,nao:`${esc(nomeDe(r.sub)||'Seu substituto')} não pode mais cobrir. Combine com outra pessoa ou avise a liderança.`}[minhaTroca(e)]}</small>`:''}</span></span><button class="lk peq" data-a="vou">Agora eu vou</button></div></div>`}
 
+// Jogo: depois que o culto passa, quem estava na escala vê quanto deve ganhar; depois de fechado, quanto ganhou.
+function jogoLinha(e,n){if(n>=0||!ativo()||!naTemporada(e)||ehJuiz(E.eu.uid))return'';const u=E.eu.uid;
+ if(fechado(e)){const l=E.lancamentos.find(x=>x.ev==e.id);return l&&num(l.pts)?`<p class="nota jogol">${ic('trofeu','p')}Você ganhou ${num(l.pts)} ${plural(num(l.pts),'ponto','pontos')} neste culto.</p>`:''}
+ if(!escalados(e).some(p=>p.id==u))return'';const x=pontos(prever(e,u),temEnvio(e)).pts;
+ return x?`<p class="nota jogol">${ic('trofeu','p')}Previsto: +${x} ${plural(x,'ponto','pontos')}. Vale quando o culto for fechado.</p>`:''}
 export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo"><a class="volta" href="#escala">${ic('volta')}Escala</a></header><div class="vazio"><span class="icone">${ic('agenda')}</span><b>Esse evento não existe mais</b></div>`;
  const n=faltam(e.dt),m=meuEv(e),r=resposta(e),s=situ(e),q=s.q,L=lider();
  const temMat=temMaterial(e),ABAS=['equipe','brief',...(temMat?['material']:[]),'checklist'];
@@ -52,7 +59,7 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
  deQuem=e.id;
  let h=`<header class="topo"><a class="volta" href="#escala">${ic('volta')}Escala</a><span class="cresce"></span>${L?`<button class="bt m" data-a="editar">${ic('lapis','p')}Editar</button>`:''}</header>
 <div class="fila" style="align-items:flex-start;gap:14px;margin-bottom:16px"><span class="data ${m&&r.vai!==false?'eu':''}" style="width:64px;height:68px"><b style="font-size:28px">${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><p class="peq forte" style="color:var(--acc)">${n>=0?relativo(n):'Já passou'}</p><h1 style="font-size:23px">${esc(e.nome)}</h1><p class="mut" style="margin-top:2px">${semana(e.dt)}. Chegada ${hr(e.ch)}, culto ${hr(e.cu)}.</p><p class="fila" style="margin-top:8px;flex-wrap:wrap">${e.times.map(chipTime).join('')||chip(rotuloTimes(e))}</p></div></div>`;
- h+=meuBloco(e,n);
+ h+=meuBloco(e,n)+jogoLinha(e,n);
  if(noChat(e)&&(chatAberto(e)||e.chatN)){const nv=chatNovas(e),u=e.chatUlt;
   h+=`<a class="cartao toque fila" href="#chat/${esc(e.id)}" style="text-decoration:none;margin-top:10px"><span class="icone ${nv?'acc':''}">${ic('recado')}</span><div class="cresce" style="min-width:0"><b>Conversa deste culto</b><p class="mut peq" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${u&&u.texto?`${esc(u.de==E.eu.uid?'Você':primeiro(nomeDe(u.de)||u.nome))}: ${esc(u.texto)}`:'Combine com quem serve com você'}</p></div>${nv?`<span class="selo" aria-label="${nv} ${plural(nv,'mensagem nova','mensagens novas')}">${nv>9?'9+':nv}</span>`:ic('seta')}</a>`}
  // quem serve
@@ -80,7 +87,7 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
 export function ligar(t,[id]){const e=ev(id);if(e&&aba=='brief'&&e.brief.length)lerBrief(e)}
 export const ao={
  aba:(b,[id])=>{aba=b.dataset.k;ir('ev/'+id+'/'+aba)},
- vou:(b,[id])=>{const e=ev(id);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`)},
+ vou:(b,[id])=>{const e=ev(id);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`);festejar()},
  naovou:(b,[id])=>recusa(ev(id)),
  cheguei:(b,[id])=>feito(fluxo.cheguei(ev(id)),'Chegada marcada. Bom culto!'),
  naocheguei:(b,[id])=>feito(fluxo.cheguei(ev(id),false),'Chegada desmarcada'),

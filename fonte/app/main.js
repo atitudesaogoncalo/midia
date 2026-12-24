@@ -18,10 +18,13 @@ import * as guia from './telas/guia.js';
 import * as perfil from './telas/perfil.js';
 import * as equipe from './telas/equipe.js';
 import * as admin from './telas/admin.js';
+import * as jogo from './telas/jogo.js';
+import * as loja from './telas/loja.js';
+import {equipDe} from './jogo.js';
 
 // Página guardada de uma versão com o script de outra (rede lenta no meio de uma atualização): recarrega uma vez para alinhar.
 try{const vi=document.querySelector('meta[name=versao]');if(vi&&vi.content!=VERSAO&&!sessionStorage.getItem('midia.rv')){sessionStorage.setItem('midia.rv','1');location.reload()}else if(vi&&vi.content==VERSAO)sessionStorage.removeItem('midia.rv')}catch{}
-const ROTAS={inicio,escala,ev:evento,chat,recados,conversa,guias,guia,perfil,equipe,admin};
+const ROTAS={inicio,escala,ev:evento,chat,recados,conversa,guias,guia,perfil,equipe,admin,jogo,loja};
 // Quatro destinos para todo mundo; quem lidera ganha a quinta aba (Admin). O Perfil fica no avatar do topo.
 const ABAS=[['inicio','Início','casa'],['escala','Escala','agenda'],['recados','Recados','recado'],['guias','Guias','livro']],ADMIN=['admin','Admin','escudo'];
 const ABA_DE={ev:'escala',chat:'escala',conversa:'recados',guia:'guias'};
@@ -36,6 +39,8 @@ $('nav').onclick=e=>{const b=e.target.closest('[data-aba]');if(!b)return;if(loca
 
 function pintar(){
  const dentro=pronto();store.set('dentro',E.fase=='dentro'?1:0);
+ // Tema azul noite (enfeite da loja): troca a cor de destaque só no aparelho de quem está usando.
+ const cor=dentro&&equipDe(E.eu).tema=='tema-noite'?'noite':'';if((document.documentElement.dataset.cor||'')!=cor){if(cor)document.documentElement.dataset.cor=cor;else delete document.documentElement.dataset.cor}
  porta.pintar();
  if(!dentro){$('tela').innerHTML='';$('nav').hidden=true;$('rodape').hidden=true;atual='';return}
  const[n,a]=rota(),chave=n+'/'+a.join('/'),nova=chave!=atual,t=$('tela');

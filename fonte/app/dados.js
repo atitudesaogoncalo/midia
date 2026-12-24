@@ -6,7 +6,9 @@ export const E={
  user:null,eu:null,
  gente:[],pend:[],bloq:[],
  eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:{},
- chat:{},humor:null,humores:[],log:[],contatos:{},genteOk:false,previa:false};
+ chat:{},humor:null,humores:[],log:[],contatos:{},genteOk:false,previa:false,
+ // jogo: config/jogo (undefined = ainda não sei; null = não existe), minha carteira, meus lançamentos, placar da temporada, cultos fechados e, só para o juiz, todas as carteiras
+ jogo:undefined,carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null};
 export const pronto=()=>E.fase=='dentro'&&E.eventos!==null&&E.genteOk;
 
 const ouvintes=new Set();let marcado=false;

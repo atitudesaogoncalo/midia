@@ -2,7 +2,7 @@
 import {$,esc,hora,curto,faltam,primeiro,lista as juntar} from '../util.js';
 import {E,ev,lider,admin,nomeDe,quemServe,situacao,noChat,chatAberto,chatVisto,resposta} from '../dados.js';
 import {acoes} from '../nuvem.js';
-import {ic,folha,fechar,toast,confirmar} from '../ui.js';
+import {ic,nome,folha,fechar,toast,confirmar} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 
 export const semNav=true,rolagem=true;
@@ -11,7 +11,7 @@ const gente=e=>quemServe(e).filter(p=>p.id&&situacao(e,p)!='nao');
 function msgs(e){const l=E.chat[e.id]||[];let d='',h='';
  for(const m of l){const dia=new Date(m.criado).toDateString();if(dia!=d){d=dia;h+=`<span class="dia-msg">${dia==new Date().toDateString()?'Hoje':curto(new Date(m.criado))}</span>`}
   const meu=m.de==E.eu.uid;
-  h+=`<button type="button" data-a="msg" data-m="${esc(m.id)}" class="bolha ${meu?'eu':''}">${meu?'':`<b>${esc(primeiro(nomeDe(m.de)||m.nome||'Alguém'))}</b>`}${esc(m.texto)}<small>${hora(m.criado)}</small></button>`}
+  h+=`<button type="button" data-a="msg" data-m="${esc(m.id)}" class="bolha ${meu?'eu':''}">${meu?'':`<b>${nome(m.de,primeiro(nomeDe(m.de)||m.nome||'Alguém'))}</b>`}${esc(m.texto)}<small>${hora(m.criado)}</small></button>`}
  return h?`<span class="dia-msg" style="margin:0 0 4px">Quem serve neste culto e a liderança leem esta conversa.</span>`+h:`<div class="vazio" style="align-self:center"><span class="icone">${ic('recado')}</span><b>Combinem por aqui</b><span>Carona, quem leva o quê, quem já está chegando. Quem serve neste culto e a liderança leem esta conversa.</span></div>`}
 export function tela([id]){const e=ev(id),g=gente(e),mudo=!!resposta(e).silencio,nomes=g.filter(p=>p.id!=E.eu.uid).slice(0,3).map(p=>primeiro(p.nome));
  return`<header class="topo" style="position:sticky;top:0;background:var(--bg);z-index:2;margin:-4px 0 8px;padding:4px 0"><a class="volta" href="#ev/${esc(e.id)}" aria-label="Voltar para o evento">${ic('volta')}</a><div class="cresce" style="min-width:0"><b>${esc(e.nome)}, ${curto(e.dt)}</b><p class="mut min" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nomes.length?`Com ${esc(juntar(nomes))}${g.length-1>3?` e mais ${g.length-1-3}`:''} e a liderança`:'Quem serve neste culto e a liderança'}</p></div><button class="bt m" data-a="silencio" aria-pressed="${mudo}" aria-label="${mudo?'Voltar a receber notificações desta conversa':'Silenciar as notificações desta conversa'}">${ic(mudo?'sinooff':'sino','p')}</button></header><div class="msgs" id="msgs">${msgs(e)}</div>${chatAberto(e)?'':'<p class="nota" style="text-align:center;margin-top:12px">Conversa encerrada: o culto já passou.</p>'}`}

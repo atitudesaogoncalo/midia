@@ -1,6 +1,7 @@
 // Peças de tela reutilizadas: ícones, avatar, chips, folha (janela de baixo), tela cheia, aviso rápido.
 import {$,esc,iniciais} from './util.js';
 import {E,T,pessoa} from './dados.js';
+import {equipDe} from './jogo.js';
 
 const I={
  casa:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
@@ -44,13 +45,25 @@ const I={
  calendario:'<path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5M8 15h2M14 15h2"/>',
  mao:'<path d="M8 12V6a1.500 1.500 0 013 0v5V4.500a1.500 1.500 0 013 0V11V6a1.500 1.500 0 013 0v8c0 4-2.500 7-6.500 7C7 21 5 18 4 14.500L3 12a1.500 1.500 0 012.800-1L8 14"/>',
  foguete:'<path d="M5 19c0-3 1-5 3-6l3 3c-1 2-3 3-6 3zM9 12c1-5 5-8 10-8 0 5-3 9-8 10zM14.500 9.500v0"/>',
- qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>'};
+ qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
+ raio:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+ trofeu:'<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M9 20h6M10 17h4"/>',
+ sacola:'<path d="M6 8h12l1 12H5zM9 8V7a3 3 0 016 0v1"/>'};
 export const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]||''}</svg>`;
 
 // Cor de uma pessoa = cor do primeiro time dela.
 const corDe=p=>{const k=((p&&p.times)||[]).find(t=>T(t));return k?T(k).cor:''};
-export function av(p,tam=''){if(typeof p=='string')p=pessoa(p)||{nome:p};p=p||{};const c=corDe(p);
- return`<span class="av ${tam}" ${c?`style="--c:${esc(c)}"`:''} title="${esc(p.nome||'')}">${esc(iniciais(p.nome))}${p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`}
+// O anel é o enfeite de borda que a pessoa está usando (loja do jogo): aparece em todo lugar em que o avatar dela aparece.
+export function av(p,tam=''){if(typeof p=='string')p=pessoa(p)||{nome:p};p=p||{};const c=corDe(p),a=equipDe(p).anel;
+ return`<span class="av ${tam}${a?' anel '+a:''}" ${c?`style="--c:${esc(c)}"`:''} title="${esc(p.nome||'')}">${esc(iniciais(p.nome))}${p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`}
+// Nome com os enfeites da pessoa (cor e selo). "t" é o texto a mostrar; sem ele, o nome inteiro. Devolve HTML já escapado.
+export function nome(p,t){if(typeof p=='string')p=pessoa(p);const q=equipDe(p),x=esc(t??(p&&p.nome)??'');
+ return(q.nome?`<span class="${q.nome}">${x}</span>`:x)+(q.selo?ic(q.selo=='selo-raio'?'raio':'camera','selo-i'):'')}
+// Confete curto ao confirmar presença, só para quem usa esse enfeite (e só no aparelho da pessoa). Quem pediu menos movimento no celular não vê.
+export function festejar(){if(equipDe(E.eu).festa!='festa-confete'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const K=['#ff7500','#ffc400','#48a1b1','#c3260f','#fff7d9'];let d=$('confete');if(d)d.remove();d=document.createElement('div');d.id='confete';d.setAttribute('aria-hidden','true');
+ d.innerHTML=Array.from({length:30},(_,i)=>`<i style="left:${Math.round(Math.random()*100)}%;--k:${K[i%K.length]};--x:${Math.round(Math.random()*120-60)}px;--r:${Math.round(Math.random()*720-360)}deg;--d:${(1+Math.random()*.9).toFixed(2)}s;--a:${(Math.random()*.25).toFixed(2)}s"></i>`).join('');
+ document.body.append(d);setTimeout(()=>d.remove(),2400)}
 export function avs(l,max=5){const v=l.slice(0,max),r=l.length-v.length;return`<span class="avs">${v.map(p=>av(p,'p')).join('')}${r>0?`<span class="av p mais">+${r}</span>`:''}</span>`}
 export const chipTime=k=>T(k)?`<span class="chip time" style="--c:${esc(T(k).cor)}">${esc(T(k).nome)}</span>`:'';
 export const ponto=k=>T(k)?`<i class="ponto" style="--c:${esc(T(k).cor)}"></i>`:'';
