@@ -39,7 +39,9 @@ service cloud.firestore {
       function alteraPessoa() {
         let p = papel();
         // Coordenação altera qualquer cadastro, menos o próprio papel e o próprio status (para não se trancar para fora).
-        return (p == 'admin' && (request.auth.uid != uid || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['papel', 'status'])))
+        // A coordenação altera o cadastro dos outros, menos os enfeites do jogo ("equip": só a própria pessoa, com o que comprou, ou o juiz).
+        return (p == 'admin' && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['equip'])
+                && (request.auth.uid != uid || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['papel', 'status'])))
           // Líder altera voluntário (time, funções, aprovar, pausar), sem mexer em papel.
           || (p == 'lider' && resource.data.papel == 'voluntario' && request.resource.data.papel == 'voluntario'
               && mudou(['times', 'funcoes', 'status', 'nome']) && nomeOk() && request.resource.data.status in ['pendente', 'ativo', 'bloqueado']);
