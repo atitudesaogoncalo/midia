@@ -16,6 +16,8 @@ service cloud.firestore {
     function ativo() { return logado() && papel() != 'nenhum'; }
     function lider() { return logado() && papel() in ['lider', 'admin']; }
     function admin() { return logado() && papel() == 'admin'; }
+    // Jogo (pontos, placar, loja): só o "juiz" lança pontos. A lista de juízes fica em config/jogo e só um juiz mexe nela.
+    function juiz() { return logado() && request.auth.uid in get(/databases/$(database)/documents/config/jogo).data.get('juizes', []); }
     function nomeOk() { return request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 40; }
     function mudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
 
@@ -42,13 +44,27 @@ service cloud.firestore {
           || (p == 'lider' && resource.data.papel == 'voluntario' && request.resource.data.papel == 'voluntario'
               && mudou(['times', 'funcoes', 'status', 'nome']) && nomeOk() && request.resource.data.status in ['pendente', 'ativo', 'bloqueado']);
       }
+      // Foto: a da conta Google da pessoa, ou uma miniatura JPEG pequena enviada pelo app (nada de endereço qualquer no avatar que o time inteiro carrega).
+      function fotoOk(f) {
+        return f is string && (f == ''
+          || (f.size() <= 500 && f.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*'))
+          || (f.size() <= 24000 && f.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));
+      }
+      // Enfeites em uso: cada lugar fica vazio ou com um item que a pessoa tem na carteira (o juiz tem todos).
+      function tem(x, itens) { return x is string && x.size() <= 30 && (x == '' || x in itens); }
+      function equipOk(e, uid) {
+        let j = juiz();
+        let itens = j ? {} : get(/databases/$(database)/documents/carteiras/$(uid)).data.get('itens', {});
+        return e is map && e.keys().hasOnly(['anel', 'nome', 'selo', 'fundo', 'tema', 'festa'])
+          && (j ? (e.get('anel', '') is string && e.get('nome', '') is string && e.get('selo', '') is string && e.get('fundo', '') is string && e.get('tema', '') is string && e.get('festa', '') is string)
+               : (tem(e.get('anel', ''), itens) && tem(e.get('nome', ''), itens) && tem(e.get('selo', ''), itens) && tem(e.get('fundo', ''), itens) && tem(e.get('tema', ''), itens) && tem(e.get('festa', ''), itens)));
+      }
       allow update: if logado() && (
-        // A própria pessoa: só nome, funções e foto.
-        (request.auth.uid == uid && mudou(['nome', 'funcoes', 'foto']) && nomeOk()
+        // A própria pessoa: nome, funções, foto e enfeites em uso.
+        (request.auth.uid == uid && mudou(['nome', 'funcoes', 'foto', 'equip']) && nomeOk()
           && request.resource.data.get('funcoes', []) is list && request.resource.data.get('funcoes', []).size() <= 8
-          && request.resource.data.get('foto', '') is string && request.resource.data.get('foto', '').size() <= 500
-          // foto só da conta Google da pessoa (nada de endereço qualquer no avatar que o time inteiro carrega)
-          && (request.resource.data.get('foto', '') == '' || request.resource.data.get('foto', '').matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')))
+          && fotoOk(request.resource.data.get('foto', ''))
+          && (request.resource.data.get('equip', {}) == resource.data.get('equip', {}) || equipOk(request.resource.data.get('equip', {}), uid)))
         || alteraPessoa());
       allow delete: if logado() && request.auth.uid != uid && admin();
     }
@@ -65,7 +81,10 @@ service cloud.firestore {
     match /eventos/{id} {
       // Formato da resposta de cada pessoa (campo r.<uid>).
       function respOk(x) {
-        return x is map && x.keys().hasOnly(['vai', 'sub', 'motivo', 'fotos', 'videos', 'chegou', 'silencio'])
+        return x is map && x.keys().hasOnly(['vai', 'sub', 'motivo', 'fotos', 'videos', 'chegou', 'silencio', 'em', 'fotosEm', 'videosEm'])
+          && (!('em' in x) || x.em is number)
+          && (!('fotosEm' in x) || x.fotosEm is number)
+          && (!('videosEm' in x) || x.videosEm is number)
           && (!('chegou' in x) || x.chegou is number)
           && (!('silencio' in x) || x.silencio is bool)
           && (!('vai' in x) || x.vai is bool)
@@ -214,7 +233,54 @@ service cloud.firestore {
     // config/times (nomes e cores dos times) pode ser lido por quem está se cadastrando; o resto só por quem já foi aprovado.
     match /config/{id} {
       allow read: if logado() && (id == 'times' || ativo());
-      allow write: if admin();
+      // config/jogo: a coordenação cria uma vez, já com quem criou como único juiz. Depois só um juiz altera, e ninguém apaga.
+      allow create: if id == 'jogo' ? (admin() && request.resource.data.juizes == [request.auth.uid]) : admin();
+      allow update: if id == 'jogo' ? (logado() && request.auth.uid in resource.data.get('juizes', []) && request.resource.data.juizes is list && request.resource.data.juizes.size() > 0) : admin();
+      allow delete: if id != 'jogo' && admin();
+    }
+
+    // ---- Jogo
+    // Livro de pontos: cada linha é um lançamento (pontos de um culto ou um bônus). Só o juiz cria; ninguém altera nem apaga.
+    match /lancamentos/{id} {
+      allow read: if logado() && (resource.data.uid == request.auth.uid || juiz());
+      allow create: if juiz() && request.resource.data.uid is string && request.resource.data.por == request.auth.uid
+        && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 100;
+      allow update, delete: if false;
+    }
+    // Carteira: quanto a pessoa ganhou (só o juiz mexe) e o que gastou na loja. A pessoa só consegue comprar:
+    // um item por vez, pelo preço da tabela abaixo, sem passar do que ganhou. Não dá para devolver nem apagar item.
+    match /carteiras/{uid} {
+      function precos() {
+        return {'anel-duplo': 25, 'selo-camera': 30, 'nome-cor': 40, 'selo-raio': 60, 'festa-confete': 70, 'anel-visor': 80,
+                'fundo-grade': 90, 'nome-ouro': 120, 'tema-noite': 150, 'anel-brilho': 200, 'anel-aurora': 320, 'anel-extra': 450};
+      }
+      function compra() {
+        let n = request.resource.data;
+        let o = resource.data;
+        let it = n.get('ultima', '');
+        let novos = n.get('itens', {}).diff(o.get('itens', {}));
+        return mudou(['gasto', 'itens', 'ultima'])
+          && n.gasto is int && n.gasto <= o.get('ganho', 0)
+          && novos.removedKeys().size() == 0 && novos.changedKeys().size() == 0
+          && novos.addedKeys().size() == 1 && novos.addedKeys().hasOnly([it])
+          && it in precos()
+          && n.itens[it] == precos()[it]
+          && n.gasto == o.get('gasto', 0) + precos()[it];
+      }
+      allow read: if logado() && (request.auth.uid == uid || juiz());
+      allow create: if juiz();
+      allow update: if juiz() || (logado() && request.auth.uid == uid && compra());
+      allow delete: if false;
+    }
+    // Placar da temporada (times e os 5 primeiros) e a marca de "culto fechado": o time lê, só o juiz grava.
+    match /placar/{id} {
+      allow read: if ativo();
+      allow write: if juiz();
+    }
+    match /fechamentos/{id} {
+      allow read: if ativo();
+      allow create: if juiz();
+      allow update, delete: if false;
     }
 
     // Atividade recente: o que a liderança fez (quem, o quê, quando). Só a liderança lê; ninguém edita.
