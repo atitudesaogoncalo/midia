@@ -1,6 +1,6 @@
 // Área de admin: números, pessoas (aprovar, papéis, pausar, remover), times, conteúdo e ajustes.
-import {$,esc,fmt,mes3,plural,primeiro,lista,zap,base,link,id6,ha,ir} from '../util.js';
-import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,nomeFuncao,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou} from '../dados.js';
+import {$,esc,fmt,curto,semana,mes3,plural,primeiro,lista,zap,base,link,id6,ha,ir} from '../util.js';
+import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,nomeFuncao,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou,proximoDia,oQueFalta} from '../dados.js';
 import {CATS,PADRAO} from '../guias.padrao.js';
 import {acoes} from '../nuvem.js';
 import {ic,av,chip,ponto,topo,sec,linha,opcao,vazio,folha,fechar,cheia,toast,erroTela,confirmar,euBt} from '../ui.js';
@@ -25,12 +25,15 @@ function jogoBloco(){if(E.jogo===null)return admin()?bloco('','trofeu','Jogo: co
  // começo que parou no meio (sem internet, por exemplo): dá para terminar sem dar o bônus duas vezes
  if(!E.jogo.fundador)return bloco('','trofeu','Jogo: terminar o começo','Falta dar o bônus a todo mundo','data-a="jcomecar"','acc');
  const n=paraFechar().length;return n||temporadaAcabou()?bloco('admin/fechar','trofeu',`Fechar cultos (${n})`,n?'Lançar os pontos do jogo':'A temporada terminou','','acc'):''}
+// ---- "o próximo culto está resolvido?": verde, ou a lista do que falta; cada linha abre onde se resolve
+function resolvido(){const l=proximoDia();if(!l.length)return'';const x=l.map(e=>[e,oQueFalta(e)]),n=x.reduce((s,[,f])=>s+f.length,0),dt=l[0].dt,dia=`${semana(dt)}, ${curto(dt)}`;
+ return`<div class="cartao" id="resolvido" style="margin-top:12px"><div class="fila"><span class="icone ${n?'amb':'ok'}">${ic(n?'relogio':'certo')}</span><div class="cresce"><b>${n?`${dia}: ${plural(n,'falta','faltam')} ${n} ${plural(n,'coisa','coisas')}`:`${dia} está resolvido`}</b>${n?'':'<p class="mut peq">Time confirmado, funções definidas, briefing e pasta prontos.</p>'}</div></div>${x.filter(([,f])=>f.length).map(([e,f])=>`<h3 style="font-size:14px;color:var(--mut);font-weight:550;margin:12px 0 0">${esc(e.nome)}, ${esc(rotuloTimes(e))}</h3>${f.map(i=>`<a class="lin" style="min-height:44px" href="#ev/${esc(e.id)}/${i.aba}"><span class="tx"><b style="font-weight:500">${esc(i.t)}</b></span>${ic('seta')}</a>`).join('')}`).join('')}</div>`}
 // ---- início da área
 function hub(){const A=admin(),n=numeros(),fut=n.fut.slice(0,3);
  let h=topo('Área de admin',{acoes:euBt()});
  h+=`<div class="tiles"><a class="tile" href="#admin/pessoas" style="text-decoration:none"><b>${E.gente.length}</b><span>Cadastrados</span></a><a class="tile" href="#admin/pessoas" data-a="filtro" data-f="pend" style="text-decoration:none"><b>${E.pend.length}</b><span>Para aprovar</span></a><a class="tile" href="#admin/pessoas" data-a="filtro" data-f="semtime" style="text-decoration:none"><b>${semTime().length}</b><span>Sem time</span></a></div>`;
- h+=sec('Próximos cultos',`<a href="#escala">Ver a escala</a>`)+(fut.length?`<div class="lista">${fut.map(e=>{const s=situ(e),t=s.s+s.n+s.f,x=[s.s?`${s.s} ${plural(s.s,'confirmou','confirmaram')}`:'',s.n?`${s.n} não ${plural(s.n,'vai','vão')}`:'',s.f?`${s.f} sem resposta`:''].filter(Boolean).join(', ');
-   return`<a class="lin" href="#ev/${esc(e.id)}" style="align-items:flex-start"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${esc(e.nome)}<span class="mut" style="font-weight:400"> · ${esc(rotuloTimes(e))}</span></b>${t?`<span class="segb">${s.s?`<i class="s" style="flex:${s.s}"></i>`:''}${s.n?`<i class="n" style="flex:${s.n}"></i>`:''}${s.f?`<i class="f" style="flex:${s.f}"></i>`:''}</span>`:''}<small>${x||(e.todos?'Aberto. Ninguém respondeu ainda.':'Ninguém com conta nessa escala.')}</small></span></a>`}).join('')}</div><p class="leg"><span><i class="s"></i>Confirmou</span><span><i class="n"></i>Não vai</span><span><i class="f"></i>Sem resposta</span></p>`:vazio('agenda','Nenhum culto marcado','',`<button class="bt m" data-a="novoev" style="margin-top:8px">${ic('mais','p')}Criar evento</button>`));
+ h+=resolvido()+sec('Próximos cultos',`<a href="#escala">Ver a escala</a>`)+(fut.length?`<div class="lista">${fut.map(e=>{const s=situ(e),t=s.s+s.n+s.f,x=[s.s?`${s.s} ${plural(s.s,'confirmou','confirmaram')}`:'',s.n?`${s.n} não ${plural(s.n,'vai','vão')}`:'',s.f?`${s.f} sem resposta`:''].filter(Boolean).join(', ');
+   return`<a class="lin" href="#ev/${esc(e.id)}/equipe" style="align-items:flex-start"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${esc(e.nome)}<span class="mut" style="font-weight:400"> · ${esc(rotuloTimes(e))}</span></b>${t?`<span class="segb">${s.s?`<i class="s" style="flex:${s.s}"></i>`:''}${s.n?`<i class="n" style="flex:${s.n}"></i>`:''}${s.f?`<i class="f" style="flex:${s.f}"></i>`:''}</span>`:''}<small>${x||(e.todos?'Aberto. Ninguém respondeu ainda.':'Ninguém com conta nessa escala.')}</small></span></a>`}).join('')}</div><p class="leg"><span><i class="s"></i>Confirmou</span><span><i class="n"></i>Não vai</span><span><i class="f"></i>Sem resposta</span></p>`:vazio('agenda','Nenhum culto marcado','',`<button class="bt m" data-a="novoev" style="margin-top:8px">${ic('mais','p')}Criar evento</button>`));
  h+=sec('Ferramentas')+`<div class="grade">
 ${jogoBloco()}
 ${bloco('admin/pessoas','gente','Pessoas',E.pend.length?`${E.pend.length} para aprovar`:'Aprovar, papéis e acesso','',E.pend.length?'acc':'')}
@@ -39,7 +42,7 @@ ${bloco('recados/mural','megafone','Recado no mural','Avisa o time todo ou um ti
 ${bloco('admin/numeros','lista','Números','Presença e entrega de material')}
 ${A?bloco('admin/times','ajuste','Times','Nomes, cores, líderes'):''}
 ${A?bloco('admin/guias','livro','Guias','Criar, editar e esconder'):''}
-${A?bloco('admin/ajustes','lapis','Ajustes do app','Guia do dia, funções, atalhos'):''}
+${A?bloco('admin/ajustes','lapis','Ajustes do app','O que fazer, funções, atalhos'):''}
 ${pastas.ligado()&&semPasta().length?bloco('','video','Pastas do Drive',`Criar a pasta de vídeos de ${semPasta().length} ${plural(semPasta().length,'evento','eventos')}`,'data-a="pastas"'):''}
 ${bloco('','qr','Convidar','QR code e link do app','data-a="convidar"')}
 ${bloco('','pessoa','Ver como voluntário','O app sem as ferramentas de líder','data-a="previa"')}
@@ -129,7 +132,7 @@ function telaNumeros(){const n=numeros(),pr=presencas(),com=pr.filter(x=>x.e),se
 function telaGuias(){const m=new Map(PADRAO.map(g=>[g.id,g]));for(const g of E.guias)m.set(g.id,{...(m.get(g.id)||{}),...g});const l=[...m.values()].filter(g=>g.titulo);
  return topo('Guias',{volta:'admin',acoes:`<button class="bt m p" data-a="novoguia">${ic('mais','p')}Novo</button>`})+`<div class="lista">${l.map(g=>`<button class="lin" data-a="guia" data-g="${esc(g.id)}"><span class="icone">${ic(g.oculto?'cadeado':'papel')}</span><span class="tx"><b>${esc(g.titulo)}</b><small>${esc((CATS.find(c=>c[0]==g.cat)||[,'Outros'])[1])}${g.oculto?'. Escondido':''}</small></span>${g.oculto?'<span class="lk peq">Mostrar</span>':ic('seta')}</button>`).join('')}</div>`}
 function telaAjustes(){return topo('Ajustes do app',{volta:'admin'})+`<div class="lista">
-${linha({attrs:'data-a="echeck"',icone:'lista',titulo:'Guia do dia (checklist)',sub:`${checklist().flatMap(g=>g.itens).length} itens em ${checklist().length} partes`})}
+${linha({attrs:'data-a="echeck"',icone:'lista',titulo:'Lista do que fazer',sub:`${checklist().flatMap(g=>g.itens).length} itens em ${checklist().length} partes`})}
 ${linha({attrs:'data-a="efun"',icone:'camera',titulo:'Funções',sub:esc(lista(funcoes().map(f=>f.nome)))})}
 ${linha({attrs:'data-a="ecapa"',icone:'imagem',titulo:'Foto da tela inicial',sub:E.config.capa?'Foto definida. Toque para trocar':'Uma foto do time no cartão do próximo culto'})}
 ${linha({attrs:'data-a="eatalhos"',icone:'link',titulo:'Atalhos da tela inicial',sub:atalhos().length?esc(lista(atalhos().map(a=>a.nome))):'Nenhum. Ex.: Lightroom, Drive, Instagram'})}
@@ -157,7 +160,7 @@ export const ao={...fechar_.ao,
  novoguia:()=>editarGuia(null),
  guia:b=>{const id=b.dataset.g,g=E.guias.find(x=>x.id==id);if(g&&g.oculto)return acoes.salvarGuia(id,{oculto:false}).then(()=>toast('Guia de volta'));
   const m={...(PADRAO.find(x=>x.id==id)||{}),...(g||{})};editarGuia(m)},
- echeck:()=>texto('Guia do dia','Uma linha por item. Comece com # para abrir uma parte',checklist().map(g=>'# '+g.grupo+'\n'+g.itens.join('\n')).join('\n'),'Exemplo: "# Antes do culto" e, embaixo, um item por linha.',
+ echeck:()=>texto('Lista do que fazer','Uma linha por item. Comece com # para abrir uma parte',checklist().map(g=>'# '+g.grupo+'\n'+g.itens.join('\n')).join('\n'),'Exemplo: "# Antes do culto" e, embaixo, um item por linha. Item com a palavra "foto" aparece para quem fotografa, e com "stories" para quem faz stories. Para escolher você mesmo, comece a linha com [Fotografia], [Stories] ou [Todos].',
   async v=>{const l=[];for(const s of v.split('\n').map(x=>x.trim()).filter(Boolean)){if(s[0]=='#')l.push({grupo:s.replace(/^#\s*/,''),itens:[]});else{if(!l.length)l.push({grupo:'Checklist',itens:[]});l[l.length-1].itens.push(s)}}
    const ok=l.filter(g=>g.itens.length);if(!ok.length)throw{mensagem:'Escreva pelo menos um item.'};await acoes.config({checklist:ok});toast('Checklist salvo')}),
  efun:()=>texto('Funções','Uma função por linha',funcoes().map(f=>f.nome).join('\n'),'É o que a pessoa marca em "O que você faz".',

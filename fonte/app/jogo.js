@@ -1,11 +1,11 @@
 // Jogo: pontos por culto, placar da temporada e loja de enfeites.
 // Aqui ficam só as contas e as consultas (nada grava no banco): quem grava é o fluxos.js, e só o juiz lança ponto.
-import {E,EV,T,num,pessoa,cobre,temFotos,quemServe} from './dados.js';
+import {E,EV,T,num,pessoa,cobre,temFotos,quemServe,funcaoNo,entregaDe} from './dados.js';
 import {faltam,iso,hoje,dataDe} from './util.js';
 
 // Quanto vale cada critério de um culto. Base (até 20): serviu, prazo, horário e envio. Extras: cobriu e convocação geral.
 export const PTS={serviu:10,prazo:2,horario:3,envio:5,cobriu:6,especial:5},FUNDADOR=30,META=85;
-export const ROT={serviu:'Serviu',prazo:'Prazo',horario:'Horário',envio:'Envio',cobriu:'Cobriu',especial:'Geral'};
+export const ROT={serviu:'Serviu',prazo:'Respondeu no prazo',horario:'Chegou no horário',envio:'Enviou o material',cobriu:'Cobriu um colega',especial:'Convocação geral'};
 // Catálogo da loja. Ids e preços são os mesmos da tabela precos() em firestore.rules: mudou aqui, tem que mudar lá.
 export const ITENS=[
  {id:'anel-duplo',lugar:'anel',nome:'Anel duplo',preco:25,desc:'Borda dupla na sua foto.'},
@@ -42,7 +42,9 @@ export const proximaTemporada=()=>{const d=dataDe(temporada().ate);d.setDate(d.g
 export const temEnvio=e=>temFotos(e)||!!e.drive;
 // Envio: quem fotografa sobe as fotos, quem faz stories sobe os vídeos. Basta ter marcado, no prazo, o que é da função da pessoa
 // (uma das duas, se ela faz as duas). Sem função no cadastro, vale qualquer um dos dois. O juiz corrige na hora de fechar.
+// Quando o líder definiu a função naquele culto, vale ela, e a pessoa precisa ter enviado tudo o que é dela.
 function enviou(e,uid,r,ate,cedo){const fz=((pessoa(uid)||{}).funcoes)||[],f=temFotos(e)&&r.fotos===true&&cedo(r.fotosEm,ate),v=!!e.drive&&r.videos===true&&cedo(r.videosEm,ate);
+ if(funcaoNo(e,uid).length){const t=entregaDe(e,uid);if(t.fotos||t.videos)return(!t.fotos||f)&&(!t.videos||v)}
  const qf=temFotos(e)&&fz.includes('fotografia'),qv=!!e.drive&&fz.includes('stories');
  return qf||qv?(qf&&f)||(qv&&v):f||v}
 // O que o app já sabe sobre uma pessoa num culto. O juiz confere e pode trocar cada critério antes de fechar.

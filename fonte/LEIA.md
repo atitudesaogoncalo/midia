@@ -71,3 +71,9 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - Não fala com o banco, com o servidor de notificações nem com o Drive, e não grava nada no aparelho. Recarregar a página recomeça do zero.
 - Gerar: `node fonte/build.mjs --demo`. Conferir: `python3 fonte/testes/demo.py`. Rodar de novo a cada versão do app.
 - No código, `DEMO` (definido no build) separa o que muda na demonstração.
+
+## Função de cada um por culto (versão 18)
+- O líder define em cada culto: aba Equipe > "Definir quem faz o quê". Fica em `eventos/<id>.func = {uid:['fotografia','stories']}` (só a liderança grava, pela regra que já existia). Quem cobre alguém herda a função até o líder mudar.
+- A função decide a lista "O que fazer" (`listaDe`), o que aparece na aba Envio (`entregaDe`) e o ponto "Enviou o material" do jogo. Sem função definida, vale a lista do time inteiro, com um aviso.
+- Item da lista: a palavra "foto" manda para Fotografia e "stories" para Stories; `[Fotografia]`, `[Stories]` ou `[Todos]` no começo da linha decide na mão.
+- Admin > cartão do próximo dia de culto (`proximoDia`, `oQueFalta`): verde ou a lista do que falta.

@@ -27,11 +27,11 @@ export function banco(){
   u12:p('Joana',['manha'],[],'voluntario','pendente')},
  eventos:{
   a1:ev(ult-7,'Manhã','09:00','10:00',['manha'],{drive,r:{u5:foi(ult-7,'08:55',{videos:true}),u6:foi(ult-7,'09:20',{fotos:true})}}),
-  a2:ev(ult-7,'Noite','17:00','18:00',['inc'],{drive,r:{u2:foi(ult-7,'16:58',{videos:true}),u3:foi(ult-7,'16:50',{fotos:true,videos:true}),u4:nao({sub:'u8',motivo:''}),u8:foi(ult-7,'17:02',{fotos:true})}}),
+  a2:ev(ult-7,'Noite','17:00','18:00',['inc'],{drive,func:{u2:['stories'],u3:['stories'],u4:['fotografia']},r:{u2:foi(ult-7,'16:58',{videos:true}),u3:foi(ult-7,'16:50',{fotos:true,videos:true}),u4:nao({sub:'u8',motivo:''}),u8:foi(ult-7,'17:02',{fotos:true})}}),
   b1:ev(ult,'Manhã','09:00','10:00',['sent'],{drive,r:{u7:foi(ult,'08:57',{videos:true}),u8:foi(ult,'09:01',{fotos:true}),u1:sim()}}),
   b2:ev(ult,'Noite','17:00','18:00',['ecos'],{drive,r:{u9:foi(ult,'16:55',{fotos:true}),u10:sim(),u11:nao()}}),
   c1:ev(prox,'Manhã','09:00','10:00',['manha'],{r:{u5:sim(),u6:sim()}}),
-  c2:ev(prox,'Noite','17:00','18:00',['inc'],{drive,brief:['Culto de Santa Ceia.','Stories: chegada, louvor e um trecho da palavra.','Foto das famílias na saída, perto do painel.'],r:{u3:sim()}}),
+  c2:ev(prox,'Noite','17:00','18:00',['inc'],{drive,func:{u2:['stories'],u3:['fotografia']},brief:['Culto de Santa Ceia.','Stories: chegada, louvor e um trecho da palavra.','Foto das famílias na saída, perto do painel.'],r:{u3:sim()}}),
   d1:ev(prox+7,'Manhã','09:00','10:00',['sent'],{r:{u8:sim()}}),
   d2:ev(prox+7,'Noite','17:00','18:00',['ecos'],{r:{u11:nao()}}),
   e1:ev(prox+13,'Batismo','14:00','15:00',[],{todos:true,brief:['Quem puder ajudar, toque em "Eu vou".'],r:{u9:sim()}}),
@@ -55,7 +55,7 @@ if(DEMO){const QUEM={voluntario:'u2',dia:'u2',lider:'u3',coordenacao:'u1'},$=i=>
  const hm=t=>{const d=new Date(Math.min(t,new Date(soma(0)+'T23:30').getTime()));return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
  const ver=k=>{const d=window.__demo,B=d.B;if(!QUEM[k])k='voluntario';$('demoq').value=k;zerarDemo();
   if(k=='voluntario')delete B.eventos.hoje;
-  if(k=='dia'){if(!B.eventos.hoje)B.eventos.hoje={nome:'Culto especial',data:soma(0),chegada:hm(Date.now()+30*6e4),culto:hm(Date.now()+90*6e4),times:['inc'],pessoas:[],todos:false,brief:['Chegar e orar com a intercessão.','Stories da chegada antes de o culto começar.'],lightroom:'',drive:'https://drive.google.com/drive/folders/exemplo',r:{u2:{vai:true,em:Date.now()-5*D},u3:{vai:true,em:Date.now()-5*D,chegou:Date.now()-6e5}}}}
+  if(k=='dia'){if(!B.eventos.hoje)B.eventos.hoje={nome:'Culto especial',data:soma(0),chegada:hm(Date.now()+30*6e4),culto:hm(Date.now()+90*6e4),times:['inc'],pessoas:[],todos:false,brief:['Chegar e orar com a intercessão.','Stories da chegada antes de o culto começar.'],lightroom:'',drive:'https://drive.google.com/drive/folders/exemplo',func:{u2:['stories'],u3:['fotografia'],u4:['fotografia']},r:{u2:{vai:true,em:Date.now()-5*D},u3:{vai:true,em:Date.now()-5*D,chegou:Date.now()-6e5}}}}
   d.como(QUEM[k]);ir('inicio')};
  $('demoq').onchange=e=>ver(e.target.value);$('demor').onclick=()=>location.reload();
  // ?ver=lider abre direto nesse papel

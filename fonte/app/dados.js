@@ -1,5 +1,5 @@
 // Estado do app e tudo que se calcula a partir dele. Quem grava no banco é o nuvem.js.
-import {store,hhmm,dataDe,hoje,faltam,link,primeiro} from './util.js';
+import {store,hhmm,dataDe,hoje,faltam,link,primeiro,lista} from './util.js';
 
 export const E={
  fase:'carregando', // carregando | fora | cadastro | pendente | bloqueado | dentro | semrede
@@ -44,6 +44,21 @@ export const checklist=()=>Array.isArray(E.config.checklist)&&E.config.checklist
 export const capa=()=>link(E.config.capa);
 export const atalhos=()=>Array.isArray(E.config.atalhos)?E.config.atalhos.filter(a=>a&&a.nome&&link(a.url)):[];
 
+// ---- função de cada pessoa num culto: quem define é o líder, a cada escala (no time todo mundo faz um pouco de tudo).
+// evento.func = {uid:['fotografia',...]}. Quem cobre alguém herda a função dela, até o líder definir outra.
+export function funcaoNo(e,u){const ok=l=>(Array.isArray(l)?l:[]).filter(nomeFuncao),l=ok(e.func[u]);if(l.length)return l;const o=cobre(e,u);return o?ok(e.func[o]):[]}
+export const nomesFuncao=l=>l.map(nomeFuncao).filter(Boolean).join(' e ');
+// Item da lista do que fazer: vale para uma função quando começa com [Fotografia] ou [Stories]; sem isso, as palavras "foto" e "stories" decidem. O resto é de todo mundo.
+export function itemDe(x){const m=/^\[([^\]]+)\]\s*(.+)$/.exec(x);
+ if(m){const f=funcoes().find(f=>f.nome.toLowerCase()==m[1].trim().toLowerCase());return{txt:m[2],func:f?f.id:''}}
+ const tem=id=>!!nomeFuncao(id);return{txt:x,func:/\bfotos?\b/i.test(x)&&tem('fotografia')?'fotografia':/\bstor(y|ies)\b/i.test(x)&&tem('stories')?'stories':''}}
+// A lista de um culto para mim: com função definida, só o que é meu; sem função, a lista do time inteiro.
+export function listaDe(e){const f=E.eu?funcaoNo(e,E.eu.uid):[];if(!f.length)return checklist();
+ return checklist().map(g=>({grupo:g.grupo,itens:g.itens.filter(x=>{const i=itemDe(x);return!i.func||f.includes(i.func)})})).filter(g=>g.itens.length)}
+// O que esta pessoa entrega neste culto: fotografia entrega fotos; as outras funções entregam vídeos. Sem função definida, vale o que o culto tiver.
+export function entregaDe(e,u){const f=funcaoNo(e,u),tf=temFotos(e),tv=!!e.drive;if(!f.length)return{fotos:tf,videos:tv};
+ return{fotos:tf&&f.includes('fotografia'),videos:tv&&f.some(x=>x!='fotografia')}}
+
 // ---- pessoas
 export const lider=()=>!E.previa&&!!E.eu&&['lider','admin'].includes(E.eu.papel);
 export const admin=()=>!E.previa&&!!E.eu&&E.eu.papel=='admin';
@@ -71,6 +86,7 @@ const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),no
  quem:Array.isArray(x.quem)?x.quem.filter(p=>p&&typeof p=='object'&&p.nome).map(p=>({...(p.id?{id:String(p.id)}:{}),nome:String(p.nome),...(p.por?{por:String(p.por)}:{})})):null,
  brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:link(x.drive),lr:link(x.lightroom),album:String(x.album||'').replace(/\s+/g,' ').trim().slice(0,80),
  // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
+ func:x.func&&typeof x.func=='object'&&!Array.isArray(x.func)?x.func:{},
  r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v))),
  // conversa do evento: quantas mensagens já teve e um resumo da última (o texto das mensagens fica em eventos/<id>/chat)
  chatN:num(x.chat&&x.chat.n),chatUlt:x.chat&&typeof x.chat=='object'?{nome:String(x.chat.nome||'').slice(0,40),texto:String(x.chat.ult||'').slice(0,90),de:String(x.chat.de||'')}:null});
@@ -129,7 +145,7 @@ const ALBUM_DESDE='2026-12-25';
 export const temFotos=e=>!!e.lr||e.data>=ALBUM_DESDE;
 export const temMaterial=e=>temFotos(e)||!!e.drive;
 export const albumDe=e=>e.album||`${e.data} ${e.nome}`;
-export function materialPendente(e){const r=resposta(e);return!!((temFotos(e)&&!r.fotos)||(e.drive&&!r.videos))}
+export function materialPendente(e){const r=resposta(e),t=entregaDe(e,E.eu?E.eu.uid:'');return(t.fotos&&!r.fotos)||(t.videos&&!r.videos)}
 
 // ---- recados e avisos
 // Contador que vem do banco entra na tela sempre como número inteiro (nunca como texto).
@@ -164,7 +180,25 @@ export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
  if(!(eu.funcoes||[]).length)l.push({tipo:'perfil',rota:'perfil'});
  if(lider()){if(E.pend.length)l.push({tipo:'aprovar',n:E.pend.length,rota:'admin/pessoas'});
   const prox=futuros().filter(e=>faltam(e.dt)<=7).find(e=>faltaResponder(e).some(p=>p.id!=eu.uid));
-  if(prox)l.push({tipo:'cobrar',ev:prox,n:faltaResponder(prox).filter(p=>p.id!=eu.uid).length,rota:'ev/'+prox.id})}
+  if(prox)l.push({tipo:'cobrar',ev:prox,n:faltaResponder(prox).filter(p=>p.id!=eu.uid).length,rota:'ev/'+prox.id+'/equipe'});
+  // funções por definir, na semana do culto que a pessoa lidera
+  const sf=futuros().filter(e=>faltam(e.dt)<=6&&lideresDe(e).includes(eu.uid)).find(e=>semFuncao(e).length);
+  if(sf)l.push({tipo:'funcoes',ev:sf,rota:'ev/'+sf.id+'/equipe'})}
+ return l}
+
+// Confirmados que ainda não sabem o que vão fazer.
+export const semFuncao=e=>quemServe(e).filter(p=>p.id&&situacao(e,p)=='sim'&&!funcaoNo(e,p.id).length);
+// "O próximo culto está resolvido?": o que falta em cada culto do próximo dia de escala. A coordenação vê todos; o líder, os dele.
+export function proximoDia(){const eu=E.eu,f=futuros(),meus=eu&&eu.papel=='admin'?f:f.filter(e=>lideresDe(e).includes(eu.uid)),l=meus.length?meus:f;return l.length?l.filter(e=>e.data==l[0].data):[]}
+export function oQueFalta(e){const q=quemServe(e),n=l=>lista(l.map(p=>primeiro(p.nome))),l=[],sit=k=>q.filter(p=>situacao(e,p)==k),esp=sit('espera'),sc=sit('semconta');
+ const vaga=sit('nao').filter(p=>{const s=e.r[p.id].sub;return!s||!pessoa(s)||(e.r[s]&&e.r[s].vai===false)}),sf=semFuncao(e);
+ if(!q.length)l.push({t:e.todos?'Ninguém confirmou ainda':'Ninguém escalado',aba:'equipe'});
+ if(esp.length)l.push({t:`Sem resposta: ${n(esp)}`,aba:'equipe'});
+ if(vaga.length)l.push({t:`Sem substituto: ${n(vaga)}`,aba:'equipe'});
+ if(sc.length)l.push({t:`Ainda sem conta no app: ${n(sc)}`,aba:'equipe'});
+ if(sf.length)l.push({t:`Falta definir a função: ${n(sf)}`,aba:'equipe'});
+ if(!e.brief.length)l.push({t:'Sem briefing',aba:'brief'});
+ if(!e.drive)l.push({t:'Sem pasta de vídeos no Drive',aba:'material'});
  return l}
 
 // ---- números do painel

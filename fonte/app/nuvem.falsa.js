@@ -84,6 +84,7 @@ export const acoes={
  pessoa:(id,p)=>E.eu.papel=='voluntario'||(E.eu.papel=='lider'&&'foto'in p)?nega():grava(()=>Object.assign(B.pessoas[id],p)),
  removerPessoa:id=>E.eu.papel!='admin'?nega():grava(()=>{delete B.pessoas[id]}),
  responder:(id,p)=>grava(()=>{const e=B.eventos[id];e.r[eu]={...(e.r[eu]||{}),...p}}),
+ funcoesEvento:(id,func)=>E.eu.papel=='voluntario'?nega():grava(()=>{B.eventos[id].func=copia(func)}),
  pastaEvento:(id,url)=>E.eu.papel=='voluntario'?nega():grava(()=>{B.eventos[id].drive=url}),
  salvarEvento:(id,d)=>E.eu.papel=='voluntario'?nega():ok().then(()=>{if(!id){id=novoId('n');B.eventos[id]={...d,r:{}}}else Object.assign(B.eventos[id],d);sinc();return id}),
  excluirEvento:id=>grava(()=>{delete B.eventos[id]}),

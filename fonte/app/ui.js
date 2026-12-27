@@ -79,8 +79,8 @@ export const linha=({href='',attrs='',icone='',avatar='',titulo,sub='',fim=ic('s
 export const opcao=({attrs='',titulo,sub='',on=false,radio=false,antes=''})=>`<button type="button" class="op ${radio?'rd':''}" aria-pressed="${on}" ${attrs}>${antes}<span class="tx"><b>${titulo}</b>${sub?`<small>${sub}</small>`:''}</span><span class="cx">${ic('certo')}</span></button>`;
 
 // ---- folha: janela que sobe de baixo. Devolve o elemento do corpo para ligar eventos.
-export function folha(titulo,sub,html){const d=$('folha');
- d.innerHTML=`<h2>${esc(titulo)}</h2>${sub?`<p class="sub">${esc(sub)}</p>`:''}<div id="folhac">${html}</div><button class="bt f larga" data-fechar style="margin-top:8px">Fechar</button>`;
+export function folha(titulo,sub,html,sair='Fechar'){const d=$('folha');
+ d.innerHTML=`<h2>${esc(titulo)}</h2>${sub?`<p class="sub">${esc(sub)}</p>`:''}<div id="folhac">${html}</div><button class="bt f larga" data-fechar style="margin-top:8px">${esc(sair)}</button>`;
  d.querySelector('[data-fechar]').onclick=()=>d.close();d.setAttribute('aria-label',titulo);d.dataset.rota=location.hash;if(!d.open)d.showModal();d.scrollTop=0;return $('folhac')}
 export const fechar=()=>{if($('folha').open)$('folha').close()};
 // ---- tela cheia com "Cancelar | título | Salvar". aoSalvar devolve promessa; erro aparece no rodapé do formulário.
@@ -102,7 +102,7 @@ document.addEventListener('cancel',e=>{const d=e.target;if(d.id=='cheia'&&d.data
 let tt;export function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
  e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
 // Pergunta antes de ação que não tem volta.
-export function confirmar(titulo,texto,rotulo,perigo=true){return new Promise(r=>{const c=folha(titulo,texto,`<button class="bt ${perigo?'perigo':'p'} larga" id="simconf">${esc(rotulo)}</button>`);
+export function confirmar(titulo,texto,rotulo,perigo=true){return new Promise(r=>{const c=folha(titulo,texto,`<button class="bt ${perigo?'perigo':'p'} larga" id="simconf">${esc(rotulo)}</button>`,'Cancelar');
  let ok=false;$('simconf').onclick=()=>{ok=true;fechar()};$('folha').addEventListener('close',()=>r(ok),{once:true})})}
 // Mostra o retorno na hora (o banco guarda e envia depois se estiver sem internet) e só reclama se der erro de verdade.
 export function feito(p,msg){toast(navigator.onLine===false?'Sem conexão. Fica guardado e é enviado quando a internet voltar.':msg);Promise.resolve(p).catch(erroTela)}

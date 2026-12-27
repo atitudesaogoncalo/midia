@@ -1,6 +1,6 @@
 // Regras de negócio: o que acontece quando alguém confirma, avisa que não vai, publica um recado etc.
 // Cada fluxo grava no banco (nuvem.js) e dispara os avisos para quem precisa saber.
-import {E,EV,lider,lideresDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre,num} from './dados.js';
+import {E,EV,lider,lideresDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre,num,funcaoNo,nomesFuncao} from './dados.js';
 import {acoes} from './nuvem.js';
 import * as push from './push.js';
 import {store,curto,hr,hhmm,iso,semana,hoje,faltam} from './util.js';
@@ -27,7 +27,7 @@ export async function recusar(e,sub='',motivo=''){motivo=String(motivo).trim().s
  const p=acoes.responder(e.id,{vai:false,sub,motivo:'',...(resposta(e).vai===false?{}:{em:Date.now()})});
  if(!estava)return p;
  const eu=E.eu,l=lideresDe(e).map(u=>({para:u,tipo:'ausencia',titulo:`${eu.nome} não vai ${qd(e)}`,
-  texto:`${e.nome}, chegada ${hr(e.ch)}. ${sub?nomeDe(sub)+' cobre.':'Ainda sem substituto.'}${motivo?' Motivo: '+motivo:''}`,rota:'ev/'+e.id}));
+  texto:`${e.nome}, chegada ${hr(e.ch)}. ${sub?nomeDe(sub)+' cobre.':'Ainda sem substituto.'}${motivo?' Motivo: '+motivo:''}`,rota:'ev/'+e.id+'/equipe'}));
  if(cobria)l.push({para:cobria,tipo:'cobertura',titulo:`${eu.nome} não pode cobrir você ${qd(e)}`,texto:'Combine com outra pessoa ou avise a liderança.',rota:'ev/'+e.id});
  if(sub)l.push({para:sub,tipo:'cobertura',titulo:`Você entrou no lugar de ${eu.nome}`,texto:`${semana(e.dt)}, ${curto(e.dt)}. ${e.nome}, chegada ${hr(e.ch)}. Confirme no app.`,rota:'ev/'+e.id});
  // a resposta e os avisos entram juntos na fila: sem internet, os dois saem quando a rede voltar
@@ -57,6 +57,11 @@ export async function salvarEvento(antes,d){
    for(const p of q)if(p.id&&situacao(antes,p)!='nao'&&!l.some(a=>a.para==p.id))l.push({para:p.id,tipo:'brief',titulo:`Saiu o briefing de ${qd(e)}`,texto:d.brief[0].slice(0,140),rota:'ev/'+id})}}
  if(E.eu.papel!='voluntario')registrar(`${antes?'Editou':'Criou'} o evento ${d.nome} de ${curto(e.dt)}`);
  await avisar(l);return id}
+// Líder define o que cada um faz neste culto. Só quem teve a função mudada recebe aviso.
+export async function definirFuncoes(e,func){const l=[];
+ if(e.dt>=hoje())for(const p of quemServe(e)){if(!p.id||situacao(e,p)=='nao')continue;const n=func[p.id]||[];
+  if(n.length&&JSON.stringify([...n].sort())!=JSON.stringify([...funcaoNo(e,p.id)].sort()))l.push({para:p.id,tipo:'escala',titulo:`Sua função ${qd(e)}: ${nomesFuncao(n)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. A sua lista do que fazer está no app.`,rota:'ev/'+e.id+'/checklist'})}
+ await acoes.funcoesEvento(e.id,func);registrar(`Definiu as funções de ${e.nome}, ${curto(e.dt)}`);await avisar(l)}
 export const registrar=t=>acoes.registrar(t);
 // Excluir um evento que ainda vai acontecer avisa quem estava na escala.
 export async function excluirEvento(e){const l=e.dt>=hoje()?quemServe(e).filter(p=>p.id&&situacao(e,p)!='nao').map(p=>({para:p.id,tipo:'escala',titulo:`Cancelado: ${e.nome} de ${qd(e)}`,texto:'Esse evento saiu da escala.',rota:'escala'})):[];

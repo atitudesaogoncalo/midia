@@ -23,7 +23,7 @@ function mesa(e){const env=temEnvio(e),g=escalados(e),f=E.fechamentos[e.id];
  if(!g.length)return h+vazio('gente','Ninguém com conta nessa escala','Não há pontos para lançar neste culto.');
  let total=0;const crit=CRIT.filter(k=>k!='envio'||env);
  h+=g.map(p=>{const l=L[p.id],x=pontos(l,env);total+=x.pts;
-  return`<div class="cartao mesa" data-u="${esc(p.id)}"><div class="fila">${av(p.id,'p')}<b class="cresce">${esc(p.nome)}</b><b class="cond pts">${x.pts}</b></div><div class="crits">${crit.map(k=>`<button class="crit" data-a="jcrit" data-u="${esc(p.id)}" data-k="${k}" aria-pressed="${!!l[k]}" ${!l.serviu&&k!='serviu'&&k!='prazo'?'disabled':''}>${ROT[k]}<small>${PTS[k]}</small></button>`).join('')}${l.especial?`<span class="crit fixo">${ROT.especial}<small>${PTS.especial}</small></span>`:''}</div></div>`}).join('');
+  return`<div class="cartao mesa" data-u="${esc(p.id)}"><div class="fila">${av(p.id,'p')}<b class="cresce">${esc(p.nome)}</b><b class="cond pts">${x.pts}</b></div><div class="crits">${crit.map(k=>`<button class="crit" data-a="jcrit" data-u="${esc(p.id)}" data-k="${k}" aria-pressed="${!!l[k]}" ${!l.serviu&&k!='serviu'&&k!='prazo'?'disabled':''}>${ROT[k]}<small>${PTS[k]}</small></button>`).join('')}${l.especial?`<span class="crit fixo">${ROT.especial}<small>${PTS.especial}</small></span>`:''}</div>${!l.serviu&&l.prazo?`<p class="mut min" style="margin-top:10px">Não serviu, mas respondeu a tempo: ganha ${PTS.prazo} pontos.</p>`:''}</div>`}).join('');
  h+=`<p class="nota" style="margin:12px 0">O app já marcou o que sabe. Toque para corrigir. Depois de fechar, não dá para mudar.</p><button class="bt p larga" data-a="jfechar" ${E.carteiras&&!indo?'':'disabled'}>${indo?'Lançando...':`Fechar e lançar os pontos (${total})`}</button>`;
  return h}
 export const tela=([id])=>{const e=id&&ev(id);return e?mesa(e):lista()};
@@ -33,7 +33,7 @@ export const ao={
   // convocação geral acompanha o "serviu": não é um botão à parte
   if(k=='serviu')l.especial=l.serviu&&e.todos;aqui()},
  jfechar:async(b,[,id])=>{const e=ev(id);if(!e||indo||!juiz())return;const g=escalados(e),env=temEnvio(e),tot=g.reduce((n,p)=>n+pontos(L[p.id],env).pts,0),qt=g.filter(p=>pontos(L[p.id],env).pts>0).length;
-  if(!await confirmar(`Fechar ${e.nome} de ${curto(e.dt)}?`,`${tot} ${plural(tot,'ponto','pontos')} para ${qt} ${plural(qt,'pessoa','pessoas')}. Cada um recebe um aviso. Não dá para desfazer.`,'Fechar e lançar',false))return;
+  if(!await confirmar(`Fechar ${e.nome} de ${curto(e.dt)}?`,`${tot} ${plural(tot,'ponto','pontos')} para ${qt} ${plural(qt,'pessoa','pessoas')}. Cada um recebe um aviso. Não dá para desfazer.`,'Confirmar pontuação',false))return;
   indo=true;aqui();
   try{const r=await fluxo.fecharCulto(e,L);toast(`Culto fechado: ${r.total} ${plural(r.total,'ponto','pontos')} para ${r.n} ${plural(r.n,'pessoa','pessoas')}`);ir('admin/fechar')}
   catch(x){console.warn(x);toast(x&&x.code=='permission-denied'?'Só o juiz fecha o culto.':x&&x.code=='unavailable'?'Sem internet. Conecte para lançar os pontos.':'Não deu para fechar. Confira a internet e tente de novo.')}

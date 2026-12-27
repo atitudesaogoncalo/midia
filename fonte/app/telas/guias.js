@@ -1,6 +1,6 @@
 // Guias: trilha de quem está chegando (com progresso), guia de bolso no dia do culto e os guias por assunto.
 import {$,esc,store,faltam,plural,link,ir} from '../util.js';
-import {E,lider,admin,minhas,resposta,checklist} from '../dados.js';
+import {E,lider,admin,minhas,resposta,listaDe} from '../dados.js';
 import {CATS,PADRAO} from '../guias.padrao.js';
 import {acoes} from '../nuvem.js';
 import {ic,vazio,sec,cheia,toast,confirmar,euBt} from '../ui.js';
@@ -21,8 +21,8 @@ function corpo(l,x,hj){
  if(busca.trim()){const q=busca.trim().toLowerCase(),r=l.filter(g=>(g.titulo+' '+g.resumo+' '+g.corpo).toLowerCase().includes(q));
   return r.length?`<div class="lista" style="margin-top:14px">${r.map(cartao).join('')}</div>`:vazio('busca','Nada encontrado','Tente outra palavra.')}
  let h='';
- if(hj){const f=store.get('chk.'+x.id,[]),tot=checklist().flatMap(g=>g.itens),fe=tot.filter(i=>f.includes(i)).length;
-  h+=`<a class="heroi" href="#ev/${esc(x.id)}/checklist" style="text-decoration:none;margin-top:14px;--c:var(--ok)"><span class="rot"><b>${faltam(x.dt)==0?'Você serve hoje':'Você serve amanhã'}</b></span><div class="quando"><div><b>Guia do dia</b><span>O roteiro do antes, durante e depois. ${fe} de ${tot.length} feitos.</span></div></div><div class="barra ok" style="background:#ffffff26"><i style="width:${tot.length?fe/tot.length*100:0}%"></i></div></a>`}
+ if(hj){const f=store.get('chk.'+x.id,[]),tot=listaDe(x).flatMap(g=>g.itens),fe=tot.filter(i=>f.includes(i)).length;
+  h+=`<a class="heroi" href="#ev/${esc(x.id)}/checklist" style="text-decoration:none;margin-top:14px;--c:var(--ok)"><span class="rot"><b>${faltam(x.dt)==0?'Você serve hoje':'Você serve amanhã'}</b></span><div class="quando"><div><b>O que fazer</b><span>A sua lista de antes, durante e depois. ${fe} de ${tot.length} feitos.</span></div></div><div class="barra ok" style="background:#ffffff26"><i style="width:${tot.length?fe/tot.length*100:0}%"></i></div></a>`}
  const tr=l.filter(g=>g.cat=='comeco'),fe=tr.filter(g=>lido(g.id)).length,prox=tr.find(g=>!lido(g.id));
  if(tr.length&&prox)h+=`<div class="cartao" style="margin-top:14px"><div class="fila"><span class="icone acc">${ic('foguete')}</span><div class="cresce"><b>Começando no time</b><p class="mut peq">${fe} de ${tr.length} ${plural(tr.length,'passo','passos')} ${plural(fe,'feito','feitos')}</p></div></div><div class="barra" style="margin:12px 0"><i style="width:${fe/tr.length*100}%"></i></div><a class="bt p larga" href="#guia/${esc(prox.id)}">${fe?'Continuar':'Começar'}: ${esc(prox.titulo)}</a></div>`;
  for(const[k,nome,icone]of CATS){const g=l.filter(z=>z.cat==k);if(!g.length)continue;

@@ -67,16 +67,20 @@ try:
   chk('pendência de material aparece','Enviar fotos e vídeos' in t and 'Noite de 20/12' in t)
   g.click('a.lin:has-text("Enviar fotos e vídeos")');g.wait_for_timeout(300)
   chk('abre o culto na aba Envio, com o nome do álbum e o botão do Lightroom',g.evaluate('location.hash')=='#ev/e2/material' and 'Abrir o Lightroom' in T(g) and g.inner_text('#albnome')=='2026-12-20 Noite' and g.get_attribute('a:has-text("Abrir o Lightroom")','href')=='https://lightroom.adobe.com/launchlr' and 'Abrir pelo navegador' in T(g),T(g))
-  g.check('[data-k=fotos]');g.wait_for_timeout(300);ir(g,'inicio');chk('marcou enviado: pendência some','Enviar fotos e vídeos' not in T(g) and 'Tudo em dia' in T(g),T(g))
+  g.check('[data-k=fotos]');g.wait_for_timeout(300);ir(g,'inicio');chk('marcou enviado: pendência some','Enviar fotos e vídeos' not in T(g) and 'Precisa de você' not in T(g) and 'Tudo em dia' not in T(g) and 'Ler o briefing' in T(g,'.heroi'),T(g))
   # ---------- 2. não vou conseguir, com substituto e recado para o líder
-  ir(g,'ev/e7');chk('tela do culto com abas (Envio existe em todo culto novo, pelo álbum do Lightroom)',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Envio','Guia do dia'],g.locator('.seg button').all_inner_texts())
+  ir(g,'ev/e7');chk('tela do culto com abas (Envio existe em todo culto novo, pelo álbum do Lightroom)',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Envio','O que fazer'],g.locator('.seg button').all_inner_texts())
   ir(g,'ev/e7/material');chk('culto sem link nenhum: fotos pelo nome do álbum, sem botão de vídeo para voluntário',g.inner_text('#albnome')=='2027-01-03 Noite' and 'Abrir pelo navegador' not in T(g) and 'Vídeos' not in T(g) and 'cole o nome' in T(g),T(g));ir(g,'ev/e7/equipe')
   g.click('[data-a=naovou]');g.wait_for_timeout(300)
+  chk('não posso ir: diz que não precisa de substituto, e a lista começa fechada','Se ninguém pode cobrir você, tudo bem' in T(g,'#folha') and g.is_hidden('#rsl') and g.inner_text('#rgo')=='Avisar a liderança',T(g,'#folha'))
+  chk('abrir "não posso ir" não chama o teclado do celular',g.evaluate("document.activeElement.tagName")!='TEXTAREA',g.evaluate("document.activeElement.tagName"))
+  g.click('#rcob summary');g.wait_for_timeout(200)
   nomes=[x.split('\n')[0].strip() for x in g.locator('#rsl .op .tx').all_inner_texts()]
   chk('quem pode cobrir: só quem está fora da escala',nomes==['Bruna','Fabio','Isa','Raphael','Sandy'],nomes)
   chk('avisa quem recebe','Caio e Isa' in T(g,'#folha'),T(g,'#folha'))
-  g.click('#rsl [data-s=u3]');chk('exige marcar que combinou',g.is_disabled('#rgo') and g.inner_text('#rokt')=='Já combinei com Raphael')
-  g.check('#rokc');g.fill('#rmot','Viagem em família');g.click('#rgo');g.wait_for_timeout(400)
+  g.click('#rsl [data-s=u3]');chk('escolheu quem cobre: o botão diz o nome',g.inner_text('#rgo')=='Confirmar: Raphael me cobre',g.inner_text('#rgo'))
+  g.click('#rcob summary');g.wait_for_timeout(200);chk('fechou a lista: volta a ser só o aviso',g.inner_text('#rgo')=='Avisar a liderança');g.click('#rcob summary');g.click('#rsl [data-s=u3]')
+  g.fill('#rmot','Viagem em família');g.click('#rgo');g.wait_for_timeout(400)
   chk('troca feita: substituto ainda precisa confirmar','A liderança foi avisada' in toast(g) and 'Raphael ainda não confirmou que cobre você' in T(g) and 'Falta confirmar' in g.locator('.lin',has_text='No lugar de Daniel').inner_text(),T(g))
   chk('o motivo vai só no aviso, não fica no evento',g.evaluate("__t.B.eventos.e7.r.u2.motivo")=='' )
   chk('líderes receberam o aviso no app',any('Daniel não vai domingo, 03/01' in a and 'Raphael cobre.' in a and 'Viagem em família' in a for a in avisos(g,'u1')) and len(avisos(g,'u4'))==1,avisos(g,'u1'))
@@ -108,7 +112,7 @@ try:
   chk('avulso avisado',any(a.startswith('escala|Você foi escalado sábado, 09/01') for a in avisos(g,'u2')),avisos(g,'u2'))
   g.click('[data-a=editar]');g.wait_for_timeout(300);g.fill('#fb','Levar toalha extra\nFotos da família de cada batizando');g.click('#cheia summary:has-text("Link do álbum")');g.fill('#fl','lightroom.com/x');g.click('#cheia [data-salvar]');g.wait_for_timeout(300)
   chk('recusa link sem https',g.evaluate("document.getElementById('cheia').open"));g.fill('#fl','https://lightroom.adobe.com/shares/z');g.click('#cheia [data-salvar]');g.wait_for_timeout(500)
-  chk('brief salvo e aba Envio aparece',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Envio','Guia do dia'] and any(a.startswith('brief|Saiu o briefing de sábado, 09/01|Levar toalha extra') for a in avisos(g,'u2')),avisos(g,'u2'))
+  chk('brief salvo e aba Envio aparece',[x.strip() for x in g.locator('.seg button').all_inner_texts()]==['Equipe','Briefing','Envio','O que fazer'] and any(a.startswith('brief|Saiu o briefing de sábado, 09/01|Levar toalha extra') for a in avisos(g,'u2')),avisos(g,'u2'))
   g.click('[data-a=editar]');g.wait_for_timeout(300);g.click('#fx');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(500)
   chk('excluir pede confirmação e volta para a escala',g.evaluate('location.hash')=='#escala' and 'Evento excluído' in toast(g))
   # ---------- 5. escala
@@ -188,7 +192,7 @@ try:
   chk('recusar convite aberto não gera aviso de ausência',av0('u1')==n1,avisos(g,'u1'))
   como(g,'u1');ir(g,'admin');chk('painel: convite recusado não conta como "não vai"','não vai' not in g.locator('.lin,.cartao',has_text='Culto da Virada').first.inner_text().lower(),T(g)[:400])
   # troca: substituto recusa, quem pediu fica sabendo; depois "Agora eu vou" avisa liderança
-  como(g,'u2');ir(g,'ev/e7');g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rsl [data-s=u3]');g.check('#rokc');g.click('#rgo');g.wait_for_timeout(400)
+  como(g,'u2');ir(g,'ev/e7');g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rcob summary');g.click('#rsl [data-s=u3]');g.click('#rgo');g.wait_for_timeout(400)
   como(g,'u3');ir(g,'ev/e7');chk('substituto vê o pedido e ainda não está confirmado','Você entrou no lugar de Daniel' in T(g) and g.is_visible('[data-a=vou]'))
   g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rgo');g.wait_for_timeout(400)
   chk('substituto recusou: quem pediu recebe aviso',any('Raphael não pode cobrir você' in a for a in avisos(g,'u2')),avisos(g,'u2'))
@@ -244,7 +248,7 @@ try:
   ir(g,'inicio');chk('com notificação ligada o convite não aparece','Quer ser avisado no celular?' not in T(g))
   # avisos que saem para o celular dos outros
   limpa();ir(g,'ev/e7');g.click('[data-a=naovou]');g.wait_for_timeout(300);g.click('#rgo');g.wait_for_timeout(500)
-  e=env();chk('"não vou" avisa a liderança no celular',len(e)>=1 and all('u2' not in x['b']['para'] for x in e) and any('Daniel não vai' in x['b']['titulo'] for x in e) and e[0]['b']['rota']=='ev/e7' and e[0]['auth']=='Bearer teste.u2',e)
+  e=env();chk('"não vou" avisa a liderança no celular',len(e)>=1 and all('u2' not in x['b']['para'] for x in e) and any('Daniel não vai' in x['b']['titulo'] for x in e) and e[0]['b']['rota']=='ev/e7/equipe' and e[0]['auth']=='Bearer teste.u2',e)
   chk('destinatários do celular = destinatários do aviso no app',sorted(u for x in e for u in x['b']['para'])==sorted(g.evaluate("Object.values(__t.B.avisos).filter(a=>a.titulo.includes('Daniel não vai')).map(a=>a.para)")),e)
   limpa();ir(g,'conversa/u2');g.fill('#msgtx','Oi, posso levar minha câmera?');g.click('#escreve button');g.wait_for_timeout(500)
   e=env();dest=sorted(u for x in e for u in x['b']['para'])
@@ -441,10 +445,11 @@ try:
   nomes=[x.strip() for x in g.locator('.mesa .fila b.cresce').all_inner_texts()];pts=g.locator('.mesa .pts').all_inner_texts()
   chk('mesa do culto: quem estava na escala (sem o juiz), já com os pontos previstos',nomes==['Raphael','Sandy','Fabio'] and pts==['12','2','26'] and 'Fechar e lançar os pontos (40)' in T(g),(nomes,pts,T(g)))
   chk('quem não serviu só pode ganhar o prazo',g.is_disabled('.mesa[data-u=u6] [data-k=horario]') and g.is_enabled('.mesa[data-u=u6] [data-k=prazo]') and g.get_attribute('.mesa[data-u=u7] [data-k=cobriu]','aria-pressed')=='true')
+  chk('mesa explica os 2 pontos de quem não serviu','Não serviu, mas respondeu a tempo' in T(g,'.mesa[data-u=u6]') and 'Respondeu no prazo' in T(g,'.mesa[data-u=u3]'),T(g,'.mesa[data-u=u6]'))
   alt=g.evaluate("Math.min(...[...document.querySelectorAll('.crit')].map(b=>b.getBoundingClientRect().height))");chk('botões de critério têm tamanho de dedo',alt>=44,alt)
   g.click('.mesa[data-u=u3] [data-k=horario]');g.wait_for_timeout(300)
   chk('o juiz troca um critério e o total acompanha',g.inner_text('.mesa[data-u=u3] .pts')=='15' and 'Fechar e lançar os pontos (43)' in T(g),T(g))
-  g.click('[data-a=jfechar]');g.wait_for_timeout(300);chk('fechar pede confirmação com o total','43 pontos para 3 pessoas' in T(g,'#folha') and 'Não dá para desfazer' in T(g,'#folha'),T(g,'#folha'))
+  g.click('[data-a=jfechar]');g.wait_for_timeout(300);chk('fechar pede confirmação com o total','43 pontos para 3 pessoas' in T(g,'#folha') and 'Não dá para desfazer' in T(g,'#folha') and 'Confirmar pontuação' in T(g,'#folha') and g.inner_text('#folha [data-fechar]')=='Cancelar',T(g,'#folha'))
   g.click('#simconf');g.wait_for_timeout(900)
   l=B(g,'B.lancamentos');c=B(g,'B.carteiras')
   chk('lançamentos do culto no formato certo',l['e4_u3']['pts']==15 and l['e4_u3']['itens']=={'serviu':10,'prazo':2,'horario':3} and l['e4_u3']['uid']=='u3' and l['e4_u3']['por']=='u1' and l['e4_u3']['tipo']=='culto' and l['e4_u3']['ev']=='e4' and l['e4_u3']['nome']=='Noite' and l['e4_u3']['data']=='2026-12-27' and l['e4_u3']['temp']=='2027-1' and l['e4_u6']['pts']==2 and l['e4_u6']['itens']=={'prazo':2} and l['e4_u7']['pts']==26 and l['e4_u7']['itens']=={'serviu':10,'prazo':2,'horario':3,'envio':5,'cobriu':6} and 'e4_u1' not in l,(l.get('e4_u3'),l.get('e4_u6'),l.get('e4_u7')))
@@ -574,6 +579,48 @@ try:
   chk('jogo desligado depois de ligado: juiz não vê mais nada do jogo',not any(x in t for x in('Fechar cultos','Jogo:','Placar','Loja')) and h1=='#inicio' and g.locator('.av.anel').count()==0,t)
   como(g,'u2');ir(g,'perfil');t=T(g);ir(g,'equipe');t+=T(g);ir(g,'ev/e7');t+=T(g);ir(g,'loja')
   chk('jogo desligado depois de ligado: voluntário sem cartão, sem enfeites, sem tema e sem loja',g.locator('#pjogo').count()==0 and 'ganhou' not in t and 'Previsto' not in t and g.evaluate('location.hash')=='#inicio' and g.evaluate("document.documentElement.dataset.cor")==None and g.locator('.av.anel').count()==0 and g.locator('[class*=nome-ouro]').count()==0 and g.locator('svg.selo-i').count()==0 and g.locator('.fundo-grade').count()==0,t)
+  # ---------- 14b. função de cada um por culto, definida pelo líder, e os ajustes da versão 18
+  g=abre('u2');ir(g,'ev/e7/checklist')
+  chk('sem função: lista do time inteira, com aviso',g.locator('[data-m=chk]').count()==13 and 'Lista do time' in T(g,'#minhaf') and 'Ninguém precisa fazer tudo sozinho' in T(g,'#minhaf'),T(g))
+  ir(g,'ev/e7/equipe');chk('voluntário não define função',g.locator('[data-a=funcoes]').count()==0)
+  chk('regra: voluntário não grava função',g.evaluate("__t.acoes.funcoesEvento('e7',{u2:['stories']}).then(()=>'passou',e=>e.code)")=='permission-denied')
+  g.evaluate("(()=>{const B=__t.B;B.eventos.e2.func={u2:['fotografia']};B.eventos.e7.drive='https://drive.google.com/drive/folders/z';B.eventos.e7.r={u2:{vai:true},u1:{vai:true}};__t.sinc()})()")
+  como(g,'u1');ir(g,'ev/e7/equipe');chk('líder vê quem está sem função e o botão','Sem função ainda: Caio e Daniel' in T(g) and 'Definir quem faz o quê' in T(g),T(g))
+  g.click('[data-a=funcoes]');g.wait_for_timeout(300);chk('o líder vê o que a pessoa fez no último culto','No último culto (20/12): fotografia' in T(g,'#cheia .mesa[data-u=u2]'),T(g,'#cheia'))
+  n0=len(avisos(g,'u2'));g.click('#cheia [data-u=u2][data-f=stories]');g.click('#cheia [data-u=u1][data-f=fotografia]');g.click('#cheia [data-salvar]');g.wait_for_timeout(500)
+  chk('funções gravadas no culto',g.evaluate("JSON.stringify(__t.B.eventos.e7.func)") in('{"u1":["fotografia"],"u2":["stories"]}','{"u2":["stories"],"u1":["fotografia"]}') and g.is_hidden('#cheia'),g.evaluate("JSON.stringify(__t.B.eventos.e7.func)"))
+  chk('a pessoa é avisada da função',len(avisos(g,'u2'))==n0+1 and any(a.startswith('escala|Sua função domingo, 03/01: Stories|') for a in avisos(g,'u2')),avisos(g,'u2'))
+  chk('a escala mostra a função de cada um','Stories' in g.locator('.lin',has_text='Daniel').inner_text() and 'Fotografia' in g.locator('.lin',has_text='Caio Lima').inner_text() and 'Mudar quem faz o quê' in T(g),T(g))
+  g.click('[data-a=funcoes]');g.wait_for_timeout(300);g.click('#cheia [data-salvar]');g.wait_for_timeout(400);chk('salvar sem mudar nada não avisa de novo',len(avisos(g,'u2'))==n0+1)
+  como(g,'u2');chk('início mostra a função','Sua função: Stories' in T(g,'#tela') if g.evaluate("location.hash")=='#inicio' else True);ir(g,'inicio');chk('cartão do início mostra a função','Sua função: Stories' in T(g,'.heroi').replace('\n',' '),T(g,'.heroi'))
+  ir(g,'ev/e7/checklist');it=g.locator('.tarefa').all_inner_texts()
+  chk('quem faz stories não recebe tarefa de foto',len(it)==8 and not any('foto' in x.lower() for x in it) and any('Stories do louvor' in x for x in it) and any('Chegar 1 hora antes' in x for x in it),it)
+  chk('a lista diz a função e quem faz o resto','Sua função: Stories' in T(g,'#minhaf') and 'Fotografia: Caio' in T(g,'#minhaf'),T(g,'#minhaf'))
+  ir(g,'ev/e7/material');chk('envio: só vídeos à vista; fotos ficam recolhidas',g.is_visible('[data-k=videos]') and g.is_hidden('[data-k=fotos]') and 'Também tirei fotos' in T(g),T(g))
+  como(g,'u1');ir(g,'ev/e7/checklist');it=g.locator('.tarefa').all_inner_texts();chk('quem fotografa não recebe tarefa de stories',len(it)==9 and not any('stories' in x.lower() for x in it),it)
+  g.evaluate("(()=>{const B=__t.B;B.eventos.e7.r.u2={vai:false,sub:'u3'};B.eventos.e7.r.u3={vai:true};__t.sinc()})()");como(g,'u3');ir(g,'ev/e7/checklist');chk('quem cobre herda a função','Sua função: Stories' in T(g,'#minhaf'),T(g,'#minhaf'))
+  # marcação própria na lista
+  g.evaluate("(()=>{__t.B.config.checklist=[{grupo:'Dia',itens:['[Fotografia] Foto do coral','[Todos] Guardar o colete na foto final','Stories do coral','Orar']}];__t.sinc()})()");g.wait_for_timeout(200);it=g.locator('.tarefa').all_inner_texts()
+  chk('[Fotografia] e [Todos] na lista valem e não aparecem escritos',[x.strip() for x in it]==['Guardar o colete na foto final','Stories do coral','Orar'],it)
+  # pontos do envio pela função do culto
+  P=lambda x:g.evaluate("(()=>{const e=__t.D.ev('e7');e.drive='https://drive.google.com/x';e.func="+x[0]+";e.r={u2:"+x[1]+"};return __t.J.prever(e,'u2').envio})()")
+  chk('envio: stories no culto vale com os vídeos',P(("{u2:['stories']}","{vai:true,videos:true}"))==True and P(("{u2:['stories']}","{vai:true,fotos:true}"))==False)
+  chk('envio: com as duas funções no culto, precisa dos dois',P(("{u2:['stories','fotografia']}","{vai:true,videos:true}"))==False and P(("{u2:['stories','fotografia']}","{vai:true,videos:true,fotos:true}"))==True)
+  chk('dado estranho em func não derruba a tela',g.evaluate("(()=>{__t.B.eventos.e7.func='x';__t.B.eventos.e6.func={u5:'stories'};__t.sinc();return 1})()")==1);ir(g,'ev/e7/equipe');chk('tela abre com func estragado','Quem serve' in T(g),T(g)[:200])
+  # o próximo culto está resolvido?
+  g=abre('u1',rota='admin');t=T(g,'#resolvido');chk('admin: diz o que falta no próximo dia','Domingo, 27/12: faltam' in t and 'Sem resposta: Fabio e Isa' in t and 'Sem briefing' in t and 'Sentinelas' in t and 'Ecos' in t,t)
+  g.click('#resolvido a:has-text("Sem resposta: Fabio")');g.wait_for_timeout(300);chk('a linha abre na aba Equipe',g.evaluate('location.hash')=='#ev/e3/equipe')
+  g.evaluate("""(()=>{const B=__t.B;for(const[id,q]of[['e3',['u4','u7']],['e4',['u1','u3','u6']]]){const e=B.eventos[id];e.brief=['x'];e.drive='https://drive.google.com/x';e.func={};for(const u of q){e.r[u]={vai:true};e.func[u]=['stories']}}
+   B.config.times={};for(const k of['manha','sent','inc','ecos'])B.config.times[k]={nome:k,cor:'#2a8f9a',quando:''};__t.sinc()})()""")
+  ir(g,'admin');chk('admin: tudo certo fica resolvido','Domingo, 27/12 está resolvido' in T(g,'#resolvido'),T(g,'#resolvido'))
+  g.evaluate("(()=>{__t.B.eventos.e3.r.u7={vai:false,sub:''};__t.sinc()})()");g.wait_for_timeout(200);chk('admin: vaga sem substituto aparece','Sem substituto: Fabio' in T(g,'#resolvido'),T(g,'#resolvido'))
+  # início: "tudo em dia" só quando é verdade, e a ordem
+  g=abre('u2',agora='2026-12-28T15:00:00Z');g.evaluate("(()=>{const B=__t.B;B.eventos.e2.r.u2={vai:true,fotos:true,videos:true};B.eventos.e5.r.u2={vai:false};B.recados.r1={titulo:'Colete',texto:'x',para:'todos',de:'u1',nome:'Caio',criado:Date.now()};__t.sinc()})()");g.wait_for_timeout(200)
+  chk('sem confirmar o próximo culto não aparece "Tudo em dia"','Tudo em dia' not in T(g),T(g))
+  g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);chk('data distante sem resposta: "Nada para agora"','Nada para agora' in T(g) and '1 data mais para a frente espera a sua resposta' in T(g),T(g))
+  g.evaluate("(()=>{__t.B.eventos.e11.r.u2={vai:true};__t.sinc()})()");g.wait_for_timeout(200);chk('tudo respondido: "Tudo em dia"','Tudo em dia' in T(g),T(g))
+  g.evaluate("(()=>{delete __t.B.eventos.e5.r.u2;__t.sinc()})()");g.wait_for_timeout(200);t=T(g);chk('ordem: mural, próximas escalas, vagas, time',t.index('Mural')<t.index('Próximas escalas')<t.index('Vagas abertas')<t.index('Seu time'),t)
+  ir(g,'ev/e7');chk('só um botão de agenda',g.locator('[data-a=agenda]').count()==1)
   # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):
     g=abre('u1',w,tema);ruim=[]
@@ -582,11 +629,12 @@ try:
      B.carteiras.u2={ganho:80,gasto:25,itens:{'anel-duplo':25},temp:{id:'2026-4',evs:[20],extra:30}};B.pessoas.u2.equip={anel:'anel-visor',nome:'nome-ouro',selo:'selo-camera'};
      B.pessoas.u1.equip={anel:'anel-extra',nome:'nome-ouro',selo:'selo-raio',fundo:'fundo-grade'};B.pessoas.u3.equip={anel:'anel-brilho'};
      B.placar['2026-4']={times:{inc:{g:20,p:20},ecos:{g:15,p:20},sent:{g:31,p:40},manha:{g:19,p:20}},top:[{uid:'u2',pts:50},{uid:'u3',pts:45},{uid:'u5',pts:30},{uid:'u6',pts:30},{uid:'u7',pts:30}],atualizado:1};__t.sinc()})()""");g.wait_for_timeout(200)
-    for r in('jogo','loja','admin/fechar','admin/fechar/e2','inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','recados','recados/conversas','chat/e7','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):
+    for r in('jogo','loja','admin/fechar','admin/fechar/e2','inicio','escala','ev/e4','ev/e5/material','ev/e4/checklist','ev/e4/equipe','recados','recados/conversas','chat/e7','recados/mural','guias','guia/combinados','perfil','equipe','admin','admin/pessoas','admin/times','admin/numeros','admin/guias','admin/ajustes'):
       ir(g,r);sw=g.evaluate("(()=>{const t=document.getElementById('tela');return Math.max(t.scrollWidth-t.clientWidth,document.documentElement.scrollWidth-innerWidth)})()")
       if sw>0:ruim.append((r,sw))
       if r in('jogo','loja','admin/fechar/e2') and g.evaluate('location.hash')!='#'+r:ruim.append((r,'não abriu'))
     chk(f'sem rolagem lateral em {w}px ({tema})',not ruim,ruim)
+    ir(g,'ev/e4/equipe');g.click('[data-a=funcoes]');g.wait_for_timeout(250);sw=g.evaluate("(()=>{const f=document.getElementById('cheiac');return f.scrollWidth-f.clientWidth})()");chk(f'quem faz o quê cabe em {w}px ({tema})',sw<=0,sw);g.click('#cheia [data-fechar]')
     ir(g,'loja');g.click('[data-i=anel-extra]');g.wait_for_timeout(250);sw=g.evaluate("(()=>{const f=document.getElementById('folha');return f.scrollWidth-f.clientWidth})()")
     chk(f'folha da loja cabe em {w}px ({tema})',sw<=0 and g.locator('#folha .av.g').count()==1,sw)
   chk('sem erros de script',not er,er[:5])
