@@ -109,6 +109,11 @@ export async function comecarJogo(){semRede();const eu=E.eu.uid,agora=Date.now()
   carteira:{gasto:0,itens:{},temp:{id:t.id,evs:[],extra:0}}}));   // o bônus é para gastar: não entra no ranking da temporada
  // sem aviso no celular aqui: cada pessoa vê a faixa "Você ganhou 30 pontos" no Início, e a coordenação anuncia o jogo do jeito dela
  await acoes.lancar(l);await acoes.jogoCfg({fundador:agora});registrar('Começou o jogo');return l.length}
+// Pausar e ligar o jogo (só o juiz). Pausado, pontos, placar, loja e enfeites somem para o time, e tudo fica guardado.
+// Ligar "do zero" começa uma temporada nova a partir de hoje: os cultos de antes não contam.
+export async function pausarJogo(){semRede();await acoes.jogoCfg({ativo:false});registrar('Pausou o jogo')}
+export async function ligarJogo(zero){semRede();const t=E.jogo.temporada,h=iso(hoje());
+ await acoes.jogoCfg({ativo:true,...(zero?{temporada:{...t,id:t.id.slice(0,20)+'_'+h,de:h}}:{})});registrar('Ligou o jogo')}
 // Fechar um culto (só o juiz): lança os pontos de cada pessoa, marca o culto como fechado e atualiza o placar.
 // linhas = {uid:{serviu,prazo,horario,envio,cobriu,especial}}, já conferidas pelo juiz na tela.
 export async function fecharCulto(e,linhas){semRede();if(!juiz()||!E.carteiras)throw Object.assign(new Error('juiz'),{code:'permission-denied'});

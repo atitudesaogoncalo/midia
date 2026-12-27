@@ -26,7 +26,7 @@ const TIMES_PADRAO={
 export const timesPadrao=()=>JSON.parse(JSON.stringify(TIMES_PADRAO));
 const FUNCOES_PADRAO=[{id:'fotografia',nome:'Fotografia'},{id:'stories',nome:'Stories'}];
 export const CHECK_PADRAO=[
- {grupo:'Antes do culto',itens:['Chegar 1 hora antes para orar com a intercessão','Colete fechado e roupa adequada (bermuda não)','Conversa rápida com o líder','Celular carregado e com espaço','Fotos do templo antes do culto','Stories da chegada']},
+ {grupo:'Antes do culto',itens:['Orar com a intercessão','Colete fechado e roupa adequada (bermuda não)','Conversa rápida com o líder','Celular carregado e com espaço','Fotos do templo antes do culto','Stories da chegada']},
  {grupo:'Durante',itens:['Fotos do altar e da adoração','Stories do louvor','Stories com um trecho da palavra']},
  {grupo:'Depois',itens:['Fotos do pós-culto','Stories com o convite para o próximo culto','15 fotos destaque até 20 min depois do culto','As outras 45 fotos até o dia seguinte']}];
 export const CORES=['#e0a100','#2a8f9a','#d9381e','#8a5fd0','#3f8f4f','#d9620f','#3d6fd9','#c2417f'];
@@ -176,7 +176,7 @@ export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
   if(!respondi(e)){if(faltam(e.dt)<=14)l.push({tipo:'confirmar',ev:e,rota:'ev/'+e.id})}
   else if(resposta(e).vai&&briefNovo(e))l.push({tipo:'brief',ev:e,rota:'ev/'+e.id})}
  // material: do fim do culto de hoje até 3 dias depois
- for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||new Date().getHours()>=+e.cu.slice(0,2)+1))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
+ for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||Date.now()>=e.dt.getTime()+(+e.cu.slice(0,2)+1)*36e5))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
  if(!(eu.funcoes||[]).length)l.push({tipo:'perfil',rota:'perfil'});
  if(lider()){if(E.pend.length)l.push({tipo:'aprovar',n:E.pend.length,rota:'admin/pessoas'});
   const prox=futuros().filter(e=>faltam(e.dt)<=7).find(e=>faltaResponder(e).some(p=>p.id!=eu.uid));

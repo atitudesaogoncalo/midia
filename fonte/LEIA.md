@@ -77,3 +77,8 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - A função decide a lista "O que fazer" (`listaDe`), o que aparece na aba Envio (`entregaDe`) e o ponto "Enviou o material" do jogo. Sem função definida, vale a lista do time inteiro, com um aviso.
 - Item da lista: a palavra "foto" manda para Fotografia e "stories" para Stories; `[Fotografia]`, `[Stories]` ou `[Todos]` no começo da linha decide na mão.
 - Admin > cartão do próximo dia de culto (`proximoDia`, `oQueFalta`): verde ou a lista do que falta.
+
+## Versão 19
+- O dia do app vira às 3h da manhã (`hoje()` em `util.js`), para cultos que passam da meia-noite. A data escrita no topo do Início é a do relógio.
+- Convocação geral dos próximos 7 dias, antes da próxima escala da pessoa, sobe para logo abaixo do cartão do Início.
+- Jogo: Admin > Ajustes do app > "Pausar o jogo" / "Ligar o jogo" (só o juiz). Pausar grava `config/jogo.ativo=false`; ligar "do zero" cria uma temporada nova a partir de hoje.

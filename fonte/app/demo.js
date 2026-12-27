@@ -53,10 +53,10 @@ export function banco(){
 // Barra de cima: troca de papel sem perder o que já foi feito. "No dia do culto" acrescenta um culto começando agora.
 if(DEMO){const QUEM={voluntario:'u2',dia:'u2',lider:'u3',coordenacao:'u1'},$=i=>document.getElementById(i);
  const hm=t=>{const d=new Date(Math.min(t,new Date(soma(0)+'T23:30').getTime()));return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
- const ver=k=>{const d=window.__demo,B=d.B;if(!QUEM[k])k='voluntario';$('demoq').value=k;zerarDemo();
+ const ver=k=>setTimeout(()=>{const d=window.__demo,B=d.B;if(!QUEM[k])k='voluntario';$('demoq').value=k;zerarDemo();
   if(k=='voluntario')delete B.eventos.hoje;
   if(k=='dia'){if(!B.eventos.hoje)B.eventos.hoje={nome:'Culto especial',data:soma(0),chegada:hm(Date.now()+30*6e4),culto:hm(Date.now()+90*6e4),times:['inc'],pessoas:[],todos:false,brief:['Chegar e orar com a intercessão.','Stories da chegada antes de o culto começar.'],lightroom:'',drive:'https://drive.google.com/drive/folders/exemplo',func:{u2:['stories'],u3:['fotografia'],u4:['fotografia']},r:{u2:{vai:true,em:Date.now()-5*D},u3:{vai:true,em:Date.now()-5*D,chegou:Date.now()-6e5}}}}
-  d.como(QUEM[k]);ir('inicio')};
+  d.como(QUEM[k]);ir('inicio')},80);   // espera a gravação em andamento terminar em nome de quem a fez
  $('demoq').onchange=e=>ver(e.target.value);$('demor').onclick=()=>location.reload();
  // ?ver=lider abre direto nesse papel
  const q=new URLSearchParams(location.search).get('ver');if(q)setTimeout(()=>ver(q),60)}

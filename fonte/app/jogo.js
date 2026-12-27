@@ -30,6 +30,8 @@ export const ativo=()=>!!jogo();
 // O juiz lança os pontos e não joga: fica fora do ranking, não tem saldo e usa qualquer enfeite.
 export const ehJuiz=u=>{const j=jogo();return!!j&&Array.isArray(j.juizes)&&j.juizes.includes(u)};
 export const juiz=()=>!E.previa&&!!E.eu&&ehJuiz(E.eu.uid);
+// Pausado: o jogo existe, mas está desligado para todo mundo. Quem era juiz continua podendo ligar de novo.
+export const possoLigar=()=>!E.previa&&!!E.eu&&!!E.jogo&&Array.isArray(E.jogo.juizes)&&E.jogo.juizes.includes(E.eu.uid);
 export const temporada=()=>{const t=(jogo()||{}).temporada||{};return{id:String(t.id||''),nome:String(t.nome||''),de:String(t.de||''),ate:String(t.ate||'')}};
 const TRI=['Jan a mar','Abr a jun','Jul a set','Out a dez'];
 const trimestre=d=>{const a=d.getFullYear(),q=Math.floor(d.getMonth()/3);return{id:`${a}-${q+1}`,nome:TRI[q],de:iso(new Date(a,q*3,1)),ate:iso(new Date(a,q*3+3,0))}};

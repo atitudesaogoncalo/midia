@@ -1,5 +1,5 @@
 // Partida do app: navegação, moldura (barra de baixo), porta de entrada e repintura quando os dados mudam.
-import {$,store,ir} from './util.js';
+import {$,store,ir,hoje} from './util.js';
 import {E,assinar,mudou,selo,lider,pronto} from './dados.js';
 import {iniciar} from './nuvem.js';
 import {ic,toast} from './ui.js';
@@ -72,7 +72,7 @@ assinar(pintar);
 
 addEventListener('error',e=>console.error('erro',e.message));
 // Virou o dia com o app aberto: repinta para "hoje", "amanhã" e "em 2 dias" não ficarem errados.
-let diaPintado=new Date().toDateString();setInterval(()=>{const d=new Date().toDateString();if(d!=diaPintado){diaPintado=d;mudou()}},60000);
+let diaPintado=hoje().toDateString();setInterval(()=>{const d=hoje().toDateString();if(d!=diaPintado){diaPintado=d;mudou()}},60000);
 iniciar();pintar();
 // Se o banco não responder em 12 s (primeira vez sem internet), avisa em vez de ficar em "Abrindo...".
 setTimeout(()=>{if(E.fase=='carregando'){E.fase='semrede';mudou()}else if(E.fase=='dentro'&&!pronto()){E.lento=true;mudou()}},12000);

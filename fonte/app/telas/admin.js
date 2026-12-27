@@ -10,7 +10,7 @@ import {editarEvento} from './evento.js';
 import {editarGuia} from './guias.js';
 import * as pastas from '../pastas.js';
 import * as fechar_ from './fechar.js';
-import {juiz,paraFechar,temporadaAcabou} from '../jogo.js';
+import {juiz,ativo,possoLigar,paraFechar,temporadaAcabou} from '../jogo.js';
 // eventos que ainda vão acontecer e estão sem pasta de vídeos
 const semPasta=()=>futuros().filter(e=>!e.drive);
 
@@ -135,6 +135,7 @@ function telaAjustes(){return topo('Ajustes do app',{volta:'admin'})+`<div class
 ${linha({attrs:'data-a="echeck"',icone:'lista',titulo:'Lista do que fazer',sub:`${checklist().flatMap(g=>g.itens).length} itens em ${checklist().length} partes`})}
 ${linha({attrs:'data-a="efun"',icone:'camera',titulo:'Funções',sub:esc(lista(funcoes().map(f=>f.nome)))})}
 ${linha({attrs:'data-a="ecapa"',icone:'imagem',titulo:'Foto da tela inicial',sub:E.config.capa?'Foto definida. Toque para trocar':'Uma foto do time no cartão do próximo culto'})}
+${possoLigar()?linha({attrs:'data-a="jpausa"',icone:'trofeu',titulo:ativo()?'Pausar o jogo':'Ligar o jogo',sub:ativo()?'Pontos, placar e loja somem para o time':'Está pausado. Os pontos estão guardados'}):''}
 ${linha({attrs:'data-a="eatalhos"',icone:'link',titulo:'Atalhos da tela inicial',sub:atalhos().length?esc(lista(atalhos().map(a=>a.nome))):'Nenhum. Ex.: Lightroom, Drive, Instagram'})}
 </div>`}
 
@@ -146,6 +147,11 @@ export function convidar(){const t=`O app da mídia está no ar. Abre o link, en
  $('cpl').onclick=async()=>{try{await navigator.clipboard.writeText(base);$('cpl').textContent='Link copiado'}catch{$('cpl').textContent=base}}}
 const texto=(titulo,rotulo,valor,dica,salvar)=>cheia(titulo,`<label class="campo">${rotulo}<textarea id="ax" rows="12" maxlength="3000">${esc(valor)}</textarea></label><p class="nota" style="margin-top:8px">${dica}</p>`,()=>salvar($('ax').value));
 export const ao={...fechar_.ao,
+ jpausa:async()=>{
+  if(ativo()){if(!await confirmar('Pausar o jogo?','Pontos, placar, loja e enfeites somem para todo mundo. Nada é apagado e você liga de novo quando quiser.','Pausar o jogo',false))return;
+   try{await fluxo.pausarJogo();toast('Jogo pausado')}catch(x){console.warn(x);toast('Não pausou. Confira a internet.')}return}
+  folha('Ligar o jogo','O time volta a ver pontos, placar e loja.',`<button class="bt p larga" id="jz0">Começar do zero hoje</button><p class="nota" style="margin:6px 0 14px">Os cultos de antes não contam. O que cada um já tem para gastar continua.</p><button class="bt larga" id="jz1">Continuar de onde parou</button><p class="nota" style="margin-top:6px">Os cultos dos últimos 45 dias ainda podem ser fechados.</p>`,'Cancelar');
+  const liga=z=>{fechar();fluxo.ligarJogo(z).then(()=>toast('Jogo ligado')).catch(x=>{console.warn(x);toast('Não ligou. Confira a internet.')})};$('jz0').onclick=()=>liga(true);$('jz1').onclick=()=>liga(false)},
  jcomecar:async()=>{const n=E.gente.filter(p=>p.id!=E.eu.uid).length;
   if(!await confirmar('Começar o jogo?',`Cada culto passa a valer pontos, com placar e loja de enfeites. ${n} ${plural(n,'pessoa ganha','pessoas ganham')} 30 pontos de bônus agora. Você vira o juiz: lança os pontos e não joga.`,'Começar o jogo',false))return;
   toast('Começando o jogo...');try{const q=await fluxo.comecarJogo();toast(`Jogo começou. ${q} ${plural(q,'pessoa recebeu','pessoas receberam')} o bônus`)}catch(x){console.warn(x);toast(x&&x.code=='permission-denied'?'Só a coordenação começa o jogo.':'Não deu para terminar. Confira a internet e toque de novo.')}},

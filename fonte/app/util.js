@@ -11,7 +11,8 @@ export const hhmm=x=>{const m=/^(\d{1,2})(?:h|:)(\d{2})?$/.exec(String(x||'').tr
 export const hr=x=>{const[h,m]=String(x||'00:00').split(':');return +h+'h'+(m&&m!='00'?m:'')};
 export const dataDe=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 export const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-export const hoje=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+// O dia do app vira às 3h da manhã: num culto que passa da meia-noite (Virada, vigília), quem está servindo continua vendo a tela de hoje.
+export const hoje=()=>{const d=new Date(Date.now()-3*36e5);d.setHours(0,0,0,0);return d};
 export const faltam=dt=>Math.round((dt-hoje())/864e5);
 export const fmt=(d,o)=>d.toLocaleDateString('pt-BR',o);
 export const curto=d=>fmt(d,{day:'2-digit',month:'2-digit'});
