@@ -1,7 +1,7 @@
 // Tela de um culto ou evento: minha resposta, quem serve, brief, envio de material e checklist.
 // Também exporta recusa() (janela "não vou conseguir") e editarEvento() (formulário da liderança).
 import {$,esc,store,hr,hora,curto,semana,fmt,mes3,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
-import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,quemServe,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,pastaUnica,nomeDaPasta,materialPendente,funcoes,nomeFuncao,funcaoNo,nomesFuncao,itemDe,listaDe,entregaDe,semFuncao,EV,lideresDe,noChat,chatNovas,chatAberto,horaDeChegar,chegou,temFotos,temMaterial,albumDe} from '../dados.js';
+import {E,T,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,quemServe,cobre,minhaTroca,nomeDe,rotuloTimes,livres,lider,faltaResponder,checklist,lerBrief,briefNovo,metas,pastaUnica,nomeDaPasta,materialPendente,funcoes,nomeFuncao,funcaoNo,nomesFuncao,entregaDe,semFuncao,EV,lideresDe,noChat,chatNovas,chatAberto,horaDeChegar,chegou,temFotos,temMaterial,albumDe} from '../dados.js';
 
 import {ic,av,chip,chipTime,CHIP,linha,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar,festejar} from '../ui.js';
 import * as fluxo from '../fluxos.js';
@@ -37,7 +37,8 @@ export function recusa(e){const escalado=meuEv(e),l=escalado?livres(e):[],lid=li
  $('rgo').onclick=()=>{const mot=$('rmot')?$('rmot').value:'';fechar();feito(fluxo.recusar(e,s,mot),escalado?'A liderança foi avisada. Obrigado por avisar cedo.':'Resposta registrada')}}
 
 // Lista toda marcada: enquanto o material não foi enviado, o agradecimento lembra que ainda falta isso.
-const fimLista=e=>meuEv(e)&&resposta(e).vai&&materialPendente(e)?`Lista pronta! Agora falta enviar o seu material. <a href="#ev/${esc(e.id)}/material">Ir para o envio</a>`:'Tudo feito. Obrigado por servir hoje.';
+const fimLista=e=>meuEv(e)&&resposta(e).vai&&materialPendente(e)?`Metas batidas! Agora falta enviar o seu material. <a href="#ev/${esc(e.id)}/material">Ir para o envio</a>`:'Tudo entregue. Obrigado por servir hoje!';
+const faltaMeta=n=>n?`${plural(n,'Falta','Faltam')} ${n}`:'Completo';
 // ---- tela
 const linhaPessoa=(e,p)=>{const z=situacao(e,p),fn=p.id&&z!='nao'?nomesFuncao(funcaoNo(e,p.id)):'';return`<div class="lin">${av(p.id?p.id:p.nome)}<span class="tx"><b>${z=='nao'?`<s>${esc(p.nome)}</s>`:esc(p.nome)}</b>${fn?`<small class="forte" style="color:var(--ink)">${esc(fn)}</small>`:''}${p.por?`<small>No lugar de ${esc(p.por)}</small>`:z=='semconta'?'<small>Ainda sem conta no app</small>':e.r[p.id]&&e.r[p.id].vai===false&&e.r[p.id].sub?`<small>${esc(nomeDe(e.r[p.id].sub)||'Alguém')} ${e.r[e.r[p.id].sub]&&e.r[e.r[p.id].sub].vai===false?'ia cobrir e não pode':'cobre'}</small>`:''}</span>${z=='semconta'?'':p.id&&chegou(e,p.id)?chip(lider()?`Chegou ${hora(chegou(e,p.id))}`:'Chegou','ok','certo'):CHIP[z]()}</div>`};
 function meuBloco(e,n){const r=resposta(e),resp=respondi(e),m=meuEv(e),no=cobre(e,E.eu.uid);
@@ -85,10 +86,11 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
    (outro.length?`<details class="rec" id="outroenv" style="border:0;margin-top:8px"><summary style="min-height:48px">${t.fotos?'Também gravei vídeos':'Também tirei fotos'}${ic('seta','p seta')}</summary><div class="dentro">${junta(outro)}</div></details>`:'')+
    (L?`<p class="nota" style="margin-top:8px">Fotos enviadas: ${esc(lista(ent('fotos'))||'ninguém')}. Vídeos: ${esc(lista(ent('videos'))||'ninguém')}.</p>`:'')+'</div>'}
  // o que fazer: com função definida pelo líder, só o que é da pessoa; sem função, a lista do time com um aviso
- const f=store.get('chk.'+e.id,[]),gs=m?listaDe(e):checklist(),itens=gs.flatMap(g=>g.itens),fe=itens.filter(x=>f.includes(x)).length,mf=m?funcaoNo(e,E.eu.uid):[];
+ const M=metas(e),mf=m?funcaoNo(e,E.eu.uid):[],fim=M.total>0&&M.feitas==M.total;
  const outros=funcoes().map(k=>[k.nome,q.filter(p=>p.id&&p.id!=E.eu.uid&&situacao(e,p)!='nao'&&funcaoNo(e,p.id).includes(k.id)).map(p=>primeiro(p.nome))]).filter(x=>x[1].length);
  P.checklist=`<div class="caixa ${mf.length?'':'dica'}" id="minhaf" style="margin:12px 0 0${mf.length?';padding:0':''}">${mf.length?`<b>Sua função: ${esc(nomesFuncao(mf))}</b>`:m?`<b>Lista do time</b><span>${L?'Defina quem faz o quê na aba Equipe. Aí cada um vê só a parte dele.':'O líder ainda vai dizer o que cada um faz. Ninguém precisa fazer tudo sozinho.'}</span>`:'<b>Lista do time</b>'}${outros.length?`<span class="peq">${outros.map(([k,l])=>`${esc(k)}: ${esc(lista(l))}`).join('. ')}.</span>`:''}</div>
-<div class="fila" style="padding-top:12px"><div class="barra ok cresce"><i style="width:${itens.length?fe/itens.length*100:0}%"></i></div><span class="mut min" id="chkn">${fe} de ${itens.length}</span></div><p class="peq forte" id="chkfim" style="color:var(--ok);margin-top:10px" ${fe==itens.length&&itens.length?'':'hidden'}>${fimLista(e)}</p>`+gs.map(g=>`<h3 style="font-size:14px;color:var(--mut);font-weight:550;margin:14px 0 2px">${esc(g.grupo)}</h3>`+g.itens.map(x=>`<label class="tarefa"><input type="checkbox" data-m="chk" value="${esc(x)}" ${f.includes(x)?'checked':''}><span>${esc(itemDe(x).txt)}</span></label>`).join('')).join('');
+<div class="placarm ${fim?'fim':''}" id="placarm"><div class="fila entre"><p><b id="chkn">${M.feitas}</b> de ${M.total} metas</p><span class="peq forte" id="chkfalta">${faltaMeta(M.total-M.feitas)}</span></div><div class="segs" aria-hidden="true">${'<i></i>'.repeat(M.feitas).replace(/<i>/g,'<i class="s">')}${'<i></i>'.repeat(M.total-M.feitas)}</div><p class="peq forte" id="chkfim" ${fim?'':'hidden'}>${fimLista(e)}</p></div>`+
+  M.grupos.map(g=>`<h3 class="gmeta">${esc(g.grupo)}</h3><div class="metas ${g.entrega?'ent':''}">${g.itens.map(i=>`<label class="meta"><input type="checkbox" ${i.chave?`data-m="ent" data-k="${i.chave}"`:`data-m="chk" value="${esc(i.x)}"`} ${i.ok?'checked':''}><i class="cx">${ic('certo')}</i>${i.num&&g.entrega?`<b class="n">${i.num}</b>`:''}<span><b>${esc(g.entrega&&i.num?i.resto:i.txt)}</b>${i.prazo?`<small>${esc(i.prazo)}</small>`:''}</span></label>`).join('')}</div>${g.entrega&&temMat&&m?`<a class="lk peq" href="#ev/${esc(e.id)}/material">${ic('enviar','p')}Onde enviar</a>`:''}`).join('');
  const ROT={equipe:'Equipe',brief:'Briefing',material:'Envio',checklist:'O que fazer'},novoB=briefNovo(e)&&aba!='brief';
  h+=`<div class="seg" style="margin-top:14px" role="tablist">${ABAS.map(k=>`<button role="tab" data-a="aba" data-k="${esc(k)}" aria-pressed="${k==aba}" aria-selected="${k==aba}">${ROT[k]}${k=='brief'&&novoB?' <i class="ponto" style="--c:var(--acc);border-radius:50%;width:7px;height:7px;vertical-align:2px"></i>':''}</button>`).join('')}</div><div class="lista" style="margin-top:10px" role="tabpanel">${P[aba]}</div>`;
  h+=`<div class="fila" style="margin-top:14px;gap:18px">${m&&n>=0&&r.vai!==false&&(!r.vai||store.get('ag.'+e.id,0)||horaDeChegar(e))?`<button class="lk peq" data-a="agenda">${ic('calendario','p')}Pôr na agenda</button>`:''}<button class="lk peq" data-a="compartilhar">${ic('enviar','p')}Compartilhar</button></div>`;
@@ -114,7 +116,8 @@ export const ao={
 export const muda={
  ent:(b,[id])=>fluxo.material(ev(id),b.dataset.k,b.checked).catch(()=>toast('Não salvou. Confira a internet.')),
  chk:(b,[id])=>{const f=new Set(store.get('chk.'+id,[]));b.checked?f.add(b.value):f.delete(b.value);store.set('chk.'+id,[...f]);
-  const d=b.closest('.lista'),tot=d.querySelectorAll('[data-m=chk]').length,fe=d.querySelectorAll('[data-m=chk]:checked').length;$('chkn').textContent=`${fe} de ${tot}`;d.querySelector('.barra i').style.width=fe/tot*100+'%';$('chkfim').hidden=fe!=tot}};
+  b.closest('.meta').classList.toggle('bateu',b.checked);const c=[...b.closest('.lista').querySelectorAll('.meta input')],fe=c.filter(x=>x.checked).length;$('chkn').textContent=fe;$('chkfalta').textContent=faltaMeta(c.length-fe);
+  document.querySelectorAll('#placarm .segs i').forEach((x,i)=>x.classList.toggle('s',i<fe));$('placarm').classList.toggle('fim',fe==c.length);$('chkfim').hidden=fe!=c.length}};
 
 // ---- liderança: quem faz o quê neste culto
 // Mostra o que cada um fez no último culto dele, para o líder ir revezando.

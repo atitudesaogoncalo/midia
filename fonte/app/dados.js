@@ -25,10 +25,13 @@ const TIMES_PADRAO={
  ecos:{nome:'Ecos',cor:'#8a5fd0',quando:'2º e 4º domingo, à noite',semConta:DEMO?[]:['Sandy']}};
 export const timesPadrao=()=>JSON.parse(JSON.stringify(TIMES_PADRAO));
 const FUNCOES_PADRAO=[{id:'fotografia',nome:'Fotografia'},{id:'stories',nome:'Stories'}];
+// Só o que se faz no dia, em poucas palavras. Combinados (colete, roupa, chegar antes) moram no guia "Os combinados do time".
+// "Texto | prazo" põe o prazo embaixo; número na frente vira número grande; a parte "Entregas" ganha destaque.
 export const CHECK_PADRAO=[
- {grupo:'Antes do culto',itens:['Orar com a intercessão','Colete fechado e roupa adequada (bermuda não)','Conversa rápida com o líder','Celular carregado e com espaço','Fotos do templo antes do culto','Stories da chegada']},
- {grupo:'Durante',itens:['Fotos do altar e da adoração','Stories do louvor','Stories com um trecho da palavra']},
- {grupo:'Depois',itens:['Fotos do pós-culto','Stories com o convite para o próximo culto','15 fotos destaque até 20 min depois do culto','As outras 45 fotos até o dia seguinte']}];
+ {grupo:'Antes do culto',itens:['Orar com a intercessão','Fotos do templo','Stories da chegada']},
+ {grupo:'Durante',itens:['Fotos do altar','Fotos da adoração','Stories do louvor','Stories da palavra']},
+ {grupo:'Depois',itens:['Fotos do pós-culto','[Stories] Convite para o próximo culto']},
+ {grupo:'Entregas',itens:['15 fotos destaque | até 20 min depois do culto','45 fotos | até o dia seguinte','[Stories] Vídeos brutos | na pasta do Drive']}];
 export const CORES=['#e0a100','#2a8f9a','#d9381e','#8a5fd0','#3f8f4f','#d9620f','#3d6fd9','#c2417f'];
 
 // ---- configuração (times, funções, checklist): o banco manda; sem nada lá, vale o padrão
@@ -58,6 +61,15 @@ export function listaDe(e){const f=E.eu?funcaoNo(e,E.eu.uid):[];if(!f.length)ret
 // O que esta pessoa entrega neste culto: fotografia entrega fotos; as outras funções entregam vídeos. Sem função definida, vale o que o culto tiver.
 export function entregaDe(e,u){const f=funcaoNo(e,u),tf=temFotos(e),tv=!!e.drive;if(!f.length)return{fotos:tf,videos:tv};
  return{fotos:tf&&f.includes('fotografia'),videos:tv&&f.some(x=>x!='fotografia')}}
+
+// Metas do dia: a lista pronta para a tela. A última entrega de fotos e a de vídeos são o próprio "Já enviei" da aba Envio
+// (chave 'fotos' ou 'videos'): marcar num lugar marca no outro. O resto fica guardado só no aparelho.
+export function metas(e){const r=resposta(e),m=meuEv(e),f=store.get('chk.'+e.id,[]),liga=m&&r.vai===true,ult={};
+ const gs=(m?listaDe(e):checklist()).map(g=>({grupo:g.grupo,entrega:/^entrega/i.test(g.grupo),itens:g.itens.map(x=>{const i=itemDe(x),[t,...p]=i.txt.split('|').map(y=>y.trim()),n=/^(\d{1,3})\s+(\S.*)$/.exec(t);
+  return{x,func:i.func,txt:t,prazo:p.join(' '),num:n?n[1]:'',resto:n?n[2]:t,chave:'',ok:f.includes(x)}})}));
+ for(const g of gs)if(g.entrega)for(const i of g.itens){if(i.func=='fotografia'&&temFotos(e))ult.fotos=i;else if(i.func&&i.func!='fotografia'&&e.drive)ult.videos=i}
+ if(liga)for(const k in ult){ult[k].chave=k;ult[k].ok=!!r[k]}
+ const l=gs.flatMap(g=>g.itens);return{grupos:gs,total:l.length,feitas:l.filter(i=>i.ok).length}}
 
 // ---- pessoas
 export const lider=()=>!E.previa&&!!E.eu&&['lider','admin'].includes(E.eu.papel);

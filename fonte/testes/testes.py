@@ -88,8 +88,8 @@ try:
   ir(g,'inicio');chk('data recusada sai do início','03' not in T(g,'.heroi .dia'))
   # checklist com fechamento
   ir(g,'ev/e5/checklist');
-  for i in range(g.locator('[data-m=chk]').count()):g.locator('[data-m=chk]').nth(i).check()
-  chk('checklist completo agradece',g.is_visible('#chkfim') and g.inner_text('#chkn')=='13 de 13')
+  for i in range(g.locator('.meta input').count()):g.locator('.meta input').nth(i).check();g.wait_for_timeout(120)
+  chk('checklist completo agradece',g.is_visible('#chkfim') and g.inner_text('#chkn')=='12' and 'Completo' in T(g,'#placarm'),T(g,'#placarm'))
   # ---------- 3. conversa com a liderança
   ir(g,'recados/conversas');chk('voluntário vê um único caminho para a liderança','Falar com a liderança' in T(g) and 'Nova conversa' not in T(g))
   g.click('a.cartao');g.wait_for_timeout(300);chk('conversa sem barra de baixo e com campo',g.is_hidden('#nav') and g.is_visible('#msgtx'))
@@ -581,7 +581,7 @@ try:
   chk('jogo desligado depois de ligado: voluntário sem cartão, sem enfeites, sem tema e sem loja',g.locator('#pjogo').count()==0 and 'ganhou' not in t and 'Previsto' not in t and g.evaluate('location.hash')=='#inicio' and g.evaluate("document.documentElement.dataset.cor")==None and g.locator('.av.anel').count()==0 and g.locator('[class*=nome-ouro]').count()==0 and g.locator('svg.selo-i').count()==0 and g.locator('.fundo-grade').count()==0,t)
   # ---------- 14b. função de cada um por culto, definida pelo líder, e os ajustes da versão 18
   g=abre('u2');ir(g,'ev/e7/checklist')
-  chk('sem função: lista do time inteira, com aviso',g.locator('[data-m=chk]').count()==13 and 'Lista do time' in T(g,'#minhaf') and 'Ninguém precisa fazer tudo sozinho' in T(g,'#minhaf'),T(g))
+  chk('sem função: lista do time inteira, com aviso',g.locator('[data-m=chk]').count()+g.locator('.meta [data-m=ent]').count()==12 and 'Lista do time' in T(g,'#minhaf') and 'Ninguém precisa fazer tudo sozinho' in T(g,'#minhaf'),T(g))
   ir(g,'ev/e7/equipe');chk('voluntário não define função',g.locator('[data-a=funcoes]').count()==0)
   chk('regra: voluntário não grava função',g.evaluate("__t.acoes.funcoesEvento('e7',{u2:['stories']}).then(()=>'passou',e=>e.code)")=='permission-denied')
   g.evaluate("(()=>{const B=__t.B;B.eventos.e2.func={u2:['fotografia']};B.eventos.e7.drive='https://drive.google.com/drive/folders/z';B.eventos.e7.r={u2:{vai:true},u1:{vai:true}};__t.sinc()})()")
@@ -593,14 +593,14 @@ try:
   chk('a escala mostra a função de cada um','Stories' in g.locator('.lin',has_text='Daniel').inner_text() and 'Fotografia' in g.locator('.lin',has_text='Caio Lima').inner_text() and 'Mudar quem faz o quê' in T(g),T(g))
   g.click('[data-a=funcoes]');g.wait_for_timeout(300);g.click('#cheia [data-salvar]');g.wait_for_timeout(400);chk('salvar sem mudar nada não avisa de novo',len(avisos(g,'u2'))==n0+1)
   como(g,'u2');chk('início mostra a função','Sua função: Stories' in T(g,'#tela') if g.evaluate("location.hash")=='#inicio' else True);ir(g,'inicio');chk('cartão do início mostra a função','Sua função: Stories' in T(g,'.heroi').replace('\n',' '),T(g,'.heroi'))
-  ir(g,'ev/e7/checklist');it=g.locator('.tarefa').all_inner_texts()
-  chk('quem faz stories não recebe tarefa de foto',len(it)==8 and not any('foto' in x.lower() for x in it) and any('Stories do louvor' in x for x in it) and any('Orar com a intercessão' in x for x in it),it)
+  ir(g,'ev/e7/checklist');it=[x.replace('\n',' ') for x in g.locator('.meta').all_inner_texts()]
+  chk('quem faz stories não recebe tarefa de foto',len(it)==6 and not any('foto' in x.lower() for x in it) and any('Stories do louvor' in x for x in it) and any('Orar com a intercessão' in x for x in it),it)
   chk('a lista diz a função e quem faz o resto','Sua função: Stories' in T(g,'#minhaf') and 'Fotografia: Caio' in T(g,'#minhaf'),T(g,'#minhaf'))
   ir(g,'ev/e7/material');chk('envio: só vídeos à vista; fotos ficam recolhidas',g.is_visible('[data-k=videos]') and g.is_hidden('[data-k=fotos]') and 'Também tirei fotos' in T(g),T(g))
-  como(g,'u1');ir(g,'ev/e7/checklist');it=g.locator('.tarefa').all_inner_texts();chk('quem fotografa não recebe tarefa de stories',len(it)==9 and not any('stories' in x.lower() for x in it),it)
+  como(g,'u1');ir(g,'ev/e7/checklist');it=[x.replace('\n',' ') for x in g.locator('.meta').all_inner_texts()];chk('quem fotografa não recebe tarefa de stories',len(it)==7 and not any('stories' in x.lower() for x in it),it)
   g.evaluate("(()=>{const B=__t.B;B.eventos.e7.r.u2={vai:false,sub:'u3'};B.eventos.e7.r.u3={vai:true};__t.sinc()})()");como(g,'u3');ir(g,'ev/e7/checklist');chk('quem cobre herda a função','Sua função: Stories' in T(g,'#minhaf'),T(g,'#minhaf'))
   # marcação própria na lista
-  g.evaluate("(()=>{__t.B.config.checklist=[{grupo:'Dia',itens:['[Fotografia] Foto do coral','[Todos] Guardar o colete na foto final','Stories do coral','Orar']}];__t.sinc()})()");g.wait_for_timeout(200);it=g.locator('.tarefa').all_inner_texts()
+  g.evaluate("(()=>{__t.B.config.checklist=[{grupo:'Dia',itens:['[Fotografia] Foto do coral','[Todos] Guardar o colete na foto final','Stories do coral','Orar']}];__t.sinc()})()");g.wait_for_timeout(200);it=[x.replace('\n',' ') for x in g.locator('.meta').all_inner_texts()]
   chk('[Fotografia] e [Todos] na lista valem e não aparecem escritos',[x.strip() for x in it]==['Guardar o colete na foto final','Stories do coral','Orar'],it)
   # pontos do envio pela função do culto
   P=lambda x:g.evaluate("(()=>{const e=__t.D.ev('e7');e.drive='https://drive.google.com/x';e.func="+x[0]+";e.r={u2:"+x[1]+"};return __t.J.prever(e,'u2').envio})()")
@@ -634,8 +634,10 @@ try:
   hora(g,'2027-01-01T03:20:00Z');t=T(g);chk('virada 0h20: a tela de hoje continua, com a data certa em cima','Você serve hoje' in t and 'Para o culto de hoje' in t and 'Sexta, 1 de janeiro' in t and 'Enviar os vídeos' in t,t)
   ir(g,'ev/e5/checklist')
   for i in range(g.locator('[data-m=chk]').count()):g.locator('[data-m=chk]').nth(i).check()
-  chk('lista pronta avisa que falta o envio','Lista pronta! Agora falta enviar o seu material' in T(g,'#chkfim') and 'Tudo feito' not in T(g,'#chkfim'),T(g))
-  g.click('#chkfim a');g.wait_for_timeout(300);chk('o aviso leva ao envio',g.evaluate('location.hash')=='#ev/e5/material');g.check('[data-k=videos]');g.wait_for_timeout(300);ir(g,'ev/e5/checklist');chk('material enviado: aí sim, tudo feito','Tudo feito. Obrigado por servir hoje.' in T(g,'#chkfim'),T(g,'#chkfim'))
+  chk('falta só a entrega: o placar diz e não agradece antes da hora',g.is_hidden('#chkfim') and 'Falta 1' in T(g,'#placarm'),T(g,'#placarm'))
+  g.check('.metas.ent [data-k=videos]');g.wait_for_timeout(300);chk('marcar a entrega na meta vale como "já enviei"',g.evaluate("__t.B.eventos.e5.r.u2.videos")==True and 'Tudo entregue. Obrigado por servir hoje!' in T(g,'#chkfim'),T(g,'#placarm'))
+  ir(g,'ev/e5/material');chk('e aparece marcado no Envio',g.is_checked('[data-k=videos]'));g.uncheck('[data-k=videos]');g.wait_for_timeout(300);ir(g,'ev/e5/checklist');chk('desmarcar no Envio volta a meta',not g.is_checked('.metas.ent [data-k=videos]') and 'Falta 1' in T(g,'#placarm'))
+  chk('combinados saíram da lista','bermuda' not in T(g).lower() and 'colete' not in T(g).lower())
   g.evaluate("(()=>{__t.B.eventos.e5.r.u2.videos=false;__t.sinc()})()");hora(g,'2027-01-01T06:10:00Z');ir(g,'inicio');t=T(g);chk('3h10: o dia virou; segue o próximo culto e a pendência do envio','03' in T(g,'.heroi .dia') and 'Enviar os vídeos' in t,t)
   # contagem com substituições, briefing explicado
   g=abre('u1');g.evaluate("(()=>{const B=__t.B;B.eventos.e9.r={u6:{vai:false,sub:'u7'},u3:{vai:false,sub:'u5'}};__t.sinc()})()");ir(g,'ev/e9/equipe');chk('contagem: só quem é esperado, e as ausências à parte','0 de 3 confirmaram. 2 não vão' in T(g),T(g)[:300])

@@ -45,7 +45,7 @@ function pintar(){
  if(!dentro){$('tela').innerHTML='';$('nav').hidden=true;$('rodape').hidden=true;atual='';return}
  const[n,a]=rota(),chave=n+'/'+a.join('/'),nova=chave!=atual,t=$('tela');
  // Se a pessoa está digitando na tela, não troca o HTML embaixo dela: só atualiza o que o módulo souber atualizar.
- const digitando=!nova&&document.activeElement&&(t.contains(document.activeElement)||$('rodape').contains(document.activeElement))&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+ const digitando=!nova&&document.activeElement&&(t.contains(document.activeElement)||$('rodape').contains(document.activeElement))&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!='checkbox';   // caixa de marcar não é digitação
  if(mod&&nova&&mod.sair)mod.sair();
  mod=ROTAS[n];args=a;
  if(mod.guarda&&!mod.guarda(a)){location.replace('#inicio');return}

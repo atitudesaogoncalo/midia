@@ -86,3 +86,8 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 ## Pasta única dos vídeos (versão 20)
 - `config/app.pastaVideos` (Admin > Ajustes do app > Pasta dos vídeos brutos). Com ela, todo evento desde 25/12/2026 usa o mesmo link e cada pessoa cria a própria pasta ("Nome dd-mm"). O link do evento fica guardado (`driveEv`) e volta a valer se a pasta única for removida.
 - O link NÃO vai no código: o repositório é público.
+
+## Metas do dia (versão 21)
+- A aba "O que fazer" mostra metas curtas em blocos (`metas(e)` em `dados.js`). Só ações do dia; combinados ficam no guia.
+- Escrita: "Texto | prazo"; número na frente vira número grande na parte "Entregas".
+- A última entrega de fotos e a de vídeos são o mesmo dado do "Já enviei" da aba Envio (`r.fotos`, `r.videos`).

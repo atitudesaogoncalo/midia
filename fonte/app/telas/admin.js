@@ -132,7 +132,7 @@ function telaNumeros(){const n=numeros(),pr=presencas(),com=pr.filter(x=>x.e),se
 function telaGuias(){const m=new Map(PADRAO.map(g=>[g.id,g]));for(const g of E.guias)m.set(g.id,{...(m.get(g.id)||{}),...g});const l=[...m.values()].filter(g=>g.titulo);
  return topo('Guias',{volta:'admin',acoes:`<button class="bt m p" data-a="novoguia">${ic('mais','p')}Novo</button>`})+`<div class="lista">${l.map(g=>`<button class="lin" data-a="guia" data-g="${esc(g.id)}"><span class="icone">${ic(g.oculto?'cadeado':'papel')}</span><span class="tx"><b>${esc(g.titulo)}</b><small>${esc((CATS.find(c=>c[0]==g.cat)||[,'Outros'])[1])}${g.oculto?'. Escondido':''}</small></span>${g.oculto?'<span class="lk peq">Mostrar</span>':ic('seta')}</button>`).join('')}</div>`}
 function telaAjustes(){return topo('Ajustes do app',{volta:'admin'})+`<div class="lista">
-${linha({attrs:'data-a="echeck"',icone:'lista',titulo:'Lista do que fazer',sub:`${checklist().flatMap(g=>g.itens).length} itens em ${checklist().length} partes`})}
+${linha({attrs:'data-a="echeck"',icone:'lista',titulo:'Lista do que fazer',sub:`${checklist().flatMap(g=>g.itens).length} metas em ${checklist().length} partes`})}
 ${linha({attrs:'data-a="efun"',icone:'camera',titulo:'Funções',sub:esc(lista(funcoes().map(f=>f.nome)))})}
 ${linha({attrs:'data-a="evideos"',icone:'video',titulo:'Pasta dos vídeos brutos',sub:pastaUnica()?'Uma pasta só para todos os eventos':'Uma pasta por evento'})}
 ${linha({attrs:'data-a="ecapa"',icone:'imagem',titulo:'Foto da tela inicial',sub:E.config.capa?'Foto definida. Toque para trocar':'Uma foto do time no cartão do próximo culto'})}
@@ -167,7 +167,7 @@ export const ao={...fechar_.ao,
  novoguia:()=>editarGuia(null),
  guia:b=>{const id=b.dataset.g,g=E.guias.find(x=>x.id==id);if(g&&g.oculto)return acoes.salvarGuia(id,{oculto:false}).then(()=>toast('Guia de volta'));
   const m={...(PADRAO.find(x=>x.id==id)||{}),...(g||{})};editarGuia(m)},
- echeck:()=>texto('Lista do que fazer','Uma linha por item. Comece com # para abrir uma parte',checklist().map(g=>'# '+g.grupo+'\n'+g.itens.join('\n')).join('\n'),'Exemplo: "# Antes do culto" e, embaixo, um item por linha. Item com a palavra "foto" aparece para quem fotografa, e com "stories" para quem faz stories. Para escolher você mesmo, comece a linha com [Fotografia], [Stories] ou [Todos].',
+ echeck:()=>texto('Lista do que fazer','Uma linha por item. Comece com # para abrir uma parte',checklist().map(g=>'# '+g.grupo+'\n'+g.itens.join('\n')).join('\n'),'Exemplo: "# Antes do culto" e, embaixo, um item por linha. Item com a palavra "foto" aparece para quem fotografa, e com "stories" para quem faz stories. Para escolher você mesmo, comece a linha com [Fotografia], [Stories] ou [Todos]. Prazo vai depois de uma barra: "15 fotos destaque | até 20 min depois do culto". A parte "# Entregas" aparece em destaque.',
   async v=>{const l=[];for(const s of v.split('\n').map(x=>x.trim()).filter(Boolean)){if(s[0]=='#')l.push({grupo:s.replace(/^#\s*/,''),itens:[]});else{if(!l.length)l.push({grupo:'Checklist',itens:[]});l[l.length-1].itens.push(s)}}
    const ok=l.filter(g=>g.itens.length);if(!ok.length)throw{mensagem:'Escreva pelo menos um item.'};await acoes.config({checklist:ok});toast('Checklist salvo')}),
  efun:()=>texto('Funções','Uma função por linha',funcoes().map(f=>f.nome).join('\n'),'É o que a pessoa marca em "O que você faz".',

@@ -1,6 +1,6 @@
 // Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
 import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
-import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,listaDe,funcaoNo,nomesFuncao,entregaDe,atalhos,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
+import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,metas,funcaoNo,nomesFuncao,entregaDe,atalhos,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
 import {ic,avs,chip,CHIP,sec,toast,feito,euBt,festejar} from '../ui.js';
 import {ganhoNovo,ultimoLanc} from '../jogo.js';
 import * as fluxo from '../fluxos.js';
@@ -31,9 +31,9 @@ const TAREFA={
  funcoes:p=>({icone:'lista',cor:'acc',t:'Definir quem faz o quê',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`}),
  aprovar:p=>({icone:'escudo',cor:'acc',t:`${p.n} ${plural(p.n,'cadastro','cadastros')} para aprovar`,s:'Área de admin'}),
  cobrar:p=>({icone:'sino',cor:'amb',t:`${p.n} ${plural(p.n,'pessoa','pessoas')} sem responder`,s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`})};
-function hojeBloco(e){const f=store.get('chk.'+e.id,[]),tot=listaDe(e).flatMap(g=>g.itens),fe=tot.filter(x=>f.includes(x)).length;
+function hojeBloco(e){const M=metas(e),fe=M.feitas;
  return sec('Para o culto de hoje')+`<div class="grade">
-<a class="bloco" href="#ev/${esc(e.id)}/checklist" style="text-decoration:none"><span class="icone ok">${ic('lista')}</span><b>O que fazer</b><small>${fe} de ${tot.length} feitos</small><div class="barra ok"><i style="width:${tot.length?fe/tot.length*100:0}%"></i></div></a>
+<a class="bloco" href="#ev/${esc(e.id)}/checklist" style="text-decoration:none"><span class="icone ok">${ic('lista')}</span><b>O que fazer</b><small>${fe} de ${M.total} metas</small><div class="barra ok"><i style="width:${M.total?fe/M.total*100:0}%"></i></div></a>
 <a class="bloco" href="#ev/${esc(e.id)}/brief" style="text-decoration:none"><span class="icone acc">${ic('papel')}</span><b>Briefing</b><small>${e.brief.length?`${e.brief.length} ${plural(e.brief.length,'ponto','pontos')}`:'Ainda não saiu'}</small></a>
 ${temMaterial(e)?`<a class="bloco" href="#ev/${esc(e.id)}/material" style="text-decoration:none"><span class="icone amb">${ic('camera')}</span><b>Enviar material</b><small>${materialPendente(e)?'Falta enviar':'Tudo enviado'}</small></a>`:''}
 <a class="bloco" href="#guias" style="text-decoration:none"><span class="icone">${ic('livro')}</span><b>Guias</b><small>Fotografia e stories</small></a></div>`}

@@ -310,3 +310,24 @@ svg.i.selo-i{display:inline-block;width:15px;height:15px;vertical-align:-2px;mar
 .crit[aria-pressed=true],.crit.fixo{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
 .crit:disabled{opacity:.4}
 @media (max-width:350px){.crit{padding:0 9px}}
+.placarm{margin:12px 0 4px;padding:14px;border-radius:14px;background:var(--sup2);transition:background .25s}
+.placarm p{font-size:15px;line-height:1.1}.placarm p>b#chkn{font-size:34px;letter-spacing:-.03em;font-stretch:86%}
+.placarm.fim{background:var(--ok-bg);color:var(--ok)}
+.segs{display:flex;gap:4px;margin-top:10px}.segs i{flex:1;height:10px;border-radius:4px;background:var(--line);transition:background .25s}.segs i.s{background:var(--ok)}
+#chkfim{margin-top:12px;line-height:1.35}
+.gmeta{font-size:14px;color:var(--mut);font-weight:550;margin:16px 0 8px}
+.metas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meta{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--sup);cursor:pointer;transition:background .2s,border-color .2s,transform .12s}
+.meta:active{transform:scale(.97)}
+.meta input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.meta .cx{order:-1;width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;color:transparent}
+.metas>.meta:last-child:nth-child(odd){grid-column:1/-1}
+.meta .cx svg.i{width:16px;height:16px;stroke-width:3}
+.meta b{display:block;font-size:14.5px;font-weight:600;line-height:1.2}.meta small{display:block;font-size:13px;color:var(--mut);margin-top:2px;line-height:1.25}
+.meta:has(input:checked){background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}.meta:has(input:checked) small{color:inherit}
+.meta input:checked+.cx{background:var(--ok);border-color:var(--ok);color:var(--sup)}.meta.bateu .cx{animation:bate .28s ease-out}
+.meta:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.metas.ent{grid-template-columns:1fr}.metas.ent .meta{min-height:76px;padding:12px 14px}.metas.ent .meta .cx{order:9;margin-left:auto;width:32px;height:32px}
+.metas.ent .meta .n{font-size:38px;font-weight:800;font-stretch:80%;letter-spacing:-.03em;line-height:1;min-width:1.25em}.metas.ent .meta span b{font-size:16px}
+@keyframes bate{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media(max-width:339px){.metas{grid-template-columns:1fr}}
