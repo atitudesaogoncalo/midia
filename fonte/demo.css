@@ -1,0 +1,9 @@
+/* Só na demonstração: a barra de cima para trocar de papel. */
+html{--demo:44px}
+#demo{position:fixed;inset:0 0 auto 0;height:var(--demo);z-index:30;display:flex;align-items:center;justify-content:center;gap:6px 14px;padding:0 10px;background:#131110;color:#fff7d9;font-size:13px}
+#demo label{display:flex;align-items:center;gap:6px}
+#demo select,#demo button{font:inherit;font-weight:600;color:#131110;background:#fff7d9;border:0;border-radius:8px;min-height:32px;padding:0 8px;cursor:pointer}
+#demo :focus-visible{outline:2px solid #ff7500;outline-offset:2px}
+#app{height:calc(100% - var(--demo));margin-top:var(--demo)}
+.porta{top:var(--demo)}
+@media(max-width:560px){html{--demo:76px}#demo{flex-wrap:wrap;align-content:center}#demo>span{width:100%;text-align:center}}

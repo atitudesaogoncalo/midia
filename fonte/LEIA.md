@@ -65,3 +65,9 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - Fechar culto: aparece para o juiz dois dias depois do culto. Cada pessoa entra com 2 gravações no mesmo lote (a linha no livro e a carteira), 4 pessoas por lote; o fechamento e o placar só entram no fim. Se parar no meio, é só fechar de novo: quem já recebeu não recebe outra vez.
 - Temporada: quando passa da data `temporada.ate`, o juiz vê em "Fechar cultos" o botão para começar a próxima (um trimestre). O placar recomeça; os pontos para gastar e os enfeites continuam.
 - Ordem de publicação: as regras do banco (com os campos novos) precisam estar publicadas ANTES da versão do app que grava `em`, `fotosEm`, `equip` e a foto em `data:`. Com as regras antigas, o banco recusa a confirmação de presença de quem é voluntário.
+
+## Demonstração (demo.html)
+- https://atitudesaogoncalo.github.io/midia/demo.html : o app inteiro num arquivo, sem login, com pessoas inventadas (`fonte/app/demo.js`). A barra de cima troca o papel; `?ver=voluntario|dia|lider|coordenacao` abre direto num deles.
+- Não fala com o banco, com o servidor de notificações nem com o Drive, e não grava nada no aparelho. Recarregar a página recomeça do zero.
+- Gerar: `node fonte/build.mjs --demo`. Conferir: `python3 fonte/testes/demo.py`. Rodar de novo a cada versão do app.
+- No código, `DEMO` (definido no build) separa o que muda na demonstração.

@@ -19,10 +19,10 @@ export function mudou(){if(marcado)return;marcado=true;queueMicrotask(()=>{marca
 export const PAPEL={voluntario:'Voluntário',lider:'Líder',admin:'Coordenação'};
 export const NOTAS=[[5,'Muito bem'],[4,'Bem'],[3,'Mais ou menos'],[2,'Mal'],[1,'Muito mal']];
 const TIMES_PADRAO={
- manha:{nome:'Faíscas',cor:'#e0a100',quando:'1º e 3º domingo, de manhã',semConta:['Dio','Rufino','Rafael']},
- sent:{nome:'Sentinelas',cor:'#2a8f9a',quando:'2º e 4º domingo, de manhã',semConta:['Thays','Fabio','André','Luani']},
- inc:{nome:'Incendiários',cor:'#d9381e',quando:'1º e 3º domingo, à noite',semConta:['Daniel']},
- ecos:{nome:'Ecos',cor:'#8a5fd0',quando:'2º e 4º domingo, à noite',semConta:['Sandy']}};
+ manha:{nome:'Faíscas',cor:'#e0a100',quando:'1º e 3º domingo, de manhã',semConta:DEMO?[]:['Dio','Rufino','Rafael']},
+ sent:{nome:'Sentinelas',cor:'#2a8f9a',quando:'2º e 4º domingo, de manhã',semConta:DEMO?[]:['Thays','Fabio','André','Luani']},
+ inc:{nome:'Incendiários',cor:'#d9381e',quando:'1º e 3º domingo, à noite',semConta:DEMO?[]:['Daniel']},
+ ecos:{nome:'Ecos',cor:'#8a5fd0',quando:'2º e 4º domingo, à noite',semConta:DEMO?[]:['Sandy']}};
 export const timesPadrao=()=>JSON.parse(JSON.stringify(TIMES_PADRAO));
 const FUNCOES_PADRAO=[{id:'fotografia',nome:'Fotografia'},{id:'stories',nome:'Stories'}];
 export const CHECK_PADRAO=[

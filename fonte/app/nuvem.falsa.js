@@ -3,10 +3,11 @@
 import {E,mudou} from './dados.js';
 import * as D from './dados.js';
 import * as J from './jogo.js';
+import {banco} from './demo.js';
 const ITENS=J.ITENS;
-const q=new URLSearchParams(location.search),quem=q.get('quem')||'u1';
+const q=new URLSearchParams(location.search),quem=DEMO?'u2':q.get('quem')||'u1';
 const dia=(d,nome,ch,cu,extra={})=>({nome,data:d,chegada:ch,culto:cu,times:[],pessoas:[],todos:false,brief:[],lightroom:'',drive:'',r:{},...extra});
-const B={
+const B=DEMO?banco():{
  pessoas:{
   u1:{nome:'Caio Lima',email:'caio@exemplo.com',times:['inc','ecos'],funcoes:['fotografia'],papel:'admin',status:'ativo'},
   u2:{nome:'Daniel',email:'daniel@exemplo.com',times:['inc'],funcoes:['stories'],papel:'voluntario',status:'ativo'},
@@ -119,7 +120,8 @@ export const acoes={
   return grava(()=>{c.gasto=(c.gasto||0)+preco;c.itens={...(c.itens||{}),[id]:preco};c.ultima=id})}};
 // Ganchos para os testes mexerem no banco por fora (como se fosse outra pessoa).
 const poeChat=(id,de,texto)=>{const t=Date.now()+(++n);(B.chat[id]=B.chat[id]||[]).push({id:'c'+n,de,nome:B.pessoas[de].nome,texto,criado:t});const e=B.eventos[id];e.chat={n:((e.chat&&e.chat.n)||0)+1,em:t,de,nome:B.pessoas[de].nome,ult:texto.slice(0,90)}};
-window.__t={B,sinc,acoes,ITENS,PRECOS,D,J,como:u=>{eu=u;aberta='';chatAb='';sinc()},
+if(DEMO)window.__demo={B,sinc,como:u=>{eu=u;aberta='';chatAb='';E.previa=false;sinc()}};
+else window.__t={B,sinc,acoes,ITENS,PRECOS,D,J,como:u=>{eu=u;aberta='';chatAb='';sinc()},
  chatDe:(id,de,texto)=>{poeChat(id,de,texto);sinc()},
  outro:(id,u,p)=>{B.eventos[id].r[u]={...(B.eventos[id].r[u]||{}),...p};sinc()},
  msgDe:(u,de,texto)=>{const t=Date.now()+(++n);(B.msgs[u]=B.msgs[u]||[]).push({id:'m'+n,de,nome:B.pessoas[de].nome,texto,criado:t});const c=B.conversas[u]=B.conversas[u]||{uid:u,nome:B.pessoas[u].nome,nlVol:0,nlLid:0};Object.assign(c,{atualizado:t,ultimo:texto,deUltimo:de});if(de==u)c.nlLid++;else c.nlVol++;sinc()}};

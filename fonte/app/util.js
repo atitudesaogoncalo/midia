@@ -1,7 +1,9 @@
 // Utilidades pequenas, sem estado.
 export const $=i=>document.getElementById(i);
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-export const store={
+// Na demonstração (demo.html) nada vai para o aparelho: ela mora no mesmo endereço do app e não pode mexer nos ajustes de quem usa o app de verdade.
+const mem=new Map();export const zerarDemo=()=>mem.clear();
+export const store=DEMO?{get:(k,d)=>mem.get(k)??d,set:(k,v)=>{mem.set(k,JSON.parse(JSON.stringify(v)))},del:k=>{mem.delete(k)}}:{
  get(k,d){try{const v=JSON.parse(localStorage.getItem('midia.'+k));return v??d}catch{return d}},
  set(k,v){try{localStorage.setItem('midia.'+k,JSON.stringify(v))}catch{}},
  del(k){try{localStorage.removeItem('midia.'+k)}catch{}}};

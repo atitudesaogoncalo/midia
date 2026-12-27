@@ -23,7 +23,7 @@ import * as loja from './telas/loja.js';
 import {equipDe} from './jogo.js';
 
 // Página guardada de uma versão com o script de outra (rede lenta no meio de uma atualização): recarrega uma vez para alinhar.
-try{const vi=document.querySelector('meta[name=versao]');if(vi&&vi.content!=VERSAO&&!sessionStorage.getItem('midia.rv')){sessionStorage.setItem('midia.rv','1');location.reload()}else if(vi&&vi.content==VERSAO)sessionStorage.removeItem('midia.rv')}catch{}
+if(!DEMO)try{const vi=document.querySelector('meta[name=versao]');if(vi&&vi.content!=VERSAO&&!sessionStorage.getItem('midia.rv')){sessionStorage.setItem('midia.rv','1');location.reload()}else if(vi&&vi.content==VERSAO)sessionStorage.removeItem('midia.rv')}catch{}
 const ROTAS={inicio,escala,ev:evento,chat,recados,conversa,guias,guia,perfil,equipe,admin,jogo,loja};
 // Quatro destinos para todo mundo; quem lidera ganha a quinta aba (Admin). O Perfil fica no avatar do topo.
 const ABAS=[['inicio','Início','casa'],['escala','Escala','agenda'],['recados','Recados','recado'],['guias','Guias','livro']],ADMIN=['admin','Admin','escudo'];
@@ -58,7 +58,7 @@ function pintar(){
   if(!mod.rolagem)t.scrollTop=topo}
  atual=chave;nav(n);fluxo.congelar();push.conferir();push.esvaziar();
  $('previa').hidden=!E.previa;
- if('setAppBadge'in navigator){const s=selo();(s?navigator.setAppBadge(s):navigator.clearAppBadge()).catch(()=>{})}
+ if(!DEMO&&'setAppBadge'in navigator){const s=selo();(s?navigator.setAppBadge(s):navigator.clearAppBadge()).catch(()=>{})}
 }
 // Cliques: cada tela declara suas ações em "ao" e os elementos apontam com data-a="nome".
 function clique(e){const b=e.target.closest('[data-a]');if(!b||!mod||!mod.ao||!mod.ao[b.dataset.a])return;

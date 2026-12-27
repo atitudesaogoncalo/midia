@@ -3,10 +3,11 @@
 import {E} from './dados.js';
 import {acoes} from './nuvem.js';
 // Endereço do script publicado (Apps Script > Implantar > App da Web). Vazio = recurso desligado.
-export const URL_PASTAS=typeof PASTAS_TESTE=='string'?PASTAS_TESTE:'https://script.google.com/macros/s/AKfycbxzVUKpBs6d_2Iu_6yaZiWHgrgimKPM6AMXNLSPm373_-MFlkERO35zRvIt9VYJw_yA/exec';
+export const URL_PASTAS=DEMO?'demo':typeof PASTAS_TESTE=='string'?PASTAS_TESTE:'https://script.google.com/macros/s/AKfycbxzVUKpBs6d_2Iu_6yaZiWHgrgimKPM6AMXNLSPm373_-MFlkERO35zRvIt9VYJw_yA/exec';
 export const ligado=()=>!!URL_PASTAS&&!!E.eu&&['lider','admin'].includes(E.eu.papel);
 // Cria (ou acha) as pastas dos eventos passados e grava o link em cada um. Devolve quantos links gravou.
 export async function criar(eventos){const l=eventos.filter(e=>e&&e.id&&e.data&&e.nome).map(e=>({id:e.id,data:e.data,nome:e.nome}));if(!l.length||!ligado())return 0;
+ if(DEMO){for(const e of l)await acoes.pastaEvento(e.id,'https://drive.google.com/drive/folders/exemplo');return l.length}
  const token=await acoes.token();let n=0;
  for(let i=0;i<l.length;i+=20){
   // texto simples no corpo: assim o navegador não faz a pergunta prévia (CORS) que o Apps Script não responde
