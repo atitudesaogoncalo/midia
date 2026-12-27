@@ -1,6 +1,6 @@
 // Área de admin: números, pessoas (aprovar, papéis, pausar, remover), times, conteúdo e ajustes.
 import {$,esc,fmt,curto,semana,mes3,plural,primeiro,lista,zap,base,link,id6,ha,ir} from '../util.js';
-import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,nomeFuncao,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou,proximoDia,oQueFalta} from '../dados.js';
+import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,nomeFuncao,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou,proximoDia,oQueFalta,pastaUnica} from '../dados.js';
 import {CATS,PADRAO} from '../guias.padrao.js';
 import {acoes} from '../nuvem.js';
 import {ic,av,chip,ponto,topo,sec,linha,opcao,vazio,folha,fechar,cheia,toast,erroTela,confirmar,euBt} from '../ui.js';
@@ -134,6 +134,7 @@ function telaGuias(){const m=new Map(PADRAO.map(g=>[g.id,g]));for(const g of E.g
 function telaAjustes(){return topo('Ajustes do app',{volta:'admin'})+`<div class="lista">
 ${linha({attrs:'data-a="echeck"',icone:'lista',titulo:'Lista do que fazer',sub:`${checklist().flatMap(g=>g.itens).length} itens em ${checklist().length} partes`})}
 ${linha({attrs:'data-a="efun"',icone:'camera',titulo:'Funções',sub:esc(lista(funcoes().map(f=>f.nome)))})}
+${linha({attrs:'data-a="evideos"',icone:'video',titulo:'Pasta dos vídeos brutos',sub:pastaUnica()?'Uma pasta só para todos os eventos':'Uma pasta por evento'})}
 ${linha({attrs:'data-a="ecapa"',icone:'imagem',titulo:'Foto da tela inicial',sub:E.config.capa?'Foto definida. Toque para trocar':'Uma foto do time no cartão do próximo culto'})}
 ${possoLigar()?linha({attrs:'data-a="jpausa"',icone:'trofeu',titulo:ativo()?'Pausar o jogo':'Ligar o jogo',sub:ativo()?'Pontos, placar e loja somem para o time':'Está pausado. Os pontos estão guardados'}):''}
 ${linha({attrs:'data-a="eatalhos"',icone:'link',titulo:'Atalhos da tela inicial',sub:atalhos().length?esc(lista(atalhos().map(a=>a.nome))):'Nenhum. Ex.: Lightroom, Drive, Instagram'})}
@@ -173,6 +174,8 @@ export const ao={...fechar_.ao,
   async v=>{const at=funcoes(),ns=v.split('\n').map(x=>x.trim().slice(0,30)).filter(Boolean).slice(0,8),tem=n=>ns.some(x=>x.toLowerCase()==n.toLowerCase()),usados=new Set();
    // mesmo nome = mesma função; nome trocado na mesma linha = a função foi só renomeada (quem tinha marcado continua com ela)
    const l=ns.map((n,i)=>{let j=at.find(f=>f.nome.toLowerCase()==n.toLowerCase())||(at[i]&&!tem(at[i].nome)?at[i]:null);if(j&&usados.has(j.id))j=null;const id=j?j.id:'f'+id6();usados.add(id);return{id,nome:n}});if(!l.length)throw{mensagem:'Escreva pelo menos uma função.'};await acoes.config({funcoes:l});toast('Funções salvas')}),
+ evideos:()=>cheia('Pasta dos vídeos brutos',`<label class="campo">Link da pasta no Drive<input id="vx" type="url" inputmode="url" placeholder="https://drive.google.com/..." value="${esc(E.config.pastaVideos||'')}"></label><p class="nota" style="margin-top:8px">Vale para todos os eventos. Cada pessoa cria dentro dela uma pasta com o nome e o dia. No Drive, a pasta precisa estar compartilhada como Editor, senão ninguém consegue subir. Deixe vazio para voltar a ter uma pasta por evento.</p>`,
+  async()=>{const v=$('vx').value.trim();if(v&&!link(v))throw{mensagem:'O link precisa começar com https://'};await acoes.config({pastaVideos:v});toast(v?'Pasta salva':'Pasta removida')}),
  ecapa:()=>cheia('Foto da tela inicial',`<label class="campo">Link da imagem<input id="cx" type="url" inputmode="url" placeholder="https://" value="${esc(E.config.capa||'')}"></label><p class="nota" style="margin-top:8px">Cole o link direto de uma foto (termina em .jpg ou .png), por exemplo uma foto do Flickr da igreja. Ela aparece escurecida atrás do cartão do próximo culto de todo mundo. Deixe vazio para tirar.</p>`,
   async()=>{const v=$('cx').value.trim();if(v&&!link(v))throw{mensagem:'O link precisa começar com https://'};await acoes.config({capa:v});toast(v?'Foto salva':'Foto removida')}),
  eatalhos:()=>texto('Atalhos da tela inicial','Um por linha: Nome | https://link',(E.config.atalhos||[]).map(a=>a.nome+' | '+a.url).join('\n'),'Aparecem como botões no fim da tela inicial de todo mundo.',

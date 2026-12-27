@@ -82,3 +82,7 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - O dia do app vira às 3h da manhã (`hoje()` em `util.js`), para cultos que passam da meia-noite. A data escrita no topo do Início é a do relógio.
 - Convocação geral dos próximos 7 dias, antes da próxima escala da pessoa, sobe para logo abaixo do cartão do Início.
 - Jogo: Admin > Ajustes do app > "Pausar o jogo" / "Ligar o jogo" (só o juiz). Pausar grava `config/jogo.ativo=false`; ligar "do zero" cria uma temporada nova a partir de hoje.
+
+## Pasta única dos vídeos (versão 20)
+- `config/app.pastaVideos` (Admin > Ajustes do app > Pasta dos vídeos brutos). Com ela, todo evento desde 25/12/2026 usa o mesmo link e cada pessoa cria a própria pasta ("Nome dd-mm"). O link do evento fica guardado (`driveEv`) e volta a valer se a pasta única for removida.
+- O link NÃO vai no código: o repositório é público.

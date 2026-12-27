@@ -43,7 +43,7 @@ export function banco(){
  msgs:{u2:[{id:'x1',de:'u2',nome:'Otávio',texto:'Oi! Tem carregador portátil para usar no culto?',criado:agora-3*H},{id:'x2',de:'u3',nome:'Helena',texto:'Tem sim. Fica no armário da mídia, peça para mim quando chegar.',criado:agora-2*H}],u10:[{id:'x3',de:'u10',nome:'Heitor',texto:'Posso trocar de função no próximo mês?',criado:agora-H}]},
  chat:{c2:[{id:'y1',de:'u3',nome:'Helena',texto:'Pessoal, domingo é Santa Ceia. Quem prefere ficar no altar?',criado:agora-5*H},{id:'y2',de:'u4',nome:'Igor',texto:'Posso ficar no altar com a câmera.',criado:agora-4*H}]},
  recados:{r1:{titulo:'Colete novo chegou',texto:'Retire o seu com o líder do time antes do culto.',para:'todos',fixo:true,de:'u1',nome:'Marina Alves',criado:agora-2*D}},
- guias:{},config:{},humor:{},log:[{de:'u3',nome:'Helena',texto:'Atualizou o briefing de domingo à noite',criado:agora-6*H}],
+ guias:{},config:{pastaVideos:drive},humor:{},log:[{de:'u3',nome:'Helena',texto:'Atualizou o briefing de domingo à noite',criado:agora-6*H}],
  jogo:{ativo:true,juizes:['u1'],temporada:{id:T,nome:'de teste',de:soma(-30),ate:soma(60)},fundador:1,criado:agora-21*D},
  carteiras:{u2:cart(126,{'anel-duplo':25},[20,18,20],6),u3:cart(110,{'anel-visor':80},[20,20,20],0),u4:cart(47,{},[15],0),u5:cart(70,{'selo-camera':30},[17,12],0),u6:cart(62,{},[15,17],0),u7:cart(88,{'nome-cor':40},[20,18],0),u8:cart(71,{},[20,15],6),u9:cart(65,{},[20,15],0),u10:cart(48,{},[18],0),u11:cart(42,{},[12],0)},
  placar:{[T]:{times:{inc:{g:112,p:120},sent:{g:73,p:80},ecos:{g:65,p:80},manha:{g:61,p:80}},top:[{uid:'u2',pts:64},{uid:'u3',pts:60},{uid:'u8',pts:41},{uid:'u7',pts:38},{uid:'u9',pts:35}],atualizado:agora}},

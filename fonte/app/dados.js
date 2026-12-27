@@ -79,12 +79,16 @@ export const coordenacao=()=>E.gente.filter(p=>p.papel=='admin').map(p=>p.id);
 export function lideresDe(e){const l=[...new Set(e.times.flatMap(lideresDoTime))];return l.length?l:coordenacao()}
 
 // ---- eventos
+// Pasta única dos vídeos brutos (config/app.pastaVideos): quando existe, vale para todo evento e cada pessoa cria a própria pasta dentro dela.
+// O link fica só no banco (quem entra no app vê), nunca no código, que é público.
+export const pastaUnica=()=>link(E.config.pastaVideos);
+export const nomeDaPasta=(e,nome)=>{const n=String(nome||'').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim(),dois=EV().filter(x=>x.data==e.data&&meuEv(x)).length>1;return`${n} ${e.data.slice(8)}-${e.data.slice(5,7)}${dois?' '+e.nome:''}`};
 const dataOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))?String(d):'';
 const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),nome:x.nome||'Culto',ch:hhmm(x.chegada),cu:hhmm(x.culto),
  times:[].concat(x.times||[]).filter(k=>T(k)),pessoas:[].concat(x.pessoas||[]).map(String),todos:!!x.todos,
  // "quem": a lista de quem servia, congelada depois que o culto passa (para a mistura dos times não mudar o passado)
  quem:Array.isArray(x.quem)?x.quem.filter(p=>p&&typeof p=='object'&&p.nome).map(p=>({...(p.id?{id:String(p.id)}:{}),nome:String(p.nome),...(p.por?{por:String(p.por)}:{})})):null,
- brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:link(x.drive),lr:link(x.lightroom),album:String(x.album||'').replace(/\s+/g,' ').trim().slice(0,80),
+ brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:pastaUnica()&&dataOk(x.data)>=ALBUM_DESDE?pastaUnica():link(x.drive),driveEv:link(x.drive),lr:link(x.lightroom),album:String(x.album||'').replace(/\s+/g,' ').trim().slice(0,80),
  // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
  func:x.func&&typeof x.func=='object'&&!Array.isArray(x.func)?x.func:{},
  r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v))),

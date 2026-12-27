@@ -358,7 +358,7 @@ try:
   ir(g,'ev/e7');g.click('[data-a=editar]');g.wait_for_timeout(300);g.fill('#fa','  Batismo   janeiro ');g.click('#cheia [data-salvar]');g.wait_for_timeout(500);ir(g,'ev/e7/material')
   chk('liderança pode dar outro nome ao álbum',g.inner_text('#albnome')=='Batismo janeiro' and g.evaluate("__t.B.eventos.e7.album")=='Batismo janeiro' and 'crie no Lightroom um álbum com este nome' in T(g),T(g))
   g.evaluate("navigator.clipboard.writeText=async t=>{window.__copiado=t}");g.click('[data-a=copiar]');g.wait_for_timeout(300)
-  chk('copiar o nome do álbum',g.evaluate('window.__copiado')=='Batismo janeiro' and 'Nome do álbum copiado' in toast(g),toast(g))
+  chk('copiar o nome do álbum',g.evaluate('window.__copiado')=='Batismo janeiro' and 'Nome copiado' in toast(g),toast(g))
   # pastas do Drive
   chk('salvar um evento que estava sem pasta já cria a pasta',g.evaluate("__t.B.eventos.e7.drive")=='https://drive.google.com/drive/folders/p_e7' and 'Vídeos: abrir a pasta' in T(g),T(g))
   g.evaluate("(()=>{__t.B.eventos.e7.drive='';__t.sinc()})()");g.wait_for_timeout(300)
@@ -649,6 +649,18 @@ try:
   como(g,'u1');ir(g,'admin/ajustes');g.click('[data-a=jpausa]');g.wait_for_timeout(200);g.click('#jz1');g.wait_for_timeout(400);chk('continuar: mesma temporada',g.evaluate("__t.B.jogo.ativo&&__t.B.jogo.temporada.id")=='2027-1')
   g.click('[data-a=jpausa]');g.wait_for_timeout(200);g.click('#simconf');g.wait_for_timeout(300);g.click('[data-a=jpausa]');g.wait_for_timeout(200);g.click('#jz0');g.wait_for_timeout(400)
   chk('do zero: temporada nova a partir de hoje, e os cultos de antes não entram',g.evaluate("__t.B.jogo.temporada.de")=='2026-12-23' and g.evaluate("__t.B.jogo.temporada.id")!='2027-1' and g.evaluate("__t.J.paraFechar().length")==0 and g.evaluate("__t.B.carteiras.u2.ganho")==30)
+  # ---------- 14d. pasta única dos vídeos
+  g=abre('u1',rota='admin/ajustes');g.click('[data-a=evideos]');g.wait_for_timeout(200);g.fill('#vx','drive');g.evaluate("document.querySelector('#vx').type='text'");g.click('#cheia [data-salvar]');g.wait_for_timeout(200);chk('pasta única: link errado não salva','https://' in T(g,'#cheiaerr'))
+  g.fill('#vx','https://drive.google.com/drive/folders/unica?usp=drive_link');g.click('#cheia [data-salvar]');g.wait_for_timeout(400);chk('pasta única salva e aparece nos ajustes','Uma pasta só para todos os eventos' in T(g))
+  ir(g,'admin');chk('com pasta única não sobra "criar pastas"','Pastas do Drive' not in T(g) and 'Sem pasta de vídeos' not in T(g),T(g))
+  ir(g,'ev/e5');pastasPed.clear();g.click('[data-a=editar]');g.wait_for_timeout(300);chk('no evento o campo de link some',g.is_hidden('#fg') and 'pasta única do time' in T(g,'#cheia'));g.click('#cheia [data-salvar]');g.wait_for_timeout(500);chk('salvar não cria pasta por evento nem perde o link antigo',not pastasPed and g.evaluate("__t.B.eventos.e5.drive")=='https://drive.google.com/drive/folders/v')
+  g.evaluate("(()=>{__t.B.eventos.e5.r.u2={vai:true};__t.B.eventos.e5.func={u2:['stories']};__t.sinc()})()");como(g,'u2');ir(g,'ev/e5/material')
+  chk('voluntário vê o nome da pasta dele e o link único',g.inner_text('#vidnome')=='Daniel 31-12' and g.get_attribute('a:has-text("Abrir a pasta do time")','href')=='https://drive.google.com/drive/folders/unica?usp=drive_link',T(g))
+  g.check('[data-k=videos]');g.wait_for_timeout(300);chk('marcar vídeos enviados funciona com a pasta única',g.evaluate("__t.B.eventos.e5.r.u2.videos")==True)
+  ir(g,'ev/e2/material');chk('culto antigo continua com a pasta dele',g.locator('a[href="https://drive.google.com/drive/folders/b"]').count()==1)
+  g.evaluate("(()=>{const B=__t.B;B.eventos.e6.pessoas=['u2'];B.pessoas.u2.nome='Daniel A/B';__t.sinc()})()");ir(g,'ev/e7/material');chk('dois cultos no mesmo dia: o nome leva o culto, sem barra',g.inner_text('#vidnome')=='Daniel A B 03-01 Noite',g.inner_text('#vidnome'))
+  for w in(320,360):
+    g=abre('u2',w);g.evaluate("(()=>{const B=__t.B;B.config.pastaVideos='https://drive.google.com/x';B.pessoas.u2.nome='Maria Eduarda dos Santos Albuquerque';__t.sinc()})()");ir(g,'ev/e7/material');sw=g.evaluate("(()=>{const t=document.getElementById('tela');return t.scrollWidth-t.clientWidth})()");chk(f'pasta única cabe em {w}px',sw<=0,sw)
   # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):
     g=abre('u1',w,tema);ruim=[]
