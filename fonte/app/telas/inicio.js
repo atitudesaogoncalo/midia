@@ -1,6 +1,6 @@
 // Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
 import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
-import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,metas,funcaoNo,nomesFuncao,entregaDe,atalhos,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
+import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,metas,funcaoNo,nomesFuncao,entregaDe,atalhos,celResp,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
 import {ic,avs,chip,CHIP,sec,toast,feito,euBt,festejar} from '../ui.js';
 import {ganhoNovo,ultimoLanc} from '../jogo.js';
 import * as fluxo from '../fluxos.js';
@@ -17,6 +17,7 @@ function heroi(e){const cp=capa(),fundo=cp?` comfoto" style="--foto:url('${esc(c
 <a class="quando" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="dia">${fmt(e.dt,{day:'2-digit'})}</span><div><b>${semana(e.dt)}</b><span>${fmt(e.dt,{month:'long'})}, ${esc(e.nome.toLowerCase())}</span></div></a>
 <div class="det"><span>${ic('relogio','p')}Chegada <b>${hr(e.ch)}</b></span><span>${ic('camera','p')}Culto <b>${hr(e.cu)}</b></span><span>${esc(rotuloTimes(e))}</span></div>
 ${(fn=>fn?`<span class="fila" id="hfunc">${ic('lista','p')}<span>Sua função: <b>${esc(fn)}</b></span></span>`:r.vai!==false&&n<=6&&!lider()?`<span class="peq" id="hfunc" style="color:var(--heroi-mut)">O líder ainda vai dizer a sua função.</span>`:'')(nomesFuncao(funcaoNo(e,E.eu.uid)))}
+${celResp(e)==E.eu.uid?`<span class="fila" id="hcel">${ic('celular','p')}<span>Você cuida do <b>celular da mídia</b></span></span>`:''}
 ${q.length?`<div class="fila">${avs(q,4)}<span class="peq" style="color:var(--heroi-mut)">com ${esc(lista(nomes))}${q.length>3?` e mais ${q.length-3}`:''}</span></div>`:''}
 ${no&&!resp?`<span class="peq">${ic('troca','p')} Você entrou no lugar de ${esc(nomeDe(no)||'alguém que saiu do time')}.</span>`:''}
 ${nv?`<a class="peq fila" href="#chat/${esc(e.id)}" style="color:inherit">${ic('recado','p')}<span><b>${nv} ${plural(nv,'mensagem nova','mensagens novas')}</b> na conversa deste culto</span></a>`:''}
@@ -27,6 +28,8 @@ const TAREFA={
  confirmar:p=>({icone:'relogio',cor:'amb',t:'Confirmar presença',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`}),
  brief:p=>({icone:'papel',cor:'acc',t:'Ler o briefing',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${p.ev.nome}`}),
  material:p=>({icone:'camera',cor:'acc',t:(t=>t.fotos&&t.videos?'Enviar fotos e vídeos':t.videos?'Enviar os vídeos':'Enviar as fotos')(entregaDe(p.ev,E.eu.uid)),s:`${p.ev.nome} de ${curto(p.ev.dt)}`}),
+ ficha:()=>({icone:'pessoa',cor:'amb',t:'Completar o seu perfil',s:'Idade, célula e Instagram'}),
+ celular:p=>({icone:'celular',cor:'acc',t:'Fazer o check-out do celular',s:`${p.ev.nome} de ${curto(p.ev.dt)}`}),
  perfil:()=>({icone:'pessoa',cor:'',t:'Dizer o que você faz',s:'Fotografia, stories ou os dois'}),
  funcoes:p=>({icone:'lista',cor:'acc',t:'Definir quem faz o quê',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`}),
  aprovar:p=>({icone:'escudo',cor:'acc',t:`${p.n} ${plural(p.n,'cadastro','cadastros')} para aprovar`,s:'Área de admin'}),
@@ -36,6 +39,7 @@ function hojeBloco(e){const M=metas(e),fe=M.feitas;
 <a class="bloco" href="#ev/${esc(e.id)}/checklist" style="text-decoration:none"><span class="icone ok">${ic('lista')}</span><b>O que fazer</b><small>${fe} de ${M.total} metas</small><div class="barra ok"><i style="width:${M.total?fe/M.total*100:0}%"></i></div></a>
 <a class="bloco" href="#ev/${esc(e.id)}/brief" style="text-decoration:none"><span class="icone acc">${ic('papel')}</span><b>Briefing</b><small>${e.brief.length?`${e.brief.length} ${plural(e.brief.length,'ponto','pontos')}`:'Ainda não saiu'}</small></a>
 ${temMaterial(e)?`<a class="bloco" href="#ev/${esc(e.id)}/material" style="text-decoration:none"><span class="icone amb">${ic('camera')}</span><b>Enviar material</b><small>${materialPendente(e)?'Falta enviar':'Tudo enviado'}</small></a>`:''}
+${celResp(e)==E.eu.uid?`<a class="bloco" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="icone ${e.cel.out?'ok':'amb'}">${ic('celular')}</span><b>Celular da mídia</b><small>${e.cel.out?'Devolvido':e.cel.in?'Falta o check-out':'Falta o check-in'}</small></a>`:''}
 <a class="bloco" href="#guias" style="text-decoration:none"><span class="icone">${ic('livro')}</span><b>Guias</b><small>Fotografia e stories</small></a></div>`}
 const vagas=l=>!l.length?'':sec('Vagas abertas')+l.map(e=>`<div class="cartao" style="margin-bottom:8px"><div class="fila"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><b>${esc(e.nome)}</b><p class="mut peq">${semana(e.dt)}, chegada ${hr(e.ch)}. Para todos os times.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p m" data-a="vou" data-e="${esc(e.id)}">Eu posso</button><button class="bt m" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button><a class="bt f m" href="#ev/${esc(e.id)}">Detalhes</a></div></div>`).join('');
 export function tela(){

@@ -19,6 +19,7 @@ const B=DEMO?banco():{
   u9:{nome:'Thays',email:'thays@exemplo.com',times:['sent'],funcoes:[],papel:'voluntario',status:'pendente'},
   pendente:{nome:'Novata',email:'novata@exemplo.com',times:['manha'],funcoes:[],papel:'voluntario',status:'pendente'},
   bloqueado:{nome:'Fulano',email:'fulano@exemplo.com',times:['manha'],funcoes:[],papel:'voluntario',status:'bloqueado'}},
+ fichas:Object.fromEntries(['u1','u2','u3','u4','u5','u6','u7'].map((u,i)=>[u,{nasc:`${1990+i}-05-10`,celula:'Zoe Teste',insta:''}])),
  eventos:{
   e1:dia('2026-12-20','Manhã','09:00','10:00',{times:['manha'],lightroom:'https://lightroom.adobe.com/shares/a',drive:'https://drive.google.com/drive/folders/a',r:{u5:{vai:true,fotos:true}}}),
   e2:dia('2026-12-20','Noite','17:00','18:00',{times:['inc'],lightroom:'https://lightroom.adobe.com/shares/b',drive:'https://drive.google.com/drive/folders/b',r:{u1:{vai:true},u2:{vai:true,videos:true}}}),
@@ -41,7 +42,7 @@ function sinc(){
  if(!eu){E.user=null;E.eu=null;E.fase='fora'}
  else{E.user={uid:eu,email:(B.pessoas[eu]||{}).email||eu+'@exemplo.com',nome:'Pessoa Nova',foto:''};const d=B.pessoas[eu];
   E.eu=d?{uid:eu,email:E.user.email,...copia(d)}:null;E.fase=!d?'cadastro':d.status=='ativo'?'dentro':d.status=='bloqueado'?'bloqueado':'pendente'}
- if(E.fase!='dentro'){Object.assign(E,{gente:[],pend:[],bloq:[],eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:E.fase=='cadastro'?copia({times:B.config.times,ordem:B.config.ordem}):{},humor:null,humores:[],jogo:undefined,carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null});mudou();return}
+ if(E.fase!='dentro'){Object.assign(E,{ficha:undefined,fichas:{},gente:[],pend:[],bloq:[],eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:E.fase=='cadastro'?copia({times:B.config.times,ordem:B.config.ordem}):{},humor:null,humores:[],jogo:undefined,carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null});mudou();return}
  const l=lista(B.pessoas).sort((a,b)=>a.nome.localeCompare(b.nome,'pt')),lid=E.eu.papel!='voluntario';
  E.gente=l.filter(p=>p.status=='ativo');E.pend=l.filter(p=>p.status=='pendente');E.bloq=l.filter(p=>p.status=='bloqueado');
  E.eventos=lista(B.eventos);E.config=copia(B.config);E.genteOk=true;
@@ -49,6 +50,7 @@ function sinc(){
  E.conversas=lista(B.conversas).filter(c=>c.uid==eu||(E.eu.papel=='admin'&&(B.pessoas[c.uid]||{}).papel!='admin')||(E.eu.papel=='lider'&&(B.pessoas[c.uid]||{}).papel=='voluntario')).sort((a,b)=>b.atualizado-a.atualizado);
  E.msgs=aberta?{[aberta]:copia(B.msgs[aberta]||[])}:{};
  E.chat=chatAb?{[chatAb]:copia(B.chat[chatAb]||[])}:{};
+ E.ficha=B.fichas[eu]?copia(B.fichas[eu]):null;E.fichas=lid?copia(B.fichas):{};
  E.recados=lista(B.recados);E.guias=lista(B.guias);E.log=lid?copia(B.log).reverse():[];
  // jogo: como no banco de verdade, cada um recebe só a própria carteira e os próprios lançamentos; o juiz recebe todas as carteiras
  const j=B.jogo&&B.jogo.ativo===true&&B.jogo.temporada?B.jogo:null;E.jogo=B.jogo?copia(B.jogo):null;
@@ -78,13 +80,16 @@ export const acoes={
  token:async()=>eu?'teste.'+eu:null,
  sair:()=>grava(()=>{eu=null}),
  cadastrar:({nome,times})=>grava(()=>{B.pessoas[eu]={nome,email:E.user.email,times,funcoes:[],papel:'voluntario',status:'pendente'}}),
+ salvarFicha:f=>{const m=typeof f.nasc=='string'&&/^(\d{4}-\d{2}-\d{2})?$/.test(f.nasc)&&typeof f.celula=='string'&&f.celula.length<=60&&/^[a-z0-9._]{0,30}$/.test(f.insta)&&Object.keys(f).every(k=>['nasc','celula','insta'].includes(k)),u=eu;return!m||window.__semFicha?nega():grava(()=>{B.fichas[u]=copia(f)})},
  meuPerfil:p=>{const d=B.pessoas[eu];if(Object.keys(p).some(k=>!['nome','funcoes','foto','equip'].includes(k))||('foto'in p&&!fotoOk(p.foto))||('equip'in p&&JSON.stringify(p.equip)!=JSON.stringify(d.equip||{})&&!equipOk(p.equip)))return nega('As regras do banco não aceitam essa alteração.');
   return grava(()=>Object.assign(d,copia(p)))},
  // líder só mexe em time, funções, status e nome de voluntário (a foto de outra pessoa, só a coordenação tira)
  pessoa:(id,p)=>E.eu.papel=='voluntario'||(E.eu.papel=='lider'&&'foto'in p)?nega():grava(()=>Object.assign(B.pessoas[id],p)),
- removerPessoa:id=>E.eu.papel!='admin'?nega():grava(()=>{delete B.pessoas[id]}),
+ removerPessoa:id=>E.eu.papel!='admin'?nega():grava(()=>{delete B.pessoas[id];delete B.fichas[id]}),
  responder:(id,p)=>grava(()=>{const e=B.eventos[id];e.r[eu]={...(e.r[eu]||{}),...p}}),
  funcoesEvento:(id,func)=>E.eu.papel=='voluntario'?nega():grava(()=>{B.eventos[id].func=copia(func)}),
+ celularEvento:(id,cel)=>E.eu.papel=='voluntario'?nega():grava(()=>{B.eventos[id].cel=copia(cel)}),
+ marcarCelular:(id,p)=>{const c=B.eventos[id].cel||{};if(E.eu.papel=='voluntario'&&(c.resp!=eu||Object.keys(p).some(k=>!['in','out','obs'].includes(k))))return nega();return grava(()=>{B.eventos[id].cel={...c,...p}})},
  pastaEvento:(id,url)=>E.eu.papel=='voluntario'?nega():grava(()=>{B.eventos[id].drive=url}),
  salvarEvento:(id,d)=>E.eu.papel=='voluntario'?nega():ok().then(()=>{if(!id){id=novoId('n');B.eventos[id]={...d,r:{}}}else Object.assign(B.eventos[id],d);sinc();return id}),
  excluirEvento:id=>grava(()=>{delete B.eventos[id]}),

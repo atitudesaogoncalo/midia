@@ -91,3 +91,8 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - A aba "O que fazer" mostra metas curtas em blocos (`metas(e)` em `dados.js`). Só ações do dia; combinados ficam no guia.
 - Escrita: "Texto | prazo"; número na frente vira número grande na parte "Entregas".
 - A última entrega de fotos e a de vídeos são o mesmo dado do "Já enviei" da aba Envio (`r.fotos`, `r.videos`).
+
+## Ficha e celular da mídia (versão 22)
+- ORDEM DE PUBLICAÇÃO: primeiro as regras (`firestore.rules`, no console), depois o app. Sem as regras novas, a ficha não grava e o voluntário não consegue marcar check-in.
+- Ficha: `fichas/{uid} = {nasc, celula, insta}`, lida só pela própria pessoa e pela liderança. Pedida no cadastro (`telas/ficha.js`) e em Perfil > Editar; quem já tinha conta recebe o lembrete "Completar o seu perfil". O app calcula a idade.
+- Celular da mídia: `eventos/<id>.cel = {resp, in, out, obs}` (`telas/celular.js`). A liderança escolhe quem cuida; essa pessoa faz check-in e check-out, que também entram nas metas dela. Admin mostra com quem o celular está.

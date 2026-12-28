@@ -9,6 +9,7 @@ import * as pastas from '../pastas.js';
 import {ativo,ehJuiz,naTemporada,fechado,escalados,prever,pontos,temEnvio} from '../jogo.js';
 import {num} from '../dados.js';
 
+import * as celular from './celular.js';
 let aba='',deQuem='';
 const com=e=>e.times.length?e.times.map(k=>T(k).nome).join(' e '):e.todos?'todos os times':e.nome;
 // ---- agenda do celular
@@ -65,6 +66,7 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
  h+=meuBloco(e,n)+jogoLinha(e,n);
  if(noChat(e)&&(chatAberto(e)||e.chatN)){const nv=chatNovas(e),u=e.chatUlt;
   h+=`<a class="cartao toque fila" href="#chat/${esc(e.id)}" style="text-decoration:none;margin-top:10px"><span class="icone ${nv?'acc':''}">${ic('recado')}</span><div class="cresce" style="min-width:0"><b>Conversa deste culto</b><p class="mut peq" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${u&&u.texto?`${esc(u.de==E.eu.uid?'Você':primeiro(nomeDe(u.de)||u.nome))}: ${esc(u.texto)}`:'Combine com quem serve com você'}</p></div>${nv?`<span class="selo" aria-label="${nv} ${plural(nv,'mensagem nova','mensagens novas')}">${nv>9?'9+':nv}</span>`:ic('seta')}</a>`}
+ h+=celular.cartao(e);
  // quem serve
  const falta=faltaResponder(e).filter(p=>p.id!=E.eu.uid);
  let quem=q.length?q.map(p=>linhaPessoa(e,p)).join(''):`<p class="mut peq" style="padding:6px 0">${e.todos?'Ninguém confirmou ainda.':'Ninguém escalado ainda.'}</p>`;
@@ -90,7 +92,7 @@ export function tela([id,secao]){const e=ev(id);if(!e)return`<header class="topo
  const outros=funcoes().map(k=>[k.nome,q.filter(p=>p.id&&p.id!=E.eu.uid&&situacao(e,p)!='nao'&&funcaoNo(e,p.id).includes(k.id)).map(p=>primeiro(p.nome))]).filter(x=>x[1].length);
  P.checklist=`<div class="caixa ${mf.length?'':'dica'}" id="minhaf" style="margin:12px 0 0${mf.length?';padding:0':''}">${mf.length?`<b>Sua função: ${esc(nomesFuncao(mf))}</b>`:m?`<b>Lista do time</b><span>${L?'Defina quem faz o quê na aba Equipe. Aí cada um vê só a parte dele.':'O líder ainda vai dizer o que cada um faz. Ninguém precisa fazer tudo sozinho.'}</span>`:'<b>Lista do time</b>'}${outros.length?`<span class="peq">${outros.map(([k,l])=>`${esc(k)}: ${esc(lista(l))}`).join('. ')}.</span>`:''}</div>
 <div class="placarm ${fim?'fim':''}" id="placarm"><div class="fila entre"><p><b id="chkn">${M.feitas}</b> de ${M.total} metas</p><span class="peq forte" id="chkfalta">${faltaMeta(M.total-M.feitas)}</span></div><div class="segs" aria-hidden="true">${'<i></i>'.repeat(M.feitas).replace(/<i>/g,'<i class="s">')}${'<i></i>'.repeat(M.total-M.feitas)}</div><p class="peq forte" id="chkfim" ${fim?'':'hidden'}>${fimLista(e)}</p></div>`+
-  M.grupos.map(g=>`<h3 class="gmeta">${esc(g.grupo)}</h3><div class="metas ${g.entrega?'ent':''}">${g.itens.map(i=>`<label class="meta"><input type="checkbox" ${i.chave?`data-m="ent" data-k="${i.chave}"`:`data-m="chk" value="${esc(i.x)}"`} ${i.ok?'checked':''}><i class="cx">${ic('certo')}</i>${i.num&&g.entrega?`<b class="n">${i.num}</b>`:''}<span><b>${esc(g.entrega&&i.num?i.resto:i.txt)}</b>${i.prazo?`<small>${esc(i.prazo)}</small>`:''}</span></label>`).join('')}</div>${g.entrega&&temMat&&m?`<a class="lk peq" href="#ev/${esc(e.id)}/material">${ic('enviar','p')}Onde enviar</a>`:''}`).join('');
+  M.grupos.map(g=>`<h3 class="gmeta">${esc(g.grupo)}</h3><div class="metas ${g.entrega?'ent':''}">${g.itens.map(i=>`<label class="meta"><input type="checkbox" ${i.chave=='in'||i.chave=='out'?`data-m="cel" data-k="${i.chave}"`:i.chave?`data-m="ent" data-k="${i.chave}"`:`data-m="chk" value="${esc(i.x)}"`} ${i.ok?'checked':''}><i class="cx">${ic('certo')}</i>${i.num&&g.entrega?`<b class="n">${i.num}</b>`:''}<span><b>${esc(g.entrega&&i.num?i.resto:i.txt)}</b>${i.prazo?`<small>${esc(i.prazo)}</small>`:''}</span></label>`).join('')}</div>${g.entrega&&temMat&&m?`<a class="lk peq" href="#ev/${esc(e.id)}/material">${ic('enviar','p')}Onde enviar</a>`:''}`).join('');
  const ROT={equipe:'Equipe',brief:'Briefing',material:'Envio',checklist:'O que fazer'},novoB=briefNovo(e)&&aba!='brief';
  h+=`<div class="seg" style="margin-top:14px" role="tablist">${ABAS.map(k=>`<button role="tab" data-a="aba" data-k="${esc(k)}" aria-pressed="${k==aba}" aria-selected="${k==aba}">${ROT[k]}${k=='brief'&&novoB?' <i class="ponto" style="--c:var(--acc);border-radius:50%;width:7px;height:7px;vertical-align:2px"></i>':''}</button>`).join('')}</div><div class="lista" style="margin-top:10px" role="tabpanel">${P[aba]}</div>`;
  h+=`<div class="fila" style="margin-top:14px;gap:18px">${m&&n>=0&&r.vai!==false&&(!r.vai||store.get('ag.'+e.id,0)||horaDeChegar(e))?`<button class="lk peq" data-a="agenda">${ic('calendario','p')}Pôr na agenda</button>`:''}<button class="lk peq" data-a="compartilhar">${ic('enviar','p')}Compartilhar</button></div>`;
@@ -107,6 +109,10 @@ export const ao={
  pasta:async(b,[id])=>{b.disabled=true;b.textContent='Criando a pasta...';try{const n=await pastas.criar([ev(id)]);toast(n?'Pasta criada no Drive':'A pasta não foi criada')}catch(x){console.warn(x);toast(pastas.erro(x));b.disabled=false}},
  editar:(b,[id])=>editarEvento(ev(id)),
  funcoes:(b,[id])=>definir(ev(id)),
+ celdef:(b,[id])=>celular.escolher(ev(id)),
+ celin:(b,[id])=>celular.entrada(ev(id)),
+ celout:(b,[id])=>celular.saida(ev(id)),
+ celvolta:(b,[id])=>feito(fluxo.celDesfaz(ev(id)),'Desfeito'),
  // um lembrete por culto a cada 12 horas, para ninguém receber uma fila de avisos iguais
  lembrar:async(b,[id])=>{const k='lembrei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já lembrou esse pessoal hoje.');return}
   b.disabled=true;store.set(k,Date.now());const n=await fluxo.lembrar(ev(id));toast(`Lembrete enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
@@ -114,6 +120,8 @@ export const ao={
  compartilhar:async(b,[id])=>{const e=ev(id),t=`Mídia, ${semana(e.dt).toLowerCase()} ${curto(e.dt)}: ${e.nome}, chegada ${hr(e.ch)}.`,u=base+'#ev/'+e.id;
   try{if(navigator.share)await navigator.share({text:t,url:u});else{await navigator.clipboard.writeText(t+' '+u);toast('Link copiado')}}catch{}}};
 export const muda={
+ cel:(b,[id])=>{const e=ev(id),k=b.dataset.k;if(faltam(e.dt)>0||(k=='out'&&b.checked&&!e.cel.in)){toast(faltam(e.dt)>0?'O check-in abre no dia do culto.':'Faça o check-in primeiro.');b.checked=false;return}
+  (b.checked?(k=='in'?fluxo.celIn(e):fluxo.celOut(e)):fluxo.celDesfaz(k=='in'?{...e,cel:{...e.cel,out:0}}:e)).catch(()=>toast('Não salvou. Confira a internet.'))},
  ent:(b,[id])=>fluxo.material(ev(id),b.dataset.k,b.checked).catch(()=>toast('Não salvou. Confira a internet.')),
  chk:(b,[id])=>{const f=new Set(store.get('chk.'+id,[]));b.checked?f.add(b.value):f.delete(b.value);store.set('chk.'+id,[...f]);
   b.closest('.meta').classList.toggle('bateu',b.checked);const c=[...b.closest('.lista').querySelectorAll('.meta input')],fe=c.filter(x=>x.checked).length;$('chkn').textContent=fe;$('chkfalta').textContent=faltaMeta(c.length-fe);

@@ -34,13 +34,16 @@ const juntaCfg=()=>{E.config=E.fase=='dentro'?{...cfg.app,...cfg.times}:{...cfg.
 function ouvir(){const eu=E.eu,on=E.fase=='dentro',lid=on&&['lider','admin'].includes(eu.papel),adm=on&&eu.papel=='admin';
  if(on||E.fase=='cadastro'){if(!P.cfgT)P.cfgT=onSnapshot(doc(db,'config','times'),s=>{cfg.times=s.exists()?s.data():{};juntaCfg()},falha)}else{para('cfgT');cfg.times={}}
  if(!on){para(...Object.keys(P).filter(k=>k!='eu'&&k!='cfgT'));papelOuvido='';conversaAberta='';chatAberto='';cfg.app={};
-  Object.assign(E,{gente:[],pend:[],bloq:[],genteOk:false,contatos:{},eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:{...cfg.times},humor:null,humores:[],log:[]});
+  Object.assign(E,{gente:[],pend:[],bloq:[],genteOk:false,contatos:{},ficha:undefined,fichas:{},eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:{...cfg.times},humor:null,humores:[],log:[]});
   E.jogo=undefined;limpaJogo();return}
 
  if(!P.ev){const c=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
   P.ev=onSnapshot(query(collection(db,'eventos'),where('data','>=',c)),s=>{E.eventos=docs(s);mudou()},falhaDe('ev'))}
  if(!P.cfg)P.cfg=onSnapshot(doc(db,'config','app'),s=>{cfg.app=s.exists()?s.data():{};juntaCfg()},falhaDe('cfg'));
  if(!P.avisos)P.avisos=onSnapshot(query(collection(db,'avisos'),where('para','==',uid())),s=>{E.avisos=docs(s).sort((a,b)=>(b.criado||0)-(a.criado||0));mudou()},falhaDe('avisos'));
+ if(!P.ficha)P.ficha=onSnapshot(doc(db,'fichas',uid()),{includeMetadataChanges:true},s=>{if(!s.exists()&&s.metadata.fromCache)return;E.ficha=s.exists()?s.data():null;mudou()},falhaDe('ficha'));
+ if(lid&&!P.fichas)P.fichas=onSnapshot(collection(db,'fichas'),s=>{E.fichas=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));mudou()},falhaDe('fichas'));
+ if(!lid){para('fichas');E.fichas={}}
  if(!P.recados)P.recados=onSnapshot(collection(db,'recados'),s=>{E.recados=docs(s);mudou()},falhaDe('recados'));
  if(lid&&!P.log)P.log=onSnapshot(query(collection(db,'log'),orderBy('criado','desc'),limit(30)),s=>{E.log=docs(s);mudou()},falha);
  if(!lid)para('log');
@@ -105,11 +108,15 @@ export const acoes={
  sair:async()=>{await signOut(auth);try{await terminate(db);await clearIndexedDbPersistence(db)}catch(e){falha(e)}location.reload()},
  cadastrar:({nome,times})=>{const b=writeBatch(db);b.set(doc(db,'pessoas',uid()),{nome,times:times.slice(0,4),papel:'voluntario',status:'pendente',criado:serverTimestamp()});
   if(E.user.email)b.set(doc(db,'contatos',uid()),{email:E.user.email});return b.commit()},
+ salvarFicha:f=>setDoc(doc(db,'fichas',uid()),f),
  meuPerfil:p=>updateDoc(doc(db,'pessoas',uid()),p),
  pessoa:(id,p)=>updateDoc(doc(db,'pessoas',id),p),
- removerPessoa:id=>{const b=writeBatch(db);b.delete(doc(db,'pessoas',id));b.delete(doc(db,'contatos',id));return b.commit()},
+ removerPessoa:id=>{const b=writeBatch(db);b.delete(doc(db,'pessoas',id));b.delete(doc(db,'contatos',id));return b.commit().then(()=>deleteDoc(doc(db,'fichas',id)).catch(falha))},
  responder:(id,p)=>updateDoc(doc(db,'eventos',id),Object.fromEntries(Object.entries(p).map(([k,v])=>[`r.${uid()}.${k}`,v]))),
  funcoesEvento:(id,func)=>updateDoc(doc(db,'eventos',id),{func}),
+ // o líder troca o campo inteiro; quem cuida do celular só mexe em in, out e obs
+ celularEvento:(id,cel)=>updateDoc(doc(db,'eventos',id),{cel}),
+ marcarCelular:(id,p)=>updateDoc(doc(db,'eventos',id),Object.fromEntries(Object.entries(p).map(([k,v])=>['cel.'+k,v]))),
  pastaEvento:(id,url)=>updateDoc(doc(db,'eventos',id),{drive:url}),
  salvarEvento:async(id,d)=>{if(id){await updateDoc(doc(db,'eventos',id),d);return id}return(await addDoc(collection(db,'eventos'),{...d,r:{},criado:serverTimestamp()})).id},
  excluirEvento:id=>deleteDoc(doc(db,'eventos',id)),

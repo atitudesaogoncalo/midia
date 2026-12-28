@@ -62,6 +62,20 @@ export async function definirFuncoes(e,func){const l=[];
  if(e.dt>=hoje())for(const p of quemServe(e)){if(!p.id||situacao(e,p)=='nao')continue;const n=func[p.id]||[];
   if(n.length&&JSON.stringify([...n].sort())!=JSON.stringify([...funcaoNo(e,p.id)].sort()))l.push({para:p.id,tipo:'escala',titulo:`Sua função ${qd(e)}: ${nomesFuncao(n)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. A sua lista do que fazer está no app.`,rota:'ev/'+e.id+'/checklist'})}
  await acoes.funcoesEvento(e.id,func);registrar(`Definiu as funções de ${e.nome}, ${curto(e.dt)}`);await avisar(l)}
+// ---- celular da mídia. Escolher outra pessoa começa do zero (sem check-in).
+export async function definirCelular(e,u){await acoes.celularEvento(e.id,{resp:u,in:0,out:0,obs:''});registrar(`Celular da mídia de ${e.nome}, ${curto(e.dt)}: ${nomeDe(u)}`);
+ await avisar([{para:u,tipo:'escala',titulo:`Você cuida do celular da mídia ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. Faça o check-in quando pegar e o check-out quando devolver.`,rota:'ev/'+e.id}])}
+export const celIn=e=>acoes.marcarCelular(e.id,{in:Date.now(),out:0,obs:''});
+// Só avisa a liderança se tiver recado; o resto ela vê em Admin.
+export async function celOut(e,obs=''){obs=String(obs).trim().slice(0,200);const p=acoes.marcarCelular(e.id,{out:Date.now(),obs});
+ if(obs)avisar(lideresDe(e).map(u=>({para:u,tipo:'escala',titulo:'Recado sobre o celular da mídia',texto:`${E.eu.nome}: ${obs}`,rota:'ev/'+e.id})));await p}
+export const celDesfaz=e=>acoes.marcarCelular(e.id,e.cel.out?{out:0,obs:''}:{in:0});
+// ---- cadastro: a ficha vai logo depois do cadastro. Se não for (rede caiu no meio), fica no aparelho e é enviada quando a pessoa entrar.
+export async function cadastrar({nome,times,ficha}){const u=E.user.uid;store.set('ficha.pend',{u,ficha});await acoes.cadastrar({nome,times});acoes.salvarFicha(ficha).then(()=>store.del('ficha.pend')).catch(x=>console.warn('ficha',x))}
+let mandando=false;
+export function fichaPendente(){const p=store.get('ficha.pend',null);if(!p||mandando||!E.eu||E.ficha===undefined)return;
+ if(p.u!=E.eu.uid||E.ficha){store.del('ficha.pend');return}
+ mandando=true;acoes.salvarFicha(p.ficha).then(()=>store.del('ficha.pend')).catch(x=>console.warn('ficha',x)).finally(()=>{setTimeout(()=>mandando=false,6e4)})}
 export const registrar=t=>acoes.registrar(t);
 // Excluir um evento que ainda vai acontecer avisa quem estava na escala.
 export async function excluirEvento(e){const l=e.dt>=hoje()?quemServe(e).filter(p=>p.id&&situacao(e,p)!='nao').map(p=>({para:p.id,tipo:'escala',titulo:`Cancelado: ${e.nome} de ${qd(e)}`,texto:'Esse evento saiu da escala.',rota:'escala'})):[];

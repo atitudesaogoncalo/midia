@@ -18,6 +18,7 @@ const I={
  seta:'<path d="M9 5l7 7-7 7"/>',
  volta:'<path d="M15 5l-7 7 7 7"/>',
  mais:'<path d="M12 5v14M5 12h14"/>',
+ celular:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
  video:'<path d="M4 6h11v12H4zM15 10l5-3v10l-5-3"/>',
  relogio:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>',

@@ -343,3 +343,6 @@ svg.i.selo-i{display:inline-block;width:15px;height:15px;vertical-align:-2px;mar
 .metas.ent .meta .n{font-size:38px;font-weight:800;font-stretch:80%;letter-spacing:-.03em;line-height:1;min-width:1.25em}.metas.ent .meta span b{font-size:16px}
 @keyframes bate{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
 @media(max-width:339px){.metas{grid-template-columns:1fr}}
+
+.dados{display:grid;gap:8px}.dados>div{display:flex;justify-content:space-between;gap:14px}.dados dt{color:var(--mut)}.dados dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.campo input:disabled{opacity:.45}

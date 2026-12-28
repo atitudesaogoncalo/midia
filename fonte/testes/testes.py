@@ -180,7 +180,13 @@ try:
   g=abre('fora');chk('sem conta: só a porta',g.is_visible('#porta') and [x.strip() for x in g.locator('#portac .bt').all_inner_texts()]==['Entrar com Google','Entrar com e-mail e senha'] and g.is_hidden('#nav'),T(g,'#porta'))
   g.click('#pe');g.wait_for_timeout(250);g.fill('#em','a@b.co');g.fill('#es','errada');g.click('#ef button.p');g.wait_for_timeout(300);chk('senha errada explica',g.inner_text('#eerr')=='E-mail ou senha não conferem.',g.inner_text('#eerr'))
   g.click('#folha [data-fechar]');g.click('#pg');g.wait_for_timeout(400);chk('conta nova pede nome e time','Falta pouco' in T(g,'#porta') and g.locator('#pt .op').count()==4,T(g,'#porta'))
-  g.fill('#pn','Marina');g.click('#pt [data-k=sent]');g.click('#pf button.p');g.wait_for_timeout(400);chk('cadastro enviado e esperando','Cadastro enviado' in T(g,'#porta') and 'Marina' in T(g,'#porta') and g.evaluate("__t.B.pessoas.novo.times[0]")=='sent')
+  g.fill('#pn','Marina');g.click('#pt [data-k=sent]')
+  g.fill('#fxn','2024-01-01');g.fill('#fxc','Zoe Mutondo');g.click('#pf button.p');g.wait_for_timeout(200);chk('cadastro: data impossível não passa','data de nascimento' in g.inner_text('#perr') and not g.evaluate('!!__t.B.pessoas.novo'))
+  g.fill('#fxn','2010-12-24');g.fill('#fxc','');g.click('#pf button.p');g.wait_for_timeout(200);chk('cadastro: pede a célula ou marcar que não tem','célula' in g.inner_text('#perr'))
+  g.fill('#fxc','Zoe  Mutondo ');g.fill('#fxi','não sei');g.click('#pf button.p');g.wait_for_timeout(200);chk('cadastro: Instagram com espaço não passa','Instagram' in g.inner_text('#perr'))
+  g.fill('#fxi','https://www.instagram.com/Marina.Foto/?hl=pt');g.evaluate('window.__semFicha=true');g.click('#pf button.p');g.wait_for_timeout(400)
+  chk('banco recusou a ficha: o cadastro vale e a ficha fica guardada',g.evaluate("!!__t.B.pessoas.novo&&!__t.B.fichas.novo&&JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.endsWith('ficha.pend')))).ficha.insta")=='marina.foto',g.evaluate("JSON.stringify(localStorage)"));g.evaluate('window.__semFicha=false')
+  chk('cadastro enviado e esperando','Cadastro enviado' in T(g,'#porta') and 'Marina' in T(g,'#porta') and g.evaluate("__t.B.pessoas.novo.times[0]")=='sent')
   g.evaluate("(()=>{__t.B.pessoas.novo.status='ativo';__t.sinc()})()");g.wait_for_timeout(400);chk('aprovada: o app abre sozinho',g.is_hidden('#porta') and 'Marina' in T(g))
   g=abre('bloqueado');chk('acesso pausado fica na porta','Acesso pausado' in T(g,'#porta') and g.is_hidden('#nav'))
   g=abre('u2',rota='admin');chk('voluntário não entra na área de admin',g.evaluate('location.hash')=='#inicio')
@@ -610,7 +616,7 @@ try:
   # o próximo culto está resolvido?
   g=abre('u1',rota='admin');t=T(g,'#resolvido');chk('admin: diz o que falta no próximo dia','Domingo, 27/12: faltam' in t and 'Sem resposta: Fabio e Isa' in t and 'Sem briefing' in t and 'Sentinelas' in t and 'Ecos' in t,t)
   g.click('#resolvido a:has-text("Sem resposta: Fabio")');g.wait_for_timeout(300);chk('a linha abre na aba Equipe',g.evaluate('location.hash')=='#ev/e3/equipe')
-  g.evaluate("""(()=>{const B=__t.B;for(const[id,q]of[['e3',['u4','u7']],['e4',['u1','u3','u6']]]){const e=B.eventos[id];e.brief=['x'];e.drive='https://drive.google.com/x';e.func={};for(const u of q){e.r[u]={vai:true};e.func[u]=['stories']}}
+  g.evaluate("""(()=>{const B=__t.B;for(const[id,q]of[['e3',['u4','u7']],['e4',['u1','u3','u6']]]){const e=B.eventos[id];e.brief=['x'];e.drive='https://drive.google.com/x';e.func={};e.cel={resp:q[0]};for(const u of q){e.r[u]={vai:true};e.func[u]=['stories']}}
    B.config.times={};for(const k of['manha','sent','inc','ecos'])B.config.times[k]={nome:k,cor:'#2a8f9a',quando:''};__t.sinc()})()""")
   ir(g,'admin');chk('admin: tudo certo fica resolvido','Domingo, 27/12 está resolvido' in T(g,'#resolvido'),T(g,'#resolvido'))
   g.evaluate("(()=>{__t.B.eventos.e3.r.u7={vai:false,sub:''};__t.sinc()})()");g.wait_for_timeout(200);chk('admin: vaga sem substituto aparece','Sem substituto: Fabio' in T(g,'#resolvido'),T(g,'#resolvido'))
@@ -663,6 +669,29 @@ try:
   g.evaluate("(()=>{const B=__t.B;B.eventos.e6.pessoas=['u2'];B.pessoas.u2.nome='Daniel A/B';__t.sinc()})()");ir(g,'ev/e7/material');chk('dois cultos no mesmo dia: o nome leva o culto, sem barra',g.inner_text('#vidnome')=='Daniel A B 03-01 Noite',g.inner_text('#vidnome'))
   for w in(320,360):
     g=abre('u2',w);g.evaluate("(()=>{const B=__t.B;B.config.pastaVideos='https://drive.google.com/x';B.pessoas.u2.nome='Maria Eduarda dos Santos Albuquerque';__t.sinc()})()");ir(g,'ev/e7/material');sw=g.evaluate("(()=>{const t=document.getElementById('tela');return t.scrollWidth-t.clientWidth})()");chk(f'pasta única cabe em {w}px',sw<=0,sw)
+  # ---------- 14e. ficha (idade, célula, Instagram)
+  g=abre('novo');g.fill('#pn','Marina');g.fill('#fxn','2012-05-02');g.check('#fxs');chk('sem célula trava o campo',g.is_disabled('#fxc'));g.fill('#fxi','@marina_');g.click('#pf button.p');g.wait_for_timeout(500)
+  chk('ficha vai para o lugar reservado, fora do cadastro que o time lê',g.evaluate("JSON.stringify(__t.B.fichas.novo)")=='{"nasc":"2012-05-02","celula":"Ainda não participa","insta":"marina_"}' and not g.evaluate("'nasc'in __t.B.pessoas.novo"),g.evaluate("JSON.stringify(__t.B.fichas.novo)"))
+  como(g,'u3');ir(g,'admin/pessoas');g.evaluate("document.querySelector('[data-p=novo]').click()");g.wait_for_timeout(300);t=T(g,'#folha');chk('quem aprova vê idade, célula e Instagram, e o aviso de menos de 15','14 anos' in t and 'Ainda não participa' in t and '@marina_' in t and 'Tem menos de 15 anos' in t,t)
+  g=abre('u2');g.evaluate("(()=>{delete __t.B.fichas.u2;__t.sinc()})()");g.wait_for_timeout(200);chk('quem já tinha conta é lembrado de completar','Completar o seu perfil' in T(g) and 'Tudo em dia' not in T(g),T(g))
+  g.click('a:has-text("Completar o seu perfil")');g.wait_for_timeout(400);chk('o lembrete abre o formulário',g.is_visible('#fxn'));g.click('#mf button.p');g.wait_for_timeout(200)
+  g.fill('#fxn','2010-12-24');g.fill('#fxc','Zoe Mutondo');g.click('#mf button.p');g.wait_for_timeout(500);t=T(g);chk('perfil mostra a ficha, com a idade de quem ainda não fez aniversário','15 anos' in g.inner_text('#pdados') and 'Zoe Mutondo' in g.inner_text('#pdados'),g.inner_text('#pdados'))
+  chk('idade certa na véspera e no dia do aniversário',g.evaluate("[__t.D.idade('2010-12-24'),__t.D.idade('2010-12-23'),__t.D.idade('')]")==[15,16,None],g.evaluate("[__t.D.idade('2010-12-24'),__t.D.idade('2010-12-23')]"))
+  chk('voluntário não recebe a ficha dos outros',g.evaluate("JSON.stringify(__t.D.E.fichas)")=='{}')
+  # ---------- 14f. celular da mídia
+  g=abre('u2',agora='2027-01-03T12:00:00Z');g.evaluate("(()=>{const e=__t.B.eventos.e7;e.r={u2:{vai:true},u1:{vai:true}};e.brief=['x'];__t.sinc()})()");ir(g,'ev/e7')
+  chk('voluntário não vê nada enquanto ninguém foi escolhido',g.locator('#celcard').count()==0);chk('regra: quem não cuida não marca',g.evaluate("__t.acoes.marcarCelular('e7',{in:1}).then(()=>'passou',e=>e.code)")=='permission-denied')
+  como(g,'u1');ir(g,'admin');chk('admin lembra que falta escolher','Sem ninguém para cuidar do celular da mídia' in T(g,'#resolvido'),T(g,'#resolvido'));ir(g,'ev/e7');g.click('[data-a=celdef]');g.wait_for_timeout(250);chk('líder pode escolher qualquer um da escala ou ele mesmo','Eu mesmo' in T(g,'#folha') and 'Daniel' in T(g,'#folha'),T(g,'#folha'))
+  g.click('#folha [data-u=u2]');g.wait_for_timeout(500);chk('a pessoa escolhida é avisada',any('Você cuida do celular da mídia domingo, 03/01' in a for a in avisos(g,'u2')),avisos(g,'u2'))
+  como(g,'u2');ir(g,'inicio');chk('início diz que o celular é com a pessoa','Você cuida do celular da mídia' in T(g,'.heroi').replace('\n',' ') and 'Falta o check-in' in T(g),T(g))
+  ir(g,'ev/e7');g.click('[data-a=celin]');g.wait_for_timeout(400);chk('check-in feito','Com você desde 9:00' in T(g,'#celcard') or 'Com você desde 09:00' in T(g,'#celcard'),T(g,'#celcard'))
+  hora(g,'2027-01-03T22:30:00Z');ir(g,'inicio');chk('depois do culto cobra o check-out','Fazer o check-out do celular' in T(g),T(g))
+  como(g,'u1');ir(g,'admin');chk('admin mostra com quem o celular está','Com Daniel desde 03/01' in T(g),T(g));g.click('[data-a=celhist]');g.wait_for_timeout(200);chk('histórico de passagens','sem check-out' in T(g,'#folha'));g.click('#folha button[data-fechar]');g.wait_for_timeout(300);chk('histórico fecha',not g.evaluate("document.getElementById('folha').open"))
+  como(g,'u2');ir(g,'ev/e7');g.click('[data-a=celout]');g.wait_for_timeout(200);g.fill('#coo','Bateria fraca');g.click('#cof button.p');g.wait_for_timeout(500)
+  chk('check-out com recado avisa a liderança','Devolvido por você' in T(g,'#celcard') and any('Daniel: Bateria fraca' in a for a in avisos(g,'u1')),(T(g,'#celcard'),avisos(g,'u1')))
+  ir(g,'ev/e7/checklist');chk('check-in e check-out também são metas, já marcadas',g.is_checked('.meta [data-k=in]') and g.is_checked('.meta [data-k=out]'));g.uncheck('.meta [data-k=out]');g.wait_for_timeout(300);chk('desmarcar a meta desfaz o check-out',g.evaluate("__t.B.eventos.e7.cel.out")==0 and g.evaluate("__t.B.eventos.e7.cel.in")>0)
+  g.uncheck('.meta [data-k=in]');g.wait_for_timeout(300);g.evaluate("(()=>{__t.B.eventos.e7.r.u2={vai:false};__t.sinc()})()");como(g,'u1');ir(g,'ev/e7');chk('quem cuidava desistiu: o líder escolhe outro','Daniel não vai mais' in T(g,'#celcard'),T(g,'#celcard'))
+  g=abre('u2');g.evaluate("(()=>{const e=__t.B.eventos.e7;e.r={u2:{vai:true}};e.cel={resp:'u2',in:0,out:0,obs:''};__t.B.eventos.e8.cel='x';__t.sinc()})()");ir(g,'ev/e7/checklist');g.locator('.meta [data-k=in]').click();g.wait_for_timeout(300);chk('antes do dia o check-in não abre',g.evaluate("__t.B.eventos.e7.cel.in")==0 and not g.is_checked('.meta [data-k=in]') and 'abre no dia' in T(g,'#celcard') );ir(g,'ev/e8');chk('dado estragado do celular não derruba a tela','Quem serve' in T(g) or 'Manhã' in T(g))
   # ---------- 15. layout em telas estreitas, nos dois temas
   for w,tema in((320,'light'),(360,'dark'),(430,'light')):
     g=abre('u1',w,tema);ruim=[]

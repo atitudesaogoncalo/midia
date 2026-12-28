@@ -8,7 +8,9 @@ export const E={
  eventos:null,avisos:[],conversas:[],msgs:{},guias:[],recados:[],config:{},
  chat:{},humor:null,humores:[],log:[],contatos:{},genteOk:false,previa:false,
  // jogo: config/jogo (undefined = ainda não sei; null = não existe), minha carteira, meus lançamentos, placar da temporada, cultos fechados e, só para o juiz, todas as carteiras
- jogo:undefined,carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null};
+ jogo:undefined,carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null,
+ // fichas: a minha (undefined = ainda não sei; null = não preenchi) e, para a liderança, as de todos {uid:{nasc,celula,insta}}
+ ficha:undefined,fichas:{}};
 export const pronto=()=>E.fase=='dentro'&&E.eventos!==null&&E.genteOk;
 
 const ouvintes=new Set();let marcado=false;
@@ -67,9 +69,21 @@ export function entregaDe(e,u){const f=funcaoNo(e,u),tf=temFotos(e),tv=!!e.drive
 export function metas(e){const r=resposta(e),m=meuEv(e),f=store.get('chk.'+e.id,[]),liga=m&&r.vai===true,ult={};
  const gs=(m?listaDe(e):checklist()).map(g=>({grupo:g.grupo,entrega:/^entrega/i.test(g.grupo),itens:g.itens.map(x=>{const i=itemDe(x),[t,...p]=i.txt.split('|').map(y=>y.trim()),n=/^(\d{1,3})\s+(\S.*)$/.exec(t);
   return{x,func:i.func,txt:t,prazo:p.join(' '),num:n?n[1]:'',resto:n?n[2]:t,chave:'',ok:f.includes(x)}})}));
+ // quem cuida do celular da mídia ganha o check-in como primeira meta e o check-out como última
+ if(E.eu&&celResp(e)==E.eu.uid&&gs.length){const mt=(x,k)=>({x:'cel.'+k,func:'',txt:x,prazo:'',num:'',resto:x,chave:k,ok:!!e.cel[k]});gs[0].itens.unshift(mt('Check-in do celular da mídia','in'));gs[gs.length-1].itens.push(mt('Check-out do celular da mídia','out'))}
  for(const g of gs)if(g.entrega)for(const i of g.itens){if(i.func=='fotografia'&&temFotos(e))ult.fotos=i;else if(i.func&&i.func!='fotografia'&&e.drive)ult.videos=i}
  if(liga)for(const k in ult){ult[k].chave=k;ult[k].ok=!!r[k]}
  const l=gs.flatMap(g=>g.itens);return{grupos:gs,total:l.length,feitas:l.filter(i=>i.ok).length}}
+
+// ---- ficha da pessoa
+export const SEM_CELULA='Ainda não participa';export const IDADE_MIN=15;
+export function idade(n){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(n||'');if(!m)return null;const d=dataDe(n);if(isNaN(d))return null;const h=new Date();return h.getFullYear()-m[1]-((h.getMonth()+1)*100+h.getDate()<+m[2]*100+ +m[3]?1:0)}
+export const fichaDe=u=>(E.eu&&u==E.eu.uid?E.ficha:E.fichas[u])||null;
+const fichaFalta=()=>E.ficha===null||(!!E.ficha&&(!E.ficha.nasc||!E.ficha.celula));
+// ---- celular da mídia
+// Quem cuida neste culto ('' se ninguém, ou se a pessoa avisou depois que não vai e ainda não pegou o celular).
+export const celResp=e=>e.cel.resp&&(e.cel.in||!(e.r[e.cel.resp]&&e.r[e.cel.resp].vai===false))?e.cel.resp:'';
+export const ultimoCel=()=>EV().filter(e=>e.cel.in).sort((a,b)=>b.cel.in-a.cel.in)[0]||null;
 
 // ---- pessoas
 export const lider=()=>!E.previa&&!!E.eu&&['lider','admin'].includes(E.eu.papel);
@@ -104,6 +118,8 @@ const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),no
  // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
  func:x.func&&typeof x.func=='object'&&!Array.isArray(x.func)?x.func:{},
  r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v))),
+ // celular da mídia: quem cuida, check-in, check-out e recado
+ cel:(c=>({resp:String(c.resp||''),in:num(c.in),out:num(c.out),obs:String(c.obs||'').slice(0,200)}))(x.cel&&typeof x.cel=='object'&&!Array.isArray(x.cel)?x.cel:{}),
  // conversa do evento: quantas mensagens já teve e um resumo da última (o texto das mensagens fica em eventos/<id>/chat)
  chatN:num(x.chat&&x.chat.n),chatUlt:x.chat&&typeof x.chat=='object'?{nome:String(x.chat.nome||'').slice(0,40),texto:String(x.chat.ult||'').slice(0,90),de:String(x.chat.de||'')}:null});
 let cache=null;
@@ -193,7 +209,10 @@ export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
   else if(resposta(e).vai&&briefNovo(e))l.push({tipo:'brief',ev:e,rota:'ev/'+e.id})}
  // material: do fim do culto de hoje até 3 dias depois
  for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||Date.now()>=e.dt.getTime()+(+e.cu.slice(0,2)+1)*36e5))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
- if(!(eu.funcoes||[]).length)l.push({tipo:'perfil',rota:'perfil'});
+ // celular da mídia ainda comigo: uma hora depois do começo do culto, e nos dias seguintes, até o check-out
+ for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-7&&e.cel.resp==eu.uid&&e.cel.in&&!e.cel.out&&(n<0||Date.now()>=e.dt.getTime()+(+e.cu.slice(0,2)+1)*36e5))l.push({tipo:'celular',ev:e,rota:'ev/'+e.id})}
+ if(fichaFalta())l.push({tipo:'ficha',rota:'perfil/editar'});
+ else if(!(eu.funcoes||[]).length)l.push({tipo:'perfil',rota:'perfil'});
  if(lider()){if(E.pend.length)l.push({tipo:'aprovar',n:E.pend.length,rota:'admin/pessoas'});
   const prox=futuros().filter(e=>faltam(e.dt)<=7).find(e=>faltaResponder(e).some(p=>p.id!=eu.uid));
   if(prox)l.push({tipo:'cobrar',ev:prox,n:faltaResponder(prox).filter(p=>p.id!=eu.uid).length,rota:'ev/'+prox.id+'/equipe'});
@@ -213,6 +232,7 @@ export function oQueFalta(e){const q=quemServe(e),n=l=>lista(l.map(p=>primeiro(p
  if(vaga.length)l.push({t:`Sem substituto: ${n(vaga)}`,aba:'equipe'});
  if(sc.length)l.push({t:`Ainda sem conta no app: ${n(sc)}`,aba:'equipe'});
  if(sf.length)l.push({t:`Falta definir a função: ${n(sf)}`,aba:'equipe'});
+ if(!celResp(e))l.push({t:'Sem ninguém para cuidar do celular da mídia',aba:'equipe'});
  if(!e.brief.length)l.push({t:'Sem briefing',aba:'brief'});
  if(!e.drive)l.push({t:'Sem pasta de vídeos no Drive',aba:'material'});
  return l}

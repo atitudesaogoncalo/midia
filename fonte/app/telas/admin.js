@@ -1,6 +1,6 @@
 // Área de admin: números, pessoas (aprovar, papéis, pausar, remover), times, conteúdo e ajustes.
 import {$,esc,fmt,curto,semana,mes3,plural,primeiro,lista,zap,base,link,id6,ha,ir} from '../util.js';
-import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,nomeFuncao,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou,proximoDia,oQueFalta,pastaUnica} from '../dados.js';
+import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,nomeFuncao,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou,proximoDia,oQueFalta,pastaUnica,fichaDe,idade,IDADE_MIN} from '../dados.js';
 import {CATS,PADRAO} from '../guias.padrao.js';
 import {acoes} from '../nuvem.js';
 import {ic,av,chip,ponto,topo,sec,linha,opcao,vazio,folha,fechar,cheia,toast,erroTela,confirmar,euBt} from '../ui.js';
@@ -9,6 +9,8 @@ import {QR} from '../qr.js';
 import {editarEvento} from './evento.js';
 import {editarGuia} from './guias.js';
 import * as pastas from '../pastas.js';
+import * as celular from './celular.js';
+import {linhasFicha} from './perfil.js';
 import * as fechar_ from './fechar.js';
 import {juiz,ativo,possoLigar,paraFechar,temporadaAcabou} from '../jogo.js';
 // eventos que ainda vão acontecer e estão sem pasta de vídeos
@@ -36,6 +38,7 @@ function hub(){const A=admin(),n=numeros(),fut=n.fut.slice(0,3);
    return`<a class="lin" href="#ev/${esc(e.id)}/equipe" style="align-items:flex-start"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${esc(e.nome)}<span class="mut" style="font-weight:400"> · ${esc(rotuloTimes(e))}</span></b>${t?`<span class="segb">${s.s?`<i class="s" style="flex:${s.s}"></i>`:''}${s.n?`<i class="n" style="flex:${s.n}"></i>`:''}${s.f?`<i class="f" style="flex:${s.f}"></i>`:''}</span>`:''}<small>${x||(e.todos?'Aberto. Ninguém respondeu ainda.':'Ninguém com conta nessa escala.')}</small></span></a>`}).join('')}</div><p class="leg"><span><i class="s"></i>Confirmou</span><span><i class="n"></i>Não vai</span><span><i class="f"></i>Sem resposta</span></p>`:vazio('agenda','Nenhum culto marcado','',`<button class="bt m" data-a="novoev" style="margin-top:8px">${ic('mais','p')}Criar evento</button>`));
  h+=sec('Ferramentas')+`<div class="grade">
 ${jogoBloco()}
+${(([c,t])=>bloco('','celular','Celular da mídia',t,'data-a="celhist"',c))(celular.resumo())}
 ${bloco('admin/pessoas','gente','Pessoas',E.pend.length?`${E.pend.length} para aprovar`:'Aprovar, papéis e acesso','',E.pend.length?'acc':'')}
 ${bloco('','agenda','Novo evento','Culto, batismo, conferência','data-a="novoev"')}
 ${bloco('recados/mural','megafone','Recado no mural','Avisa o time todo ou um time')}
@@ -69,6 +72,7 @@ export function fichaPessoa(id){const p=pessoa(id);if(!p||!lider())return;const 
  let ts=[...(p.times||[])].filter(k=>T(k)&&!T(k).arquivado),fs=[...(p.funcoes||[])],papel=p.papel||'voluntario';
  const podeMexer=A||p.papel=='voluntario';
  const c=folha(p.nome,A?emailDe(p):'',`<div class="fila" style="margin:6px 0 4px">${av(p)}${pend?chip('Esperando aprovação','amb'):bloq?chip('Acesso pausado','nao'):chip(PAPEL[p.papel]||'')}</div>
+${(f=>`<dl class="dados" id="fdados" style="margin-top:12px">${f?linhasFicha(f):'<p class="mut peq">Ainda não preencheu idade, célula e Instagram.</p>'}</dl>${f&&idade(f.nasc)!==null&&idade(f.nasc)<IDADE_MIN?`<p class="aviso">Tem menos de ${IDADE_MIN} anos, a idade mínima para servir.</p>`:''}`)(fichaDe(p.id))}
 <h3 class="fh">Time</h3><div id="ft"></div><h3 class="fh">O que faz</h3><div id="ff"></div>
 ${A&&!eu?`<h3 class="fh">Papel</h3><div id="fpp"></div>`:''}
 <p class="aviso" id="ferr"></p>
@@ -160,6 +164,7 @@ export const ao={...fechar_.ao,
   toast('Criando as pastas...');try{const n=await pastas.criar(l);toast(`${n} ${plural(n,'pasta criada','pastas criadas')} no Drive`)}catch(x){console.warn(x);toast(pastas.erro(x))}},
  filtro:b=>{filtro=b.dataset.f;busca='';if(location.hash!='#admin/pessoas')ir('admin/pessoas');else ir('admin/pessoas')},
  pessoa:b=>fichaPessoa(b.dataset.p),
+ celhist:()=>celular.historico(),
  novoev:()=>editarEvento(null),
  convidar,
  previa:()=>{E.previa=true;mudou();ir('inicio')},

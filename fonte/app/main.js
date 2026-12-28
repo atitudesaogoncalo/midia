@@ -56,7 +56,7 @@ function pintar(){
   $('nav').hidden=!!mod.semNav;
   if(mod.ligar)mod.ligar(t,a,nova);
   if(!mod.rolagem)t.scrollTop=topo}
- atual=chave;nav(n);fluxo.congelar();push.conferir();push.esvaziar();
+ atual=chave;nav(n);fluxo.congelar();fluxo.fichaPendente();push.conferir();push.esvaziar();
  $('previa').hidden=!E.previa;
  if(!DEMO&&'setAppBadge'in navigator){const s=selo();(s?navigator.setAppBadge(s):navigator.clearAppBadge()).catch(()=>{})}
 }

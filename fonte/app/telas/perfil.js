@@ -1,6 +1,6 @@
 // Perfil: quem eu sou no time, meu histórico (só meu) e os ajustes do app no aparelho.
 import {$,esc,plural,instalado,ios,ir} from '../util.js';
-import {E,PAPEL,meusTimes,funcoes,nomeFuncao,minhas,historico,lider,pessoa} from '../dados.js';
+import {E,PAPEL,meusTimes,funcoes,nomeFuncao,minhas,historico,lider,pessoa,idade} from '../dados.js';
 import {acoes} from '../nuvem.js';
 import {ic,av,nome,chip,chipTime,linha,opcao,folha,fechar,toast} from '../ui.js';
 import {V,TEMAS,tema,atualizar,instalar,versao} from '../sistema.js';
@@ -8,6 +8,7 @@ import * as push from '../push.js';
 import {sair,foto as gravarFoto} from '../fluxos.js';
 import {ativo,ehJuiz,saldo,faixa,equipDe} from '../jogo.js';
 import {chipFaixa} from './jogo.js';
+import * as ficha from './ficha.js';
 
 // Notificações neste aparelho: a linha muda conforme a situação, e o toque abre o que dá para fazer.
 const PUSH={ligado:'Ligadas neste celular',desligado:'Receba os avisos da mídia no celular',instalar:'No iPhone, funciona com o app na Tela de Início',negado:'Bloqueadas neste celular',sem:'Este navegador não recebe avisos'};
@@ -39,11 +40,16 @@ export function miniatura(arq){return new Promise((ok,erro)=>{const u=URL.create
    let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>FOTO_MAX&&q>.2){q-=.12;d=c.toDataURL('image/jpeg',q)}
    URL.revokeObjectURL(u);d.length<=FOTO_MAX&&d.startsWith('data:image/jpeg;base64,')?ok(d):erro(new Error('grande'))}catch(e){erro(e)}};
  im.onerror=()=>{URL.revokeObjectURL(u);erro(new Error('imagem'))};im.src=u})}
+// Idade, célula e Instagram: só a pessoa e a liderança veem.
+function dados(){const f=E.ficha;if(f===undefined)return'';if(!f||!f.nasc||!f.celula)return`<button class="cartao toque fila" id="pdados" data-a="editar" style="width:100%;margin-top:10px"><span class="icone amb">${ic('pessoa')}</span><span class="cresce"><b>Completar o seu perfil</b><br><small class="mut">Idade, célula e Instagram</small></span>${ic('seta')}</button>`;
+ return`<div class="cartao" id="pdados" style="margin-top:10px"><dl class="dados">${linhasFicha(f)}</dl><p class="nota" style="margin-top:8px">Só você e a liderança veem esses dados.</p></div>`}
+export const linhasFicha=f=>`<div><dt>Idade</dt><dd>${idade(f.nasc)===null?'Não informada':idade(f.nasc)+' anos'}</dd></div><div><dt>Célula</dt><dd>${esc(f.celula||'Não informada')}</dd></div>${f.insta?`<div><dt>Instagram</dt><dd><a href="https://www.instagram.com/${encodeURIComponent(f.insta)}/" target="_blank" rel="noopener">@${esc(f.insta)}</a></dd></div>`:''}`;
+export function ligar(t,[s]){if(s=='editar'){history.replaceState(null,'','#perfil');ao.editar()}}
 export function tela(){const eu=E.eu,ts=meusTimes(),fs=(eu.funcoes||[]).map(nomeFuncao).filter(Boolean),n=historico(),prox=minhas().length;
  return`<header class="topo"><a class="volta" href="#inicio" aria-label="Voltar">${ic('volta')}</a><h1>Perfil</h1></header>
 <div class="cartao ${equipDe(eu).fundo||''}" id="pcartao"><div class="fila" style="gap:14px">${av(pessoa(eu.uid)||eu,'g')}<div class="cresce"><h2>${nome(eu)}</h2><p class="mut peq">${PAPEL[eu.papel]||''}</p></div><button class="bt m" data-a="editar">${ic('lapis','p')}Editar</button></div>
 <div class="fila" style="flex-wrap:wrap;margin-top:14px">${ts.map(chipTime).join('')||chip('Sem time ainda')}${fs.map(f=>chip(f)).join('')}${fs.length?'':`<button class="chip amb" data-a="editar">${ic('mais')}Dizer o que você faz</button>`}</div></div>
-${jogoCartao()}
+${dados()}${jogoCartao()}
 <div class="tiles" style="grid-template-columns:1fr 1fr;margin-top:10px"><div class="tile"><b>${n}</b><span>${plural(n,'culto servido','cultos servidos')}</span></div><a class="tile" href="#escala" style="text-decoration:none"><b>${prox}</b><span>${plural(prox,'data marcada','datas marcadas')}</span></a></div>
 <p class="nota" style="margin-top:6px">Seu histórico dos últimos 2 meses. A liderança acompanha a presença do time.</p>
 <div class="lista" style="margin-top:16px">
@@ -60,14 +66,15 @@ ${linha({attrs:'data-a="sair"',icone:'sair',titulo:'Sair da conta',fim:''})}
 </div><p class="nota" style="margin-top:14px;text-align:center">Mídia Atitude SG · versão ${V}</p>`}
 export const ao={
  editar:()=>{const eu=E.eu;let fs=[...(eu.funcoes||[])];
-  folha('Meu cadastro','',`<div class="fila" style="gap:14px;margin:6px 0 2px"><span id="mfav">${av(pessoa(eu.uid)||eu,'g')}</span><div class="bts cresce"><label class="bt m">${ic('camera','p')}Trocar foto<input type="file" id="mfoto" accept="image/*" hidden></label>${eu.foto?'<button type="button" class="bt m f" id="mfx">Tirar a foto</button>':''}</div></div><form id="mf"><label class="campo">Como o time te chama<input id="mn" required maxlength="40" value="${esc(eu.nome)}"></label><h3 style="font-size:14px;color:var(--mut);font-weight:550;margin:18px 0 2px">O que você faz</h3><div id="mt"></div><button class="bt p larga" style="margin-top:16px">Salvar</button></form>`);
+  folha('Meu cadastro','',`<div class="fila" style="gap:14px;margin:6px 0 2px"><span id="mfav">${av(pessoa(eu.uid)||eu,'g')}</span><div class="bts cresce"><label class="bt m">${ic('camera','p')}Trocar foto<input type="file" id="mfoto" accept="image/*" hidden></label>${eu.foto?'<button type="button" class="bt m f" id="mfx">Tirar a foto</button>':''}</div></div><form id="mf"><label class="campo">Como o time te chama<input id="mn" required maxlength="40" value="${esc(eu.nome)}"></label>${E.ficha===undefined?'':ficha.campos(E.ficha)}<h3 style="font-size:14px;color:var(--mut);font-weight:550;margin:18px 0 2px">O que você faz</h3><div id="mt"></div><p class="aviso" id="merr"></p><button class="bt p larga" style="margin-top:16px">Salvar</button></form>`);
+  const temF=E.ficha!==undefined;if(temF)ficha.ligarCampos();
   const pt=()=>$('mt').innerHTML=funcoes().map(f=>opcao({attrs:`data-k="${esc(f.id)}"`,titulo:esc(f.nome),on:fs.includes(f.id)})).join('');pt();
   $('mt').onclick=x=>{const b=x.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;fs=fs.includes(k)?fs.filter(y=>y!=k):[...fs,k];pt()};
   // a foto é salva na hora (não espera o "Salvar" do formulário)
   $('mfoto').onchange=async x=>{const a=x.target.files&&x.target.files[0];if(!a)return;
    try{const d=await miniatura(a);$('mfav').innerHTML=av({...eu,foto:d},'g');await gravarFoto(d);toast('Foto trocada')}catch(z){console.warn(z);toast(z&&z.message=='imagem'?'Não deu para abrir essa imagem. Tente outra.':'A foto não salvou. Confira a internet.')}};
   if($('mfx'))$('mfx').onclick=()=>{fechar();gravarFoto('').then(()=>toast('Foto removida')).catch(()=>toast('Não salvou. Confira a internet.'))};
-  $('mf').onsubmit=x=>{x.preventDefault();const nome=$('mn').value.trim();if(!nome)return;fechar();acoes.meuPerfil({nome,funcoes:fs}).then(()=>toast('Cadastro salvo')).catch(()=>toast('Não salvou. Confira a internet.'))}},
+  $('mf').onsubmit=x=>{x.preventDefault();const nome=$('mn').value.trim();if(!nome)return;const f=temF?ficha.ler():{};if(f.erro){$('merr').textContent=f.erro;return}fechar();Promise.all([acoes.meuPerfil({nome,funcoes:fs}),f.ficha?acoes.salvarFicha(f.ficha):0]).then(()=>toast('Cadastro salvo')).catch(()=>toast('Não salvou. Confira a internet.'))}},
  tema:()=>{const at=tema(),c=folha('Aparência','',Object.entries(TEMAS).map(([k,n])=>opcao({attrs:`data-tema="${k}"`,titulo:n,sub:k=='auto'?'Segue o celular':'',on:k==at,radio:true})).join(''));
   c.onclick=e=>{const b=e.target.closest('[data-tema]');if(b){tema(b.dataset.tema);fechar();ir('perfil')}}},
  atualizar:async b=>{const t=b.querySelector('b'),era=t.textContent;t.textContent='Atualizando...';if(await atualizar()===false){t.textContent=era;toast('A rede está lenta. Tente de novo daqui a pouco.')}},

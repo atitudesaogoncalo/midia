@@ -25,11 +25,12 @@ export function banco(){
   u10:p('Heitor',['ecos'],['stories']),
   u11:p('Lívia',['ecos'],[]),
   u12:p('Joana',['manha'],[],'voluntario','pendente')},
+ fichas:{u1:{nasc:'1994-03-12',celula:'Life Centro',insta:'marina.exemplo'},u2:{nasc:'2010-08-02',celula:'Zoe Exemplo',insta:'otavio.exemplo'},u3:{nasc:'1999-11-20',celula:'Zoe Exemplo',insta:''},u4:{nasc:'2008-01-30',celula:'Ainda não participa',insta:''},u12:{nasc:'2011-06-15',celula:'Exemplo Teens',insta:'joana.exemplo'}},
  eventos:{
   a1:ev(ult-7,'Manhã','09:00','10:00',['manha'],{drive,r:{u5:foi(ult-7,'08:55',{videos:true}),u6:foi(ult-7,'09:20',{fotos:true})}}),
   a2:ev(ult-7,'Noite','17:00','18:00',['inc'],{drive,func:{u2:['stories'],u3:['stories'],u4:['fotografia']},r:{u2:foi(ult-7,'16:58',{videos:true}),u3:foi(ult-7,'16:50',{fotos:true,videos:true}),u4:nao({sub:'u8',motivo:''}),u8:foi(ult-7,'17:02',{fotos:true})}}),
   b1:ev(ult,'Manhã','09:00','10:00',['sent'],{drive,r:{u7:foi(ult,'08:57',{videos:true}),u8:foi(ult,'09:01',{fotos:true}),u1:sim()}}),
-  b2:ev(ult,'Noite','17:00','18:00',['ecos'],{drive,r:{u9:foi(ult,'16:55',{fotos:true}),u10:sim(),u11:nao()}}),
+  b2:ev(ult,'Noite','17:00','18:00',['ecos'],{drive,cel:{resp:'u9',in:veio(ult,'16:56'),out:veio(ult,'20:20'),obs:''},r:{u9:foi(ult,'16:55',{fotos:true}),u10:sim(),u11:nao()}}),
   c1:ev(prox,'Manhã','09:00','10:00',['manha'],{r:{u5:sim(),u6:sim()}}),
   c2:ev(prox,'Noite','17:00','18:00',['inc'],{drive,func:{u2:['stories'],u3:['fotografia']},brief:['Culto de Santa Ceia.','Stories: chegada, louvor e um trecho da palavra.','Foto das famílias na saída, perto do painel.'],r:{u3:sim()}}),
   d1:ev(prox+7,'Manhã','09:00','10:00',['sent'],{r:{u8:sim()}}),
@@ -55,7 +56,7 @@ if(DEMO){const QUEM={voluntario:'u2',dia:'u2',lider:'u3',coordenacao:'u1'},$=i=>
  const hm=t=>{const d=new Date(Math.min(t,new Date(soma(0)+'T23:30').getTime()));return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
  const ver=k=>setTimeout(()=>{const d=window.__demo,B=d.B;if(!QUEM[k])k='voluntario';$('demoq').value=k;zerarDemo();
   if(k=='voluntario')delete B.eventos.hoje;
-  if(k=='dia'){if(!B.eventos.hoje)B.eventos.hoje={nome:'Culto especial',data:soma(0),chegada:hm(Date.now()+30*6e4),culto:hm(Date.now()+90*6e4),times:['inc'],pessoas:[],todos:false,brief:['Chegar e orar com a intercessão.','Stories da chegada antes de o culto começar.'],lightroom:'',drive:'https://drive.google.com/drive/folders/exemplo',func:{u2:['stories'],u3:['fotografia'],u4:['fotografia']},r:{u2:{vai:true,em:Date.now()-5*D},u3:{vai:true,em:Date.now()-5*D,chegou:Date.now()-6e5}}}}
+  if(k=='dia'){if(!B.eventos.hoje)B.eventos.hoje={nome:'Culto especial',data:soma(0),chegada:hm(Date.now()+30*6e4),culto:hm(Date.now()+90*6e4),times:['inc'],pessoas:[],todos:false,brief:['Chegar e orar com a intercessão.','Stories da chegada antes de o culto começar.'],lightroom:'',drive:'https://drive.google.com/drive/folders/exemplo',func:{u2:['stories'],u3:['fotografia'],u4:['fotografia']},cel:{resp:'u2',in:0,out:0,obs:''},r:{u2:{vai:true,em:Date.now()-5*D},u3:{vai:true,em:Date.now()-5*D,chegou:Date.now()-6e5}}}}
   d.como(QUEM[k]);ir('inicio')},80);   // espera a gravação em andamento terminar em nome de quem a fez
  $('demoq').onchange=e=>ver(e.target.value);$('demor').onclick=()=>location.reload();
  // ?ver=lider abre direto nesse papel
