@@ -290,7 +290,7 @@ try:
   chk('bloqueado: ensina a liberar nos Ajustes do iPhone','Ajustes do iPhone' in T(g,'#folha') and 'Mídia SG' in T(g,'#folha') and g.locator('#folha #nl').count()==0,T(g,'#folha'))
   limpa();g=abre('u2',push='default');g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);g.click('[data-a=avisos]');g.wait_for_timeout(600)
   chk('ligar pelo convite do Início funciona','Avisos ligados' in toast(g) and len([p for p in pedidos if p['c']=='/assinar'])==1 and 'Receber os avisos no celular' not in T(g),(toast(g),pedidos))
-  limpa();ir(g,'perfil');g.click('[data-a=sair]');g.wait_for_timeout(900)
+  limpa();ir(g,'perfil');g.click('[data-a=sair]');g.wait_for_timeout(200);g.click('#simconf');g.wait_for_timeout(900)
   chk('sair da conta desliga os avisos deste aparelho antes',len([p for p in pedidos if p['c']=='/sair'])==1 and g.is_visible('#porta'),pedidos)
   limpa();modo['/chave']=500;g=abre('u2',push='default');g.click('.heroi [data-a=vou]');g.wait_for_timeout(300);g.click('[data-a=avisos]');g.wait_for_timeout(600)
   chk('servidor fora do ar ao ligar: avisa e não finge que ligou','Não deu para ligar agora' in toast(g) and g.evaluate("localStorage.getItem('midia.push.on')")!='1',toast(g))
@@ -675,6 +675,18 @@ try:
   # repartir por mim
   g.evaluate("(()=>{const e=__t.B.eventos.e5;e.r={u1:{vai:true},u2:{vai:true},u3:{vai:true},u4:{vai:true}};e.func={};e.cel={};__t.sinc()})()");ir(g,'ev/e5/equipe');g.click('[data-a=funcoes]');g.wait_for_timeout(200);g.click('#fxauto');g.click('#cheia [data-salvar]');g.wait_for_timeout(500)
   fq=g.evaluate("Object.values(__t.B.eventos.e5.func).map(x=>x[0]).sort()");chk('repartir por mim: metade em cada função e alguém com o celular',fq==['fotografia','fotografia','stories','stories'] and bool(g.evaluate("__t.B.eventos.e5.cel.resp")),fq)
+  # ---------- 14c3. dedo nervoso, rolagem e conversa
+  g=abre('u2',agora='2026-12-31T22:35:00Z');g.evaluate("(()=>{const e=__t.B.eventos.e5;e.r.u2={vai:true};e.r.u1={vai:true};e.cel={resp:'u2',in:0,out:0,obs:''};e.func={u2:['stories']};__t.sinc()})()");g.wait_for_timeout(400)
+  bx=g.locator('.heroi [data-a=cheguei]').bounding_box();cx,cy=bx['x']+bx['width']/2,bx['y']+bx['height']/2;g.mouse.click(cx,cy);g.wait_for_timeout(130);g.mouse.click(cx,cy);g.wait_for_timeout(500)
+  chk('toque duplo em "Cheguei" não marca o celular junto',g.evaluate("__t.B.eventos.e5.r.u2.chegou")>0 and not g.evaluate("__t.B.eventos.e5.cel.in"),g.evaluate("JSON.stringify(__t.B.eventos.e5)"))
+  g.mouse.click(cx,cy);g.wait_for_timeout(500);chk('e o toque seguinte, com calma, funciona',g.evaluate("__t.B.eventos.e5.cel.in")>0)
+  ir(g,'chat/e5');g.fill('#msgtx','rascunho');bx=g.locator('#prontas [data-t] >> nth=0').bounding_box();g.mouse.click(bx['x']+20,bx['y']+10);g.wait_for_timeout(120);g.mouse.click(bx['x']+20,bx['y']+10);g.wait_for_timeout(500)
+  chk('frase pronta: dois toques mandam uma vez, e o rascunho fica',g.locator('.bolha.eu').count()==1 and g.input_value('#msgtx')=='rascunho',(g.locator('.bolha.eu').count(),g.input_value('#msgtx')))
+  for i in range(30):g.evaluate(f"__t.chatDe('e5','u1','mensagem {i}')")
+  g.wait_for_timeout(500);g.evaluate("document.getElementById('tela').scrollTop=100");g.wait_for_timeout(400);g.evaluate("__t.chatDe('e5','u1','mais uma')");g.wait_for_timeout(600);st=g.evaluate("document.getElementById('tela').scrollTop")
+  chk('quem lê mensagem antiga não é puxado para o fim',st<200 and 'Mensagem nova no fim' in toast(g),(st,toast(g)))
+  # repintura: nada muda na tela, nada é refeito
+  ir(g,'inicio');g.wait_for_timeout(400);g.evaluate("document.querySelector('.heroi').__marca=1");g.evaluate("__t.sinc()");g.wait_for_timeout(500);chk('sem mudança, a tela não é refeita',g.evaluate("document.querySelector('.heroi').__marca")==1)
   # ---------- 14d. pasta única dos vídeos
   g=abre('u1',rota='admin/ajustes');g.click('[data-a=evideos]');g.wait_for_timeout(200);g.fill('#vx','drive');g.evaluate("document.querySelector('#vx').type='text'");g.click('#cheia [data-salvar]');g.wait_for_timeout(200);chk('pasta única: link errado não salva','https://' in T(g,'#cheiaerr'))
   g.fill('#vx','https://drive.google.com/drive/folders/unica?usp=drive_link');g.click('#cheia [data-salvar]');g.wait_for_timeout(400);chk('pasta única salva e aparece nos ajustes','Uma pasta só para todos os eventos' in T(g))
@@ -702,7 +714,7 @@ try:
   como(g,'u1');ir(g,'admin');chk('admin lembra que falta escolher','Celular da mídia sem responsável' in T(g,'#resolvido'),T(g,'#resolvido'));ir(g,'ev/e7/equipe');g.click('[data-a=funcoes]');g.wait_for_timeout(250);chk('função e celular se escolhem na mesma tela',g.locator('#cheia [data-cel]').count()==2,T(g,'#cheia'))
   n0=len(avisos(g,'u2'));g.click('#cheia [data-u=u2][data-f=stories]');g.click('#cheia [data-u=u2][data-cel]');g.click('#cheia [data-salvar]');g.wait_for_timeout(500);chk('a pessoa escolhida recebe um aviso só, com as duas coisas',len(avisos(g,'u2'))==n0+1 and any('Sua parte domingo, 03/01: Stories e celular da mídia' in a for a in avisos(g,'u2')) and g.evaluate("__t.B.eventos.e7.cel.resp")=='u2',avisos(g,'u2'))
   como(g,'u2');ir(g,'inicio');chk('início diz que o celular é com a pessoa','Celular da mídia' in T(g,'#hcel'),T(g))
-  hora(g,'2027-01-03T20:00:00Z');g.click('.heroi [data-a=cheguei]');g.wait_for_timeout(300);chk('depois do Cheguei o cartão oferece o check-in do celular',g.locator('.heroi [data-a=celin]').count()==1 and g.locator('.heroi [data-a=cheguei]').count()==0,T(g,'.heroi'))
+  hora(g,'2027-01-03T20:00:00Z');g.click('.heroi [data-a=cheguei]');g.wait_for_timeout(500);chk('depois do Cheguei o cartão oferece o check-in do celular',g.locator('.heroi [data-a=celin]').count()==1 and g.locator('.heroi [data-a=cheguei]').count()==0,T(g,'.heroi'))
   g.click('.heroi [data-a=celin]');g.wait_for_timeout(400);ir(g,'ev/e7/equipe');chk('check-in feito','Com você desde 17:00' in T(g,'#celcard'),T(g,'#celcard'))
   hora(g,'2027-01-03T23:10:00Z');g.evaluate("(()=>{Object.assign(__t.B.eventos.e7.r.u2,{fotos:true,videos:true});__t.sinc()})()");ir(g,'inicio');chk('depois do culto o cartão pede o check-out, uma vez só',g.locator('.heroi [data-a=celout]').count()==1 and 'Devolver o celular da mídia' not in T(g,'#tela .lista') if g.locator('#tela .lista').count() else g.locator('.heroi [data-a=celout]').count()==1,T(g))
   como(g,'u1');ir(g,'admin');chk('admin mostra com quem o celular está','Com Daniel desde 03/01' in T(g),T(g));g.click('[data-a=celhist]');g.wait_for_timeout(200);chk('histórico de passagens','não devolveu' in T(g,'#folha'));g.click('#folha button[data-fechar]');g.wait_for_timeout(300);chk('histórico fecha',not g.evaluate("document.getElementById('folha').open"))

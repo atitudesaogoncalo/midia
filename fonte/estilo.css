@@ -4,9 +4,9 @@
 @font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:light dark;
  --bg:light-dark(#f5f1ea,#131110);--sup:light-dark(#fffdf9,#1d1a18);--sup2:light-dark(#efe9df,#27231f);
- --ink:light-dark(#1b1714,#f4efe8);--mut:light-dark(#6b625a,#a59c92);--line:light-dark(#e2dacd,#2f2a26);
+ --ink:light-dark(#1b1714,#f4efe8);--mut:light-dark(#5a5149,#b9b0a6);--bord:light-dark(#8c8276,#7a7168);--aperta:light-dark(#e6ddcf,#38322d);--ativo:light-dark(#fffdf9,#453e38);--trilho:light-dark(#d3c8b8,#4a433d);--line:light-dark(#e2dacd,#2f2a26);
  --acc:light-dark(#c3260f,#ff6a4d);--acc-tx:light-dark(#fff,#1b0a06);--acc-bg:light-dark(#fbe6df,#3a1a13);
- --ok:light-dark(#1c7a3e,#63c987);--ok-bg:light-dark(#e2f2e6,#16301f);
+ --ok:light-dark(#17673a,#63c987);--ok-bg:light-dark(#e2f2e6,#16301f);
  --av:light-dark(#8a5600,#f0b541);--av-bg:light-dark(#fbefd4,#3a2c0c);
  --heroi:light-dark(#1b1714,#27231f);--heroi-tx:#f6f1e9;--heroi-mut:#b9aea2;
  --ouro:light-dark(#96660a,#e3ab3a);--ouro2:light-dark(#d39a12,#ffe7a6);--prata:light-dark(#5d666e,#c3ccd4);--bronze:light-dark(#8f5326,#dd9a66);
@@ -380,3 +380,67 @@ svg.i.selo-i{display:inline-block;width:15px;height:15px;vertical-align:-2px;mar
 .crit[aria-pressed=true]{border-color:var(--ok)}
 .lin .tx small.duas{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .volta{text-decoration:none}
+
+/* ==== versão 23: toque, leitura e calma ==== */
+/* 1. todo toque responde (o app desligou o brilho padrão do celular e não pôs nada no lugar) */
+a,button,label,summary,[data-a]{touch-action:manipulation;-webkit-touch-callout:none}
+button:not(.bolha),a.lin,a.bt,a.bloco,a.culto,a.tile,.meta,.tarefa,summary{-webkit-user-select:none;user-select:none}
+a.lin,button.lin,.op,a.culto,.bloco,a.tile,.cartao.toque,summary,.cd,.ic,.crit,.item,nav#nav button,.seg button,button.chip,.lk,.sec a,.volta,a.eu,.bt{transition:background-color .25s,opacity .25s,transform .12s}
+a.lin:active,button.lin:active,.op:active,a.culto:active,.bloco:active,a.tile:active,.cartao.toque:active,.cd:active,.ic:active,.crit:active,.item:active,nav#nav button:active,button.chip:active,details.rec summary:active{background-color:var(--aperta);transition-duration:0s}
+a.lin:active,button.lin:active{box-shadow:-16px 0 0 var(--aperta),16px 0 0 var(--aperta)}
+.lk:active,.sec a:active,.volta:active,a.eu:active,.heroi a:active,.bt:active,.escreve button:active,.seg button:active,button.bolha:active{opacity:.6;transition-duration:0s}
+.lista{overflow:hidden}
+
+/* 2. alvos */
+.sec{align-items:center}
+.sec a,.sec button{display:inline-flex;align-items:center;min-height:48px;margin:-14px 0;padding-left:16px}
+.topo .volta{min-height:48px;min-width:48px;text-decoration:none}
+a.eu,.ic,.escreve button{width:48px;height:48px}
+a.eu{margin:-2px -4px -2px 0}
+.bt.m,.seg button,.lk,.cd,.crit{min-height:48px}.bt.so{width:48px}
+.tarefa{min-height:52px;align-items:center;position:relative;padding:6px 0}.tarefa input{margin-top:0;width:26px;height:26px}
+.prontas .chip{height:46px;border-radius:23px;padding:0 16px;font-size:14px}
+.escreve textarea{min-height:48px;border-radius:24px;padding:12px 16px}
+[data-a=cheguei],[data-a=celin],[data-a=celout]{min-height:56px!important;font-size:17px}
+.nota a,.lista p a,.dados dd a{display:inline-block;padding:13px 6px;margin:-13px -6px}
+/* "Não vou mais" e "Remover" longe do dedo que vai no botão principal */
+.bts:has([data-a=cheguei]){gap:20px}
+.bts [data-a=cheguei]~[data-a=naovou]{flex:0 0 auto;min-height:56px;padding:0 8px;background:none;border-color:transparent;color:var(--mut);font-weight:550}
+#fx{margin-top:28px!important}
+
+/* 3. leitura com brilho baixo */
+.op .cx,.tarefa input,.campo input,.campo select,.campo textarea,.busca,.escreve textarea,.crit,.bt,.prontas .chip{border-color:var(--bord)}
+.crit{color:var(--ink)}
+::placeholder{color:var(--mut);opacity:1}
+.cd:disabled{opacity:.8}
+nav#nav button{font-size:12.5px;font-weight:600}
+.selo{font-size:12px}
+.data small,.cal .cs,.bolha small,.bolha b,.dia-msg,.tb th{font-size:13px}
+.nota{font-size:14px}.bolha small{opacity:1}
+/* letra aumentada: a etiqueta desce para a linha de baixo em vez de espremer o nome */
+.lin:has(>.chip:last-child){flex-wrap:wrap;row-gap:4px}.lin:has(>.chip:last-child)>.tx{flex:1 1 5.6em}.lin>.chip:last-child{margin-left:auto}
+.lin .tx small{overflow-wrap:anywhere}
+
+/* 4. abas do culto sempre à mão */
+.seg[role=tablist]{position:sticky;top:-8px;z-index:4;grid-auto-columns:auto;box-shadow:0 0 0 8px var(--bg)}
+
+/* 5. calma: uma luz vermelha por tela, menos caixa dentro de caixa */
+.heroi{padding-left:18px}
+.heroi::before{display:none}
+.heroi:has(.rot)::before{display:block;inset:25px auto auto 18px;width:10px;height:10px;border-radius:50%}.heroi .rot{padding-left:18px}
+.lin>.icone.acc,.cartao .icone.acc,.bloco .icone.acc{background:var(--sup2);color:var(--ink)}
+.lk,.sec a,.sec button{color:var(--ink)}
+.lista:has(#placarm){background:none;border:0;padding:0;overflow:visible}
+.avs .av{margin-left:-3px}
+.grade>.bloco:last-child:nth-child(odd){grid-column:1/-1}
+
+/* 6. telas cheias: salvar embaixo, com o erro do lado */
+dialog.cheia form{grid-template-rows:auto minmax(0,1fr) auto}
+.cab button:last-child{justify-self:start;color:var(--mut)}
+.pe{padding:10px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--sup)}.pe .aviso{margin:0 0 8px}
+/* 7. aviso rápido por cima de qualquer janela */
+#toast{top:auto;border:0}
+/* 8. escuro: aba escolhida mais clara que o trilho; barras vazias visíveis */
+.seg button[aria-pressed=true]{background:var(--ativo)}
+.segs i:not(.s),.barra,.segb .f,.leg .f{background:var(--trilho)}
+.portas>:only-child{grid-auto-flow:column;justify-content:center;gap:10px;min-height:52px}.portas>:only-child .selo,.portas>:only-child .novo{position:static}

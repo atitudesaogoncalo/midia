@@ -51,34 +51,44 @@ function pintar(){
  if(mod&&nova&&mod.sair)mod.sair();
  mod=ROTAS[n];args=a;
  if(mod.guarda&&!mod.guarda(a)){location.replace('#inicio');return}
- if(digitando){if(mod.atualizar)mod.atualizar(t,a)}
- else{const topo=nova?0:t.scrollTop,x=mod.tela(a);
+ if(digitando){html='';if(mod.atualizar)mod.atualizar(t,a)}
+ else{const topo=nova?0:t.scrollTop,x=mod.tela(a),troca=nova||x!=html;
   // Só mexe na tela quando algo mudou de verdade: menos trabalho para o celular (e nada pisca nem perde a rolagem).
-  if(nova||x!=html){const abertos=nova?[]:[...t.querySelectorAll('details[open][id]')].map(d=>d.id);html=x;t.innerHTML=x;for(const i of abertos){const d=$(i);if(d)d.open=true}}
+  if(troca){const abertos=nova?[]:[...t.querySelectorAll('details[open][id]')].map(d=>d.id);html=x;t.innerHTML=x;for(const i of abertos){const d=$(i);if(d)d.open=true}}
   t.classList.toggle('nova',nova);
   const r=mod.rodape?mod.rodape(a):'';$('rodape').hidden=!r;if(nova||!$('rodape').innerHTML)$('rodape').innerHTML=r;
   $('nav').hidden=!!mod.semNav;
   if(mod.ligar)mod.ligar(t,a,nova);
-  if(!mod.rolagem)t.scrollTop=topo}
+  if(troca&&!mod.rolagem)t.scrollTop=nova&&mod.inicioEm?mod.inicioEm(t,a,atual):topo}
  atual=chave;nav(n);noCulto();fluxo.congelar();fluxo.fichaPendente();push.conferir();push.esvaziar();
  $('previa').hidden=!E.previa;
  if(!DEMO&&'setAppBadge'in navigator){const s=selo();(s?navigator.setAppBadge(s):navigator.clearAppBadge()).catch(()=>{})}
 }
 // Cliques: cada tela declara suas ações em "ao" e os elementos apontam com data-a="nome".
-function clique(e){const b=e.target.closest('[data-a]');if(!b||!mod||!mod.ao||!mod.ao[b.dataset.a])return;
+// Depois de um toque que muda a tela, o segundo toque do dedo nervoso, no mesmo lugar, não acerta o que apareceu embaixo.
+let trava=[0,0,0];const MUDAM=['vou','naovou','cheguei','naocheguei','celin','celvolta'];
+$('app').addEventListener('click',e=>{if(performance.now()<trava[0]&&Math.hypot(e.clientX-trava[1],e.clientY-trava[2])<30){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('touchstart',()=>{},{passive:true});   // iPhone: sem isto, :active não acende
+function clique(e){html='';const b=e.target.closest('[data-a]');if(!b||!mod||!mod.ao||!mod.ao[b.dataset.a])return;if(MUDAM.includes(b.dataset.a))trava=[performance.now()+450,e.clientX,e.clientY];
  if(b.tagName=='A'&&!('vai'in b.dataset))e.preventDefault();   // data-vai: faz a ação e segue o link
  try{const r=mod.ao[b.dataset.a](b,args,e);if(r&&r.catch)r.catch(x=>{console.warn(x);toast(x&&x.code=='permission-denied'?'Só a liderança faz isso. Se precisar, fale com a coordenação.':'Não deu certo. Confira a internet.')})}catch(x){console.error(x);toast('Algo deu errado nessa tela.')}}
 $('tela').addEventListener('click',clique);$('rodape').addEventListener('click',clique);
-$('tela').addEventListener('change',e=>{const b=e.target.closest('[data-m]');if(b&&mod&&mod.muda&&mod.muda[b.dataset.m])mod.muda[b.dataset.m](b,args,e)});
+$('tela').addEventListener('change',e=>{html='';const b=e.target.closest('[data-m]');if(b&&mod&&mod.muda&&mod.muda[b.dataset.m])mod.muda[b.dataset.m](b,args,e)});
 $('previa').onclick=()=>{E.previa=false;mudou();ir('admin')};
 addEventListener('hashchange',()=>{html='';pintar()});
-// Com o dedo na tela, espera soltar para repintar: senão o botão troca debaixo do dedo e o toque se perde.
-let dedo=0,guardada=false;const solta=()=>{clearTimeout(dedo);dedo=setTimeout(()=>{dedo=0;if(guardada){guardada=false;pintar()}},80)};
-addEventListener('pointerdown',()=>{clearTimeout(dedo);dedo=setTimeout(solta,1500)},true);
-for(const k of['pointerup','pointercancel'])addEventListener(k,solta,true);
+// Repinta sem atrapalhar a mão: espera soltar o dedo, espera a rolagem parar e junta mudanças seguidas (no máximo 4 pinturas por segundo).
 // Com a tela apagada ou o app atrás de outro, não pinta nada: ao voltar, pinta uma vez com tudo.
-assinar(()=>{if(dedo||document.hidden){guardada=true;return}pintar()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(guardada){guardada=false;pintar()}setTimeout(voltou,400)});
+let dedo=0,rolou=-1e9,pintou=-1e9,espera=0,guardada=false;const ms=()=>performance.now();
+function pede(){if(document.hidden&&atual){guardada=true;return}clearTimeout(espera);
+ const t=ms(),f=Math.max(dedo&&t-dedo<4000?120:0,rolou+150-t,pintou+250-t);
+ if(f>0&&atual&&pronto()){espera=setTimeout(pede,f);return}pintou=t;guardada=false;pintar()}
+addEventListener('touchstart',()=>{dedo=ms()},{passive:true,capture:true});
+addEventListener('touchend',e=>{if(!e.touches.length)dedo=0},{passive:true,capture:true});
+addEventListener('touchcancel',()=>{dedo=0},{passive:true,capture:true});
+$('tela').addEventListener('scroll',()=>{rolou=ms()},{passive:true});
+$('app').addEventListener('click',()=>{pintou=rolou=-1e9},true);   // o que a pessoa acabou de tocar aparece na hora
+assinar(pede);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(guardada)pede();setTimeout(voltou,400)});
 setTimeout(voltou,2500);
 
 addEventListener('error',e=>console.error('erro',e.message));

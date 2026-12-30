@@ -11,7 +11,7 @@ export function cartao(e){const n=faltam(e.dt),c=e.cel,r=celResp(e),L=lider(),eu
  const quem=c.resp==E.eu.uid?'você':nm(c.resp),pode=(eu||L)&&n<=0&&n>=-7;
  const [cor,txt]=c.out?['ok',`Devolvido por ${quem} às ${hora(c.out)}.`]:c.in?['amb',`Com ${quem} desde ${hora(c.in)}.`]:['',eu?'É com você hoje.':`É com ${quem}.`];
  return`<div class="cartao" id="celcard" style="margin-top:10px"><div class="fila"><span class="icone ${cor}">${ic('celular')}</span><div class="cresce"><b>Celular da mídia</b><p class="mut peq">${txt}</p>${c.out&&c.obs?`<p class="peq" style="margin-top:4px">Recado: ${esc(c.obs)}</p>`:''}</div>${pode&&c.in?`<button class="lk peq" data-a="celvolta">Desfazer</button>`:''}</div>
-${pode&&!c.out?`<button class="bt larga ${eu?'p':''}" data-a="${c.in?'celout':'celin'}" style="margin-top:12px">${eu?(c.in?'Devolvi o celular':'Peguei o celular'):`${nm(c.resp)} ${c.in?'devolveu':'pegou'} o celular`}</button>`:''}</div>`}
+${pode&&!c.out?`<button class="bt larga ${eu&&!c.in?'e':''}" data-a="${c.in?'celout':'celin'}" style="margin-top:12px">${eu?(c.in?'Devolvi o celular':'Peguei o celular'):`${nm(c.resp)} ${c.in?'devolveu':'pegou'} o celular`}</button>`:''}</div>`}
 
 export function saida(e){folha('Devolver o celular','',`<form id="cof"><label class="campo">Recado (opcional)<textarea id="coo" rows="2" maxlength="200" placeholder="Ex.: bateria fraca, ficou no armário"></textarea></label><button class="bt p larga" style="margin-top:14px">Devolvi o celular</button></form>`,'Cancelar');
  $('cof').onsubmit=x=>{x.preventDefault();const o=$('coo').value;fechar();feito(fluxo.celOut(e,o),'Celular devolvido. Obrigado!')}}

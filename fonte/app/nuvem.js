@@ -4,9 +4,15 @@ import {initializeApp} from 'firebase/app';
 import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signOut} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,terminate,clearIndexedDbPersistence,doc,setDoc,addDoc,updateDoc,deleteDoc,deleteField,writeBatch,onSnapshot,collection,query,where,orderBy,limit,serverTimestamp,increment,getDocsFromServer,FieldPath} from 'firebase/firestore';
 import {E,mudou,reservada} from './dados.js';
+import {store} from './util.js';
 
 const app=initializeApp({apiKey:'AIzaSyD8_k4WdZdyaY9VYo7ylY9HiKOgbt9wuck',authDomain:'midia-atitude-sg.firebaseapp.com',projectId:'midia-atitude-sg',storageBucket:'midia-atitude-sg.firebasestorage.app',messagingSenderId:'849204226968',appId:'1:849204226968:web:90d7f3167522f6cc2419ed'});
-const auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence],popupRedirectResolver:browserPopupRedirectResolver});
+// Abrir com o wi-fi ligado e sem internet: para quem já entrou neste celular, o login guardado vale na hora.
+// Sem isto o Firebase espera a janela do Google e a conferência do login na rede (até 60 s) antes de abrir.
+const jaEntrou=store.get('dentro',0)==1;let abrindo=true;
+const redeDe=self.fetch.bind(self);
+self.fetch=(u,o)=>abrindo&&/^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\//.test(String(u&&u.url||u))?Promise.race([redeDe(u,o),new Promise((_,j)=>setTimeout(()=>j(new TypeError('rede lenta')),3000))]):redeDe(u,o);
+const auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence],...(jaEntrou?{}:{popupRedirectResolver:browserPopupRedirectResolver})});
 // Cache no aparelho (abre sem internet), dividido entre o app instalado e uma aba do navegador abertos juntos.
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
@@ -83,7 +89,10 @@ function ouvirHumor(){const on=E.fase=='dentro'&&!!E.config.felicitometro;
  if(E.eu.papel=='admin'&&!P.humores)P.humores=onSnapshot(query(collection(db,'humor'),where('semana','==',sem)),s=>{E.humores=docs(s);mudou()},falha)}
 
 export function iniciar(){
- onAuthStateChanged(auth,u=>{para('eu');E.user=u?{uid:u.uid,email:u.email,nome:u.displayName||'',foto:u.photoURL||''}:null;E.eu=null;
+ onAuthStateChanged(auth,u=>{abrindo=false;
+  // a sessão guardada não vale mais: recarrega uma vez, já como quem vai entrar de novo
+  if(!u&&jaEntrou&&store.get('dentro',0)==1){store.set('dentro',0);if(store.get('dentro',0)===0){location.reload();return}}
+  para('eu');E.user=u?{uid:u.uid,email:u.email,nome:u.displayName||'',foto:u.photoURL||''}:null;E.eu=null;
   if(!u){E.fase='fora';ouvir();mudou();return}
   P.eu=onSnapshot(doc(db,'pessoas',u.uid),{includeMetadataChanges:true},s=>{const d=s.exists()?s.data():null;
    // "Não existe" só vale quando veio do servidor: sem internet, o cache vazio não pode levar ninguém de volta ao formulário de cadastro.
@@ -98,7 +107,7 @@ export function iniciar(){
 // Lotes em pedaços pequenos: as regras do banco leem o cadastro de quem grava a cada operação e há um teto de 20 leituras por lote.
 const lote=(l,f,n=8)=>{const ps=[];for(let i=0;i<l.length;i+=n){const b=writeBatch(db);l.slice(i,i+n).forEach(x=>f(b,x));ps.push(b.commit())}return Promise.all(ps)};
 export const acoes={
- entrarGoogle:()=>signInWithPopup(auth,new GoogleAuthProvider()),
+ entrarGoogle:()=>signInWithPopup(auth,new GoogleAuthProvider(),browserPopupRedirectResolver),
  entrarEmail:(e,s)=>signInWithEmailAndPassword(auth,e,s),
  criarConta:(e,s)=>createUserWithEmailAndPassword(auth,e,s),
  recuperar:e=>sendPasswordResetEmail(auth,e),

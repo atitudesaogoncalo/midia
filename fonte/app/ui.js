@@ -81,16 +81,21 @@ export const opcao=({attrs='',titulo,sub='',on=false,radio=false,antes=''})=>`<b
 
 // ---- folha: janela que sobe de baixo. Devolve o elemento do corpo para ligar eventos.
 export function folha(titulo,sub,html,sair='Fechar'){const d=$('folha');
- d.innerHTML=`<h2>${esc(titulo)}</h2>${sub?`<p class="sub">${esc(sub)}</p>`:''}<div id="folhac">${html}</div><button class="bt f larga" data-fechar style="margin-top:8px">${esc(sair)}</button>`;
- d.querySelector('[data-fechar]').onclick=()=>d.close();d.setAttribute('aria-label',titulo);d.dataset.rota=location.hash;if(!d.open)d.showModal();d.scrollTop=0;return $('folhac')}
+ d.innerHTML=`<h2 tabindex="-1" autofocus style="outline:0">${esc(titulo)}</h2>${sub?`<p class="sub">${esc(sub)}</p>`:''}<div id="folhac">${html}</div><button class="bt f larga" data-fechar style="margin-top:8px">${esc(sair)}</button>`;
+ d.querySelector('[data-fechar]').onclick=()=>d.close();d.setAttribute('aria-label',titulo);d.dataset.rota=location.hash;d.dataset.sujo='';d.dataset.em=Date.now();d.oninput=()=>d.dataset.sujo=1;if(!d.open)d.showModal();d.scrollTop=0;return $('folhac')}
 export const fechar=()=>{if($('folha').open)$('folha').close()};
+// Rede que existe mas não responde: depois de 8 s segue em frente. O banco guarda no aparelho e envia sozinho.
+export const ateLenta=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r('lenta'),8000))]);
+export const LENTA='Internet lenta. Ficou guardado e é enviado sozinho.';
+// Campo com problema dentro de uma parte fechada: abre a parte, senão o Salvar parece não funcionar.
+document.addEventListener('invalid',e=>{const d=e.target.closest&&e.target.closest('details');if(d)d.open=true},true);
 // ---- tela cheia com "Cancelar | título | Salvar". aoSalvar devolve promessa; erro aparece no rodapé do formulário.
 export function cheia(titulo,html,aoSalvar,rotulo='Salvar'){const d=$('cheia');
- d.innerHTML=`<form><div class="cab"><button type="button" data-fechar>Cancelar</button><b>${esc(titulo)}</b><button data-salvar>${esc(rotulo)}</button></div><div class="corpo" id="cheiac">${html}<p class="aviso" id="cheiaerr"></p></div></form>`;
- d.querySelector('[data-fechar]').onclick=()=>d.close();
+ d.innerHTML=`<form><div class="cab"><button type="button" data-fechar>Cancelar</button><b>${esc(titulo)}</b><span></span></div><div class="corpo" id="cheiac">${html}</div><div class="pe"><p class="aviso" id="cheiaerr" role="alert"></p><button class="bt p larga" data-salvar>${esc(rotulo)}</button></div></form>`;
+ const cx=d.querySelector('[data-fechar]');cx.onclick=()=>{if(!d.dataset.sujo||cx.dataset.sim){d.close();return}cx.dataset.sim=1;cx.textContent='Descartar?';cx.style.color='var(--acc)';setTimeout(()=>{delete cx.dataset.sim;cx.textContent='Cancelar';cx.style.color=''},4000)};
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=d.querySelector('[data-salvar]');if(b.disabled)return;
   if(navigator.onLine===false){$('cheiaerr').textContent='Sem internet. Conecte para salvar.';return}b.disabled=true;
-  try{const r=await aoSalvar();if(r!==false)d.close()}catch(x){$('cheiaerr').textContent=x.mensagem||'Não salvou. Confira a internet e tente de novo.';console.warn(x)}finally{b.disabled=false}};
+  try{const p=(async()=>aoSalvar())(),r=await ateLenta(p);if(r==='lenta'){toast(LENTA);p.catch(erroTela)}if(r!==false)d.close()}catch(x){$('cheiaerr').textContent=x.mensagem||'Não salvou. Confira a internet e tente de novo.';console.warn(x)}finally{b.disabled=false}};
  d.setAttribute('aria-label',titulo);d.dataset.rota=location.hash;d.dataset.sujo='';
  d.querySelector('form').addEventListener('input',()=>d.dataset.sujo=1);
  d.showModal();$('cheiac').scrollTop=0;return $('cheiac')}
@@ -100,8 +105,10 @@ export const fecharCheia=()=>{if($('cheia').open)$('cheia').close()};
 addEventListener('hashchange',()=>{for(const d of[$('folha'),$('cheia')])if(d&&d.open&&d.dataset.rota!=location.hash)d.close()});
 // Esc ou o "voltar" do Android num formulário já preenchido: não joga fora sem avisar.
 document.addEventListener('cancel',e=>{const d=e.target;if(d.id=='cheia'&&d.dataset.sujo&&d.dataset.sujo!='2'){e.preventDefault();d.dataset.sujo='2';const p=$('cheiaerr');if(p){p.textContent='Você tem alterações não salvas. Toque em Salvar, ou em Cancelar para descartar.';p.scrollIntoView({block:'nearest'})}}},true);
-let tt;export function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
- e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,Math.max(2600,t.length*65))}
+// Tocar fora da folha fecha (menos quando já tem texto escrito, e nunca no mesmo toque que abriu).
+document.addEventListener('click',e=>{const d=e.target;if(d.id=='folha'&&d.open&&!d.dataset.sujo&&Date.now()-d.dataset.em>400&&e.clientY<d.getBoundingClientRect().top)d.close()});
+let tt;export function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');if(e.showPopover)e.popover='manual';document.body.append(e)}
+ e.textContent=t;e.hidden=false;if(e.showPopover){if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,Math.max(2600,t.length*65))}
 // Pergunta antes de ação que não tem volta.
 export function confirmar(titulo,texto,rotulo,perigo=true){return new Promise(r=>{const c=folha(titulo,texto,`<button class="bt ${perigo?'perigo':'p'} larga" id="simconf">${esc(rotulo)}</button>`,'Cancelar');
  let ok=false;$('simconf').onclick=()=>{ok=true;fechar()};$('folha').addEventListener('close',()=>r(ok),{once:true})})}

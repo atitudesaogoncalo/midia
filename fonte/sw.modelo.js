@@ -21,7 +21,7 @@ addEventListener('fetch',e=>{
   const rede=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok&&!nav){const p=c.put(chave,r.clone());try{e.waitUntil(p)}catch{}}return r});
   if(!salvo)return rede;
   const antigo=async()=>{const h=new Headers(salvo.headers);h.set('x-salvo','1');return new Response(await salvo.blob(),{headers:h})};
-  return Promise.race([rede.then(r=>r.ok?r:antigo()).catch(antigo),new Promise(r=>setTimeout(r,3500)).then(antigo)]);
+  return Promise.race([rede.then(r=>r.ok?r:antigo()).catch(antigo),new Promise(r=>setTimeout(r,1200)).then(antigo)]);
  })());
 });
 // Notificações: mostra o aviso e abre o app na tela certa.

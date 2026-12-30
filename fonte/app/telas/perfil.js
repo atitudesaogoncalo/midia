@@ -2,7 +2,7 @@
 import {$,esc,plural,instalado,ios,ir} from '../util.js';
 import {E,PAPEL,meusTimes,historico,pessoa,idade} from '../dados.js';
 import {acoes} from '../nuvem.js';
-import {ic,av,nome,chip,chipTime,linha,opcao,folha,fechar,toast} from '../ui.js';
+import {ic,av,nome,chip,chipTime,linha,opcao,folha,fechar,toast,confirmar} from '../ui.js';
 import {V,TEMAS,tema,atualizar,instalar,versao} from '../sistema.js';
 import * as push from '../push.js';
 import {sair,foto as gravarFoto} from '../fluxos.js';
@@ -77,4 +77,4 @@ export const ao={
    (instalar.pedir?'<button class="bt p larga" id="insta">Instalar agora</button>':'<ol class="passos"><li><span>Abra este endereço no Chrome.</span></li><li><span>Toque nos três pontinhos.</span></li><li><span>Escolha "Instalar app" ou "Adicionar à tela inicial".</span></li></ol>'));
   if($('insta'))$('insta').onclick=()=>{instalar.pedir.prompt();fechar()}},
  notif:notificacoes,
- sair:()=>sair()};
+ sair:async b=>{if(!await confirmar('Sair da conta?','Para voltar, você precisa de internet e do seu Google ou senha.','Sair da conta'))return;b.querySelector('b').textContent='Saindo...';return sair()}};

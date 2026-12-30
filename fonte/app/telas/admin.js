@@ -3,7 +3,7 @@ import {$,esc,fmt,curto,semana,mes3,plural,primeiro,lista,zap,base,link,id6,ha,i
 import {E,T,emailDe,podeConversar,times,ordem,doTime,semTime,funcoes,checklist,atalhos,PAPEL,CORES,NOTAS,lider,admin,pessoa,nomeDe,futuros,situ,numeros,presencas,rotuloTimes,lideresDoTime,mudou,proximoDia,oQueFalta,pastaUnica,fichaDe,idade,IDADE_MIN} from '../dados.js';
 import {CATS,PADRAO} from '../guias.padrao.js';
 import {acoes} from '../nuvem.js';
-import {ic,av,chip,ponto,topo,sec,linha,opcao,vazio,folha,fechar,cheia,toast,erroTela,confirmar,euBt} from '../ui.js';
+import {ic,av,chip,ponto,topo,sec,linha,opcao,vazio,folha,fechar,cheia,toast,erroTela,confirmar,euBt,ateLenta,LENTA} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 import {QR} from '../qr.js';
 import {editarEvento} from './evento.js';
@@ -83,7 +83,8 @@ ${A&&!eu?`<button class="bt perigo larga" id="fx" style="margin-top:8px">${pend?
  const troca=(l,k)=>l.includes(k)?l.filter(y=>y!=k):[...l,k],falha=e=>{console.warn(e);$('ferr').textContent=e&&e.code=='permission-denied'?'Só a liderança faz isso. Se precisar, fale com a coordenação.':'Não salvou. Confira a internet.'};
  c.onclick=e=>{const b=e.target.closest('[data-k],[data-r]');if(!b||!podeMexer)return;if(b.dataset.k)ts=troca(ts,b.dataset.k);else papel=b.dataset.r;pt()};
  if($('fs'))$('fs').onclick=()=>{const d={times:ts,...(A&&!eu?{papel}:{})};
-  (pend?fluxo.aprovar(p,d):acoes.pessoa(p.id,d)).then(()=>{const mp=!pend&&d.papel&&d.papel!=p.papel;if(mp)fluxo.registrar(`${p.nome} agora é ${PAPEL[d.papel].toLowerCase()}`);fechar();toast(pend?`${primeiro(p.nome)} já pode usar o app`:mp?`${primeiro(p.nome)} agora é ${PAPEL[d.papel].toLowerCase()}`:'Cadastro salvo')}).catch(falha)};
+  const bt=$('fs');if(bt.disabled)return;bt.disabled=true;
+  ateLenta(pend?fluxo.aprovar(p,d):acoes.pessoa(p.id,d)).then(r=>{if(r==='lenta'){fechar();toast(LENTA);return}const mp=!pend&&d.papel&&d.papel!=p.papel;if(mp)fluxo.registrar(`${p.nome} agora é ${PAPEL[d.papel].toLowerCase()}`);fechar();toast(pend?`${primeiro(p.nome)} já pode usar o app`:mp?`${primeiro(p.nome)} agora é ${PAPEL[d.papel].toLowerCase()}`:'Cadastro salvo')}).catch(e=>{bt.disabled=false;falha(e)})};
  if($('fm'))$('fm').onclick=()=>{fechar();ir('conversa/'+p.id)};
  if($('ffoto'))$('ffoto').onclick=()=>{fechar();fluxo.tirarFotoDe(p).then(()=>toast('Foto removida')).catch(erroTela)};
  if($('fb'))$('fb').onclick=async()=>{try{if(bloq){fechar();await acoes.pessoa(p.id,{status:'ativo'});fluxo.registrar(`Reativou o acesso de ${p.nome}`);toast('Acesso reativado')}

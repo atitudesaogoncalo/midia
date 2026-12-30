@@ -95,6 +95,8 @@ ${pode?`<label class="meta larga"><input type="checkbox" data-m="ent" data-k="${
  if(aba=='equipe')h+=celular.cartao(e);
  if(aba=='equipe'&&n>=0)h+=`<div class="fila" style="margin-top:14px;gap:18px">${m&&n>0&&r.vai!==false?`<button class="lk peq" data-a="agenda">${ic('calendario','p')}Pôr na agenda</button>`:''}<button class="lk peq" data-a="compartilhar">${ic('enviar','p')}Mandar no WhatsApp</button></div>`;
  return h}
+// Trocar de aba não joga a pessoa para o topo; no dia, abrir direto numa aba já mostra a aba.
+export function inicioEm(t,[id,secao],antes){const s=t.querySelector('[role=tablist]'),e=ev(id);if(!s||!e)return 0;const era=t.scrollTop;t.scrollTop=0;const y=Math.max(0,s.offsetTop-8);return antes.split('/').slice(0,2).join('/')=='ev/'+id?Math.min(era,y):secao&&secao!='equipe'&&faltam(e.dt)==0?y:0}
 export function ligar(t,[id]){const e=ev(id);if(e&&aba=='brief'&&e.brief.length)lerBrief(e)}
 export const ao={
  aba:(b,[id])=>{aba=b.dataset.k;ir('ev/'+id+'/'+aba)},
