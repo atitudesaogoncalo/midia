@@ -77,8 +77,8 @@ export function metas(e){const am=new Date(e.dt);am.setDate(am.getDate()+1);cons
  if(liga)for(const k in ult){ult[k].chave=k;ult[k].ok=!!r[k]}
  const l=gs.flatMap(g=>g.itens);return{grupos:gs,total:l.length,feitas:l.filter(i=>i.ok).length}}
 
-// Quando o culto costuma terminar: 2 h depois de começar; vigília e Virada (começa às 21h ou mais tarde), 3 h.
-export const fimDe=e=>{const[h,m]=e.cu.split(':').map(Number),t=new Date(e.dt);t.setHours(h+(h>=21?3:2),m);return t.getTime()};
+// Quando o culto costuma terminar: 2 h depois de começar; vigília e Virada (começa às 21h ou mais tarde), 3h30: na Virada, 0h30, depois dos abraços.
+export const fimDe=e=>{const[h,m]=e.cu.split(':').map(Number),t=new Date(e.dt);t.setHours(h+(h>=21?3:2),m+(h>=21?30:0));return t.getTime()};
 export const acabou=e=>Date.now()>=fimDe(e);
 // A próxima coisa que EU tenho para fazer num culto meu, uma por vez. null = nada agora (o app fica quieto).
 export function passo(e){const n=faltam(e.dt),r=resposta(e),u=E.eu.uid;
@@ -86,7 +86,7 @@ export function passo(e){const n=faltam(e.dt),r=resposta(e),u=E.eu.uid;
  if(!r.vai)return null;
  if(n>0)return briefNovo(e)?{k:'brief'}:null;
  if(n==0&&!chegou(e,u)&&!acabou(e))return horaDeChegar(e)?{k:'cheguei'}:briefNovo(e)?{k:'brief'}:null;
- const cel=celResp(e)==u;if(n==0&&cel&&!e.cel.in)return{k:'celin'};
+ const cel=celResp(e)==u;if(n==0&&cel&&!e.cel.in&&!acabou(e))return{k:'celin'};
  if(n<-3)return null;
  const M=metas(e),antes=M.grupos.filter(g=>!g.entrega).flatMap(g=>g.itens),pronto=n<0||acabou(e)||(antes.length>0&&antes.every(i=>i.ok)),t=entregaDe(e,u),f=t.fotos&&!r.fotos,v=t.videos&&!r.videos;
  if(pronto&&(f||v))return{k:'enviar',fotos:f,videos:v};
@@ -117,10 +117,14 @@ export const semTime=()=>E.gente.filter(p=>!(p.times||[]).some(k=>T(k)&&!T(k).ar
 // Quem lidera um time: o líder marcado no time; se não houver, quem tem papel de líder e está nele.
 export function lideresDoTime(k){const t=T(k);if(!t)return[];
  if(t.lider&&E.gente.some(p=>p.id==t.lider))return[t.lider];
- return doTime(k).filter(p=>p.papel=='lider').map(p=>p.id)}
+ const l=doTime(k).filter(p=>p.papel=='lider').map(p=>p.id);
+ // time extra (um evento só) não tem dono: a coordenação responde junto com os líderes que estiverem nele
+ return t.extra?[...new Set([...coordenacao(),...l])]:l}
 export const coordenacao=()=>E.gente.filter(p=>p.papel=='admin').map(p=>p.id);
 // Quem deve ser avisado sobre um evento: líderes dos times dele; sem time, a coordenação.
 export function lideresDe(e){const l=[...new Set(e.times.flatMap(lideresDoTime))];return l.length?l:coordenacao()}
+// Quem recebe o aviso de algo que EU fiz num culto: os líderes dele, menos eu. Se só sobrei eu, a coordenação (um líder que desiste não pode sumir sem ninguém saber).
+export function avisadosDe(e){const l=lideresDe(e).filter(u=>u!=E.eu.uid);return l.length?l:coordenacao().filter(u=>u!=E.eu.uid)}
 
 // ---- eventos
 // Pasta única dos vídeos brutos (config/app.pastaVideos): quando existe, vale para todo evento e cada pessoa cria a própria pasta dentro dela.
@@ -226,7 +230,7 @@ export const selo=()=>avisosNaoLidos()+conversasNaoLidas()+chatsNovos()+muralNov
 export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
  for(const e of futuros()){if(!meuEv(e))continue;
   if(!respondi(e)){if(faltam(e.dt)<=14)l.push({tipo:'confirmar',ev:e,rota:'ev/'+e.id})}
-  else if(resposta(e).vai&&briefNovo(e))l.push({tipo:'brief',ev:e,rota:'ev/'+e.id})}
+  else if(resposta(e).vai&&briefNovo(e)&&!acabou(e))l.push({tipo:'brief',ev:e,rota:'ev/'+e.id})}
  // material: do fim do culto de hoje até 3 dias depois
  for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||acabou(e)))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
  // celular da mídia ainda comigo: do fim do culto em diante, até o check-out
@@ -250,7 +254,7 @@ export function oQueFalta(e){const q=quemServe(e),n=l=>lista(l.map(p=>primeiro(p
  if(sc.length)l.push({t:`Sem conta no app: ${n(sc)}`,aba:'equipe'});
  if(sf.length)l.push({t:`Sem função: ${n(sf)}`,aba:'equipe'});
  if(!celResp(e))l.push({t:'Celular da mídia sem responsável',aba:'equipe'});
- if(!e.brief.length)l.push({t:'Sem briefing',aba:'brief'});
+ if(!e.brief.length&&!e.foco)l.push({t:'Sem briefing',aba:'brief'});
  if(!e.drive)l.push({t:'Sem pasta de vídeos no Drive',aba:'material'});
  return l}
 

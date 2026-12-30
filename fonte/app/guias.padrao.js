@@ -14,7 +14,7 @@ Todo mundo faz um pouco: foto e stories. O líder do seu time distribui no dia.
 + Colete fechado e roupa adequada.
 - Servir de bermuda.
 - Faltar sem avisar.`},
-{id:'naovou',cat:'comeco',ordem:3,titulo:'Não posso ir. E agora?',resumo:'Como avisar pelo app',corpo:`1. Abra o culto no app e toque em "Não posso ir".
+{id:'naovou',cat:'comeco',ordem:3,titulo:'Não posso ir. E agora?',resumo:'Como avisar pelo app',corpo:`1. Abra o culto no app e toque em "Não posso" (ou "Não vou mais", se já tinha confirmado).
 2. Se alguém já topou cobrir você, marque a pessoa.
 3. Se não, mande o aviso assim mesmo: o líder do seu time recebe na hora.
 ! Quanto antes você avisar, mais fácil achar alguém para o seu lugar.`},
@@ -50,8 +50,8 @@ Todo mundo faz um pouco: foto e stories. O líder do seu time distribui no dia.
 2. Na dúvida, pergunte à liderança.
 ! Com a igreja escura, reação quase não aparece. Prefira os momentos com luz.`},
 {id:'lider-brief',cat:'lider',ordem:1,titulo:'O briefing da semana',resumo:'Sai até quinta',corpo:`O líder monta o briefing e a coordenação revisa. Ele sai até quinta.
-1. Abra o culto na Escala e toque em Editar.
-2. Escreva o briefing, um ponto por linha.
+1. Abra o culto na Escala e toque no lápis.
+2. Escreva o que importa se só der para uma coisa e, embaixo, um ponto por linha.
 3. Ao salvar, quem está na escala recebe um aviso.`},
 {id:'lider-cobertura',cat:'lider',ordem:2,titulo:'Como pedir cobertura',resumo:'Um nome por vez',corpo:`+ Chamar no privado, uma pessoa por vez.
 - Perguntar "alguém consegue?" no grupo.

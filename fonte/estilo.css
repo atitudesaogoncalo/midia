@@ -444,3 +444,4 @@ dialog.cheia form{grid-template-rows:auto minmax(0,1fr) auto}
 .seg button[aria-pressed=true]{background:var(--ativo)}
 .segs i:not(.s),.barra,.segb .f,.leg .f{background:var(--trilho)}
 .portas>:only-child{grid-auto-flow:column;justify-content:center;gap:10px;min-height:52px}.portas>:only-child .selo,.portas>:only-child .novo{position:static}
+.lin .tx b,.cabev h1{overflow-wrap:anywhere}

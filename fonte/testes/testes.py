@@ -638,7 +638,8 @@ try:
   chk('virada antes do fim do culto: material ainda não é pendência','Enviar os vídeos' not in T(g),T(g))
   hora(g,'2027-01-01T01:20:00Z');chk('virada 22h20, culto no meio: nada de cobrar envio',g.locator('.heroi .bt').count()==0 and 'Bom culto' in T(g,'.heroi') and 'Enviar os vídeos' not in T(g),T(g))
   chk('durante o culto a tela escurece sozinha',g.evaluate("document.documentElement.dataset.tema")=='dark')
-  hora(g,'2027-01-01T03:20:00Z');t=T(g);chk('virada 0h20: a tela de hoje continua, e o cartão oferece o envio','Hoje' in T(g,'.heroi') and 'O que fazer' in t and 'Sexta, 1' not in t and 'Enviar os vídeos' in T(g,'.heroi') and t.count('Enviar os vídeos')==1,t)
+  hora(g,'2027-01-01T03:05:00Z');chk('virada 0h05, hora dos abraços: ninguém é cobrado',g.locator('.heroi .bt').count()==0 and 'Bom culto' in T(g,'.heroi'),T(g))
+  hora(g,'2027-01-01T03:40:00Z');t=T(g);chk('virada 0h40: a tela de hoje continua, e o cartão oferece o envio','Hoje' in T(g,'.heroi') and 'O que fazer' in t and 'Sexta, 1' not in t and 'Enviar os vídeos' in T(g,'.heroi') and t.count('Enviar os vídeos')==1,t)
   ir(g,'ev/e5/checklist')
   for i in range(g.locator('[data-m=chk]').count()):g.locator('[data-m=chk]').nth(i).check()
   chk('falta só a entrega: o placar diz e não agradece antes da hora',g.locator('#placarm .segs i:not(.s)').count()==1,T(g,'#placarm'))
@@ -664,12 +665,18 @@ try:
   g.evaluate("(()=>{__t.B.pessoas.dan={nome:'Daniel S',times:[],funcoes:[],papel:'voluntario',status:'pendente'};__t.sinc()})()");ir(g,'admin/pessoas');g.click('#pl .lin:has-text("Daniel S")');g.wait_for_timeout(300)
   chk('aprovar: o time extra e o time dele já vêm marcados',g.get_attribute('#ft [data-k=virada]','aria-pressed')=='true' and g.get_attribute('#ft [data-k=inc]','aria-pressed')=='true' and g.get_attribute('#ft [data-k=manha]','aria-pressed')=='false');g.click('#fs');g.wait_for_timeout(500);ir(g,'ev/e5/equipe')
   chk('aprovado: entra na escala da Virada no lugar do nome sem conta','Daniel S' in T(g) and T(g).count('Ainda sem conta no app')==1,T(g))
+  chk('time extra: a coordenação responde por ele',g.evaluate("JSON.stringify(__t.D.lideresDe(__t.D.ev('e5')).sort())")=='["u1","u4"]')
   g=abre('novo');chk('time extra não aparece no cadastro',g.locator('#pt .op').count()==4 and 'Virada' not in T(g,'#porta'),T(g,'#porta'))
   # a pergunta na volta do Lightroom
-  g=abre('u2',agora='2027-01-01T03:20:00Z');g.evaluate("(()=>{const e=__t.B.eventos.e5;e.r.u2={vai:true,chegou:1};e.func={u2:['fotografia']};__t.sinc();navigator.clipboard.writeText=async t=>{window.__copiado=t};window.open=()=>null})()");ir(g,'ev/e5/material')
+  g=abre('u2',agora='2027-01-01T03:40:00Z');g.evaluate("(()=>{const e=__t.B.eventos.e5;e.r.u2={vai:true,chegou:1};e.func={u2:['fotografia']};__t.sinc();navigator.clipboard.writeText=async t=>{window.__copiado=t};window.open=()=>null})()");ir(g,'ev/e5/material')
   g.evaluate("document.querySelector('[data-envio=fotos]').removeAttribute('href')");g.click('[data-envio=fotos]');g.wait_for_timeout(300);chk('um toque copia o nome do álbum e segue o link',g.evaluate('window.__copiado')=='2026-12-31 Culto da Virada',g.evaluate('window.__copiado'))
   g.clock.fast_forward(60000);g.evaluate("document.dispatchEvent(new Event('visibilitychange'))");g.clock.fast_forward(1000);g.wait_for_timeout(400);chk('voltou do Lightroom: pergunta se subiu tudo','Subiu todas as fotos?' in T(g,'#folha'),T(g,'#folha'))
   g.click('#foisim');g.wait_for_timeout(400);chk('"já enviei" ali mesmo',g.evaluate("__t.B.eventos.e5.r.u2.fotos")==True)
+  # líder que desiste no time extra: a coordenação fica sabendo
+  g=abre('u3',agora='2026-12-31T22:30:00Z');g.evaluate("(()=>{const B=__t.B,e=B.eventos.e5;for(const u of['u1','u2','u3','u4'])B.pessoas[u].times.push('virada');e.times=['virada'];e.todos=false;e.r={u3:{vai:true},u1:{vai:true}};__t.sinc()})()");g.wait_for_timeout(300);ir(g,'ev/e5');g.click('[data-a=naovou]');g.wait_for_timeout(300);g.fill('#rmot','febre');g.click('#rgo');g.wait_for_timeout(400)
+  chk('líder desiste: a coordenação recebe, com o motivo',any('Raphael não vai' in a and 'febre' in a for a in avisos(g,'u1')) and any('Raphael não vai' in a for a in avisos(g,'u4')),avisos(g,'u1'))
+  # durante o culto, nada de cobrança de outro dia
+  como(g,'u1');ir(g,'inicio');hora(g,'2027-01-01T01:00:00Z');chk('durante o culto o Início não cobra o domingo seguinte','03/01' not in T(g),T(g))
   # o foco do líder
   g=abre('u1',rota='ev/e5');g.click('[data-a=editar]');g.wait_for_timeout(300);g.fill('#ffo','Os abraços da meia-noite');g.click('#cheia [data-salvar]');g.wait_for_timeout(400);ir(g,'ev/e5/brief');chk('"se só der para uma coisa" abre o briefing','Os abraços da meia-noite' in T(g,'.foco'),T(g))
   # repartir por mim

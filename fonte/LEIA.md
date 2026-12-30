@@ -57,7 +57,7 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 
 ## Jogo: pontos, placar e loja (fase 1)
 
-- Liga quando a coordenação toca em Admin > "Jogo: começar". Isso cria `config/jogo` (`ativo`, `juizes`, `temporada`), e quem começou vira o único juiz. Sem `config/jogo` (ou com `ativo: false`), nada do jogo aparece para ninguém.
+- Liga quando a coordenação toca em Admin > Ajustes > "Começar o jogo". Isso cria `config/jogo` (`ativo`, `juizes`, `temporada`), e quem começou vira o único juiz. Sem `config/jogo` (ou com `ativo: false`), nada do jogo aparece para ninguém.
 - Só o juiz lança pontos (as regras do banco garantem). Ele não joga: não tem carteira, não entra no ranking e usa qualquer enfeite.
 - Contas e catálogo: `fonte/app/jogo.js` (função `prever`, pontos, ranking, faixa, itens da loja). Gravações: `fonte/app/fluxos.js` (`comecarJogo`, `fecharCulto`, `comprar`, `usar`, `novaTemporada`). Telas: `telas/jogo.js` (placar, `#jogo`), `telas/loja.js` (`#loja`), `telas/fechar.js` (`#admin/fechar`, só o juiz).
 - Banco: `lancamentos/{id}` (livro de pontos; id `<evento>_<uid>` ou `fundador_<uid>`; ninguém altera), `carteiras/{uid}` (ganho, gasto, itens, e a parte da temporada em `temp`), `placar/{temporada}` (times e os 5 primeiros), `fechamentos/{evento}` (culto fechado). Em `pessoas/{uid}`: `equip` (enfeites em uso) e `foto` (a do Google ou uma miniatura JPEG de 128x128 em `data:`). Em `eventos/{id}.r.<uid>`: `em`, `fotosEm`, `videosEm` (horários que valem para os prazos).
@@ -96,3 +96,19 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - ORDEM DE PUBLICAÇÃO: primeiro as regras (`firestore.rules`, no console), depois o app. Sem as regras novas, a ficha não grava e o voluntário não consegue marcar check-in.
 - Ficha: `fichas/{uid} = {nasc, celula, insta}`, lida só pela própria pessoa e pela liderança. Pedida no cadastro (`telas/ficha.js`) e em Perfil > Editar; quem já tinha conta recebe o lembrete "Completar o seu perfil". O app calcula a idade.
 - Celular da mídia: `eventos/<id>.cel = {resp, in, out, obs}` (`telas/celular.js`). A liderança escolhe quem cuida; essa pessoa faz check-in e check-out, que também entram nas metas dela. Admin mostra com quem o celular está.
+
+## Versão 23: uma coisa por vez
+
+- **O próximo passo** (`passo(e)` em `dados.js`): para cada pessoa, a única coisa a fazer agora num culto (responder, ler o briefing, Cheguei, Peguei o celular, enviar, devolver o celular) ou `null` (nada: o app fica quieto). O cartão do Início e a tela do culto mostram esse passo num botão só (`telas/dia.js`, `botao`).
+- `telas/dia.js` também guarda as metas (`lista`, `muda`), usadas no Início (só a parte da hora) e em "O que fazer" (tudo).
+- **Fim do culto** (`fimDe`): 2 h depois do começo; se começa às 21h ou mais tarde (Virada, vigília), 3h30 (na Virada, 0h30). Antes disso ninguém é cobrado de envio.
+- **Envio em um toque**: o botão copia o nome do álbum ou da pasta e segue o link (`data-vai` no elemento faz a ação sem cancelar o link). Na volta, depois do culto, pergunta uma vez "Subiu todas as fotos?" (`voltou`).
+- **Se só der para uma coisa**: campo `foco` do evento, escrito em Editar evento. Aparece no topo do briefing e no cartão do dia.
+- **Quem faz o quê** reúne função e celular da mídia; "Repartir por mim" reveza pelo último culto. Quem recebe as duas coisas recebe um aviso só.
+- **Função fixa por pessoa saiu das telas** (`pessoas.funcoes` continua no banco, só o jogo ainda lê como reserva).
+- **Time extra** (`extra: true` em config/times): time de um evento só. Não aparece no cadastro. Quem é aprovado e tem o primeiro nome na lista "Pessoas ainda sem conta" de um time já vem com esse time marcado.
+- **Tela no culto**: com Aparência em Automático, escurece de 10 min antes do culto até 1 h depois do fim, para quem serve (`noCulto` em `sistema.js`).
+- **Repintura** (`pede` em `main.js`): no máximo 4 por segundo, nunca com o dedo na tela nem durante a rolagem, nunca com o app escondido; e só troca o HTML quando ele mudou. Depois de um toque, `html=''` obriga a próxima pintura.
+- **Segundo toque nervoso** no mesmo lugar em 450 ms é ignorado depois de ações que trocam o botão (`MUDAM`).
+- **Abertura sem internet**: quem já entrou no aparelho abre com o login guardado em segundos (`nuvem.js`, `jaEntrou`).
+- Não publicar no dia do culto: com rede ruim, a página nova pode chegar sem o script novo.

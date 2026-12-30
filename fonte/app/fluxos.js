@@ -1,6 +1,6 @@
 // Regras de negócio: o que acontece quando alguém confirma, avisa que não vai, publica um recado etc.
 // Cada fluxo grava no banco (nuvem.js) e dispara os avisos para quem precisa saber.
-import {E,EV,lider,lideresDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre,num,funcaoNo,nomesFuncao} from './dados.js';
+import {E,EV,lider,lideresDe,avisadosDe,coordenacao,nomeDe,quemServe,faltaResponder,situacao,doTime,T,resposta,cobre,num,funcaoNo,nomesFuncao} from './dados.js';
 import {acoes} from './nuvem.js';
 import * as push from './push.js';
 import {store,curto,hr,hhmm,iso,semana,hoje,faltam} from './util.js';
@@ -15,7 +15,7 @@ export async function confirmar(e){const eu=E.eu,r=resposta(e),voltou=r.vai===fa
  // "em" = quando respondeu (vale para o prazo do jogo). Repetir a mesma resposta não muda o horário da primeira.
  const p=acoes.responder(e.id,{vai:true,sub:'',motivo:'',...(r.vai===true?{}:{em:Date.now()})});
  if(!voltou)return p;
- const l=lideresDe(e).map(u=>({para:u,tipo:'escala',titulo:`${eu.nome} agora vai ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. Tinha avisado que não ia.`,rota:'ev/'+e.id}));
+ const l=avisadosDe(e).map(u=>({para:u,tipo:'escala',titulo:`${eu.nome} agora vai ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. Tinha avisado que não ia.`,rota:'ev/'+e.id}));
  if(sub)l.push({para:sub,tipo:'cobertura',titulo:`Você não precisa mais cobrir ${eu.nome}`,texto:`${eu.nome} vai servir ${qd(e)}. Obrigado por se dispor.`,rota:'ev/'+e.id});
  avisar(l);await p}
 // Estou na escala deste evento por time, por nome ou cobrindo alguém (convite aberto que só recusei não conta).
@@ -26,7 +26,7 @@ export async function recusar(e,sub='',motivo=''){motivo=String(motivo).trim().s
  const estava=meuEvAntes(e)||!!(e.todos&&resposta(e).vai),cobria=cobre(e,E.eu.uid);
  const p=acoes.responder(e.id,{vai:false,sub,motivo:'',...(resposta(e).vai===false?{}:{em:Date.now()})});
  if(!estava)return p;
- const eu=E.eu,l=lideresDe(e).map(u=>({para:u,tipo:'ausencia',titulo:`${eu.nome} não vai ${qd(e)}`,
+ const eu=E.eu,l=avisadosDe(e).map(u=>({para:u,tipo:'ausencia',titulo:`${eu.nome} não vai ${qd(e)}`,
   texto:`${e.nome}, chegada ${hr(e.ch)}. ${sub?nomeDe(sub)+' cobre.':'Ainda sem substituto.'}${motivo?' Motivo: '+motivo:''}`,rota:'ev/'+e.id+'/equipe'}));
  if(cobria)l.push({para:cobria,tipo:'cobertura',titulo:`${eu.nome} não pode cobrir você ${qd(e)}`,texto:'Combine com outra pessoa ou avise a liderança.',rota:'ev/'+e.id});
  if(sub)l.push({para:sub,tipo:'cobertura',titulo:`Você entrou no lugar de ${eu.nome}`,texto:`${semana(e.dt)}, ${curto(e.dt)}. ${e.nome}, chegada ${hr(e.ch)}. Confirme no app.`,rota:'ev/'+e.id});
@@ -52,9 +52,9 @@ export async function salvarEvento(antes,d){
   if(mudouData)for(const u of Object.keys(antes.r))if(!l.some(a=>a.para==u))l.push({para:u,tipo:'escala',titulo:`Mudou a data: agora é ${qd(e)}`,texto:`${d.nome}, chegada ${hr(e.ch)}. Confirme de novo no app.`,rota:'ev/'+id});
   // mudou só o horário de chegada: quem já confirmou precisa saber
   if(antes&&!mudouData&&antes.ch!=hhmm(d.chegada))for(const p of quemServe(antes))if(p.id&&situacao(antes,p)=='sim'&&!l.some(a=>a.para==p.id))l.push({para:p.id,tipo:'escala',titulo:`Mudou o horário de ${qd(e)}`,texto:`${d.nome}: chegada agora às ${hr(e.ch)}.`,rota:'ev/'+id});
-  const mudou=JSON.stringify(d.brief)!=JSON.stringify(antes?antes.brief:[]);
-  if(antes&&mudou&&d.brief.length){const q=quemServe({...antes,times:d.times.filter(k=>T(k)),pessoas:d.pessoas,todos:d.todos});
-   for(const p of q)if(p.id&&situacao(antes,p)!='nao'&&!l.some(a=>a.para==p.id))l.push({para:p.id,tipo:'brief',titulo:`Saiu o briefing de ${qd(e)}`,texto:d.brief[0].slice(0,140),rota:'ev/'+id})}}
+  const mudou=JSON.stringify(d.brief)!=JSON.stringify(antes?antes.brief:[])||(d.foco||'')!=(antes?antes.foco:'');
+  if(antes&&mudou&&(d.brief.length||d.foco)){const q=quemServe({...antes,times:d.times.filter(k=>T(k)),pessoas:d.pessoas,todos:d.todos});
+   for(const p of q)if(p.id&&situacao(antes,p)!='nao'&&!l.some(a=>a.para==p.id))l.push({para:p.id,tipo:'brief',titulo:`Saiu o briefing de ${qd(e)}`,texto:(d.foco||d.brief[0]).slice(0,140),rota:'ev/'+id})}}
  if(E.eu.papel!='voluntario')registrar(`${antes?'Editou':'Criou'} o evento ${d.nome} de ${curto(e.dt)}`);
  await avisar(l);return id}
 // Líder define o que cada um faz neste culto. Só quem teve a função mudada recebe aviso.
@@ -70,7 +70,7 @@ export async function definirFuncoes(e,func,cel=''){const l=[],mudou=JSON.string
 export const celIn=e=>acoes.marcarCelular(e.id,{in:Date.now(),out:0,obs:''});
 // Só avisa a liderança se tiver recado; o resto ela vê em Admin.
 export async function celOut(e,obs=''){obs=String(obs).trim().slice(0,200);const p=acoes.marcarCelular(e.id,{...(e.cel.in?{}:{in:Date.now()}),out:Date.now(),obs});
- if(obs)avisar(lideresDe(e).map(u=>({para:u,tipo:'escala',titulo:'Recado sobre o celular da mídia',texto:`${E.eu.nome}: ${obs}`,rota:'ev/'+e.id})));await p}
+ if(obs)avisar(avisadosDe(e).map(u=>({para:u,tipo:'escala',titulo:'Recado sobre o celular da mídia',texto:`${E.eu.nome}: ${obs}`,rota:'ev/'+e.id})));await p}
 export const celDesfaz=e=>acoes.marcarCelular(e.id,e.cel.out?{out:0,obs:''}:{in:0});
 // ---- cadastro: a ficha vai logo depois do cadastro. Se não for (rede caiu no meio), fica no aparelho e é enviada quando a pessoa entrar.
 export async function cadastrar({nome,times,ficha}){const u=E.user.uid;store.set('ficha.pend',{u,ficha});await acoes.cadastrar({nome,times});acoes.salvarFicha(ficha).then(()=>store.del('ficha.pend')).catch(x=>console.warn('ficha',x))}

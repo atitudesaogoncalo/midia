@@ -1,7 +1,7 @@
 // Guarda o app no celular. Com internet busca a versão nova; sem internet (ou com rede lenta) usa a salva.
 // Regra que evita tela quebrada: a página inicial guardada e o app.js dela são sempre da MESMA versão.
 // Por isso um service worker novo espera a página da versão dele pedir ("ativar") antes de assumir.
-const V='22',C='midia-v'+V,A=['./','app.js?v='+V,'app.css?v='+V,'manifest.webmanifest','archivo.woff2','icone-192.png'];
+const V='23',C='midia-v'+V,A=['./','app.js?v='+V,'app.css?v='+V,'manifest.webmanifest','archivo.woff2','icone-192.png'];
 addEventListener('message',e=>{const d=e.data||{};if(d.ativar==V||d.ativar=='agora')skipWaiting()});
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
  // Quem vem da versão 11 tem o service worker antigo (cache "midia-10"), que troca a página guardada sem trocar o script.
@@ -21,7 +21,7 @@ addEventListener('fetch',e=>{
   const rede=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok&&!nav){const p=c.put(chave,r.clone());try{e.waitUntil(p)}catch{}}return r});
   if(!salvo)return rede;
   const antigo=async()=>{const h=new Headers(salvo.headers);h.set('x-salvo','1');return new Response(await salvo.blob(),{headers:h})};
-  return Promise.race([rede.then(r=>r.ok?r:antigo()).catch(antigo),new Promise(r=>setTimeout(r,3500)).then(antigo)]);
+  return Promise.race([rede.then(r=>r.ok?r:antigo()).catch(antigo),new Promise(r=>setTimeout(r,1200)).then(antigo)]);
  })());
 });
 // Notificações: mostra o aviso e abre o app na tela certa.

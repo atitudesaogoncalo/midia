@@ -1,7 +1,7 @@
 // Tela de um culto ou evento: minha resposta, quem serve, brief, envio de material e checklist.
 // Também exporta recusa() (janela "não vou conseguir") e editarEvento() (formulário da liderança).
 import {$,esc,store,hr,hora,curto,semana,faltam,relativo,primeiro,plural,lista,zap,base,ios,link,iso,hoje,ir} from '../util.js';
-import {E,T,num,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,quemServe,cobre,minhaTroca,nomeDe,livres,lider,faltaResponder,lerBrief,briefNovo,passo,pastaUnica,funcoes,funcaoNo,nomesFuncao,entregaDe,semFuncao,celResp,EV,lideresDe,noChat,chatNovas,chatAberto,chegou,temFotos,temMaterial} from '../dados.js';
+import {E,T,num,ordem,ev,minhas,meuEv,resposta,respondi,situacao,situ,quemServe,cobre,minhaTroca,nomeDe,livres,lider,faltaResponder,lerBrief,briefNovo,passo,pastaUnica,funcoes,funcaoNo,nomesFuncao,entregaDe,semFuncao,celResp,EV,avisadosDe,noChat,chatNovas,chatAberto,chegou,temFotos,temMaterial} from '../dados.js';
 import {ic,av,chip,chipTime,CHIP,opcao,folha,fechar,cheia,toast,feito,erroTela,confirmar} from '../ui.js';
 import * as fluxo from '../fluxos.js';
 import * as pastas from '../pastas.js';
@@ -24,7 +24,7 @@ export function agenda(){const l=minhas();l.forEach(x=>store.set('ag.'+x.id,1));
   catch(e){if(e?.name!='AbortError')toast('Este iPhone não abriu o Calendário por aqui. Use as datas abaixo.')}}}
 
 // ---- "não vou conseguir": escolhe quem cobre (se já combinou) e manda um recado para o líder, tudo pelo app
-export function recusa(e){const escalado=meuEv(e),l=escalado?livres(e):[],lid=lideresDe(e).filter(u=>u!=E.eu.uid).map(nomeDe).map(primeiro);let s='';
+export function recusa(e){const escalado=meuEv(e),l=escalado?livres(e):[],lid=avisadosDe(e).map(nomeDe).map(primeiro);let s='';
  const c=folha('Não pode ir?',escalado?`${lid.length?lista(lid)+(lid.length>1?' recebem':' recebe'):'A liderança recebe'} o aviso.`:'',
   (l.length?'<p style="margin:10px 0 0;outline:0" tabindex="-1" autofocus>Sem substituto? Tudo bem, avise mesmo assim.</p>':'')+
   (escalado?`<label class="campo">Motivo (opcional, só a liderança lê)<textarea id="rmot" rows="2" maxlength="200" placeholder="Ex.: vou viajar"></textarea></label>`:'')+
@@ -34,7 +34,7 @@ export function recusa(e){const escalado=meuEv(e),l=escalado?livres(e):[],lid=li
   $('rgo').textContent=s?`Confirmar: ${primeiro(nomeDe(s))} me cobre`:'Avisar a liderança'};
  pinta();
  if(l.length){$('rsl').onclick=x=>{const b=x.target.closest('[data-s]');if(b){s=s==b.dataset.s?'':b.dataset.s;pinta()}};$('rcob').ontoggle=()=>{if(!$('rcob').open&&s){s='';pinta()}}}
- $('rgo').onclick=()=>{const mot=$('rmot')?$('rmot').value:'';fechar();feito(fluxo.recusar(e,s,mot),escalado?'A liderança foi avisada. Obrigado por avisar cedo.':'Resposta registrada')}}
+ $('rgo').onclick=()=>{const mot=$('rmot')?$('rmot').value:'';fechar();feito(fluxo.recusar(e,s,mot),escalado?'A liderança foi avisada. Obrigado por avisar.':'Resposta registrada')}}
 
 // ---- tela
 const linhaPessoa=(e,p)=>{const z=situacao(e,p),fn=p.id&&z!='nao'?[nomesFuncao(funcaoNo(e,p.id)),celResp(e)==p.id?'celular da mídia':''].filter(Boolean).join(', '):'';return`<div class="lin">${av(p.id?p.id:p.nome)}<span class="tx"><b>${z=='nao'?`<s>${esc(p.nome)}</s>`:esc(p.nome)}</b>${fn?`<small class="forte" style="color:var(--ink)">${esc(fn)}</small>`:''}${p.por?`<small>No lugar de ${esc(p.por)}</small>`:z=='semconta'?'<small>Ainda sem conta no app</small>':e.r[p.id]&&e.r[p.id].vai===false&&e.r[p.id].sub?`<small>${esc(nomeDe(e.r[p.id].sub)||'Alguém')} ${e.r[e.r[p.id].sub]&&e.r[e.r[p.id].sub].vai===false?'ia cobrir e não pode':'cobre'}</small>`:''}</span>${z=='semconta'?'':p.id&&chegou(e,p.id)?chip(lider()?`Chegou ${hora(chegou(e,p.id))}`:'Chegou','ok','certo'):CHIP[z]()}</div>`};
@@ -109,7 +109,7 @@ export const ao={
  celvolta:(b,[id])=>feito(fluxo.celDesfaz(ev(id)),'Desfeito'),
  // um lembrete por culto a cada 12 horas, para ninguém receber uma fila de avisos iguais
  lembrar:async(b,[id])=>{const k='lembrei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já lembrou esse pessoal hoje.');return}
-  b.disabled=true;store.set(k,Date.now());const n=await fluxo.lembrar(ev(id));toast(`Lembrete enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
+  if(navigator.onLine===false){toast('Sem internet. Tente quando voltar.');return}b.disabled=true;store.set(k,Date.now());const n=await fluxo.lembrar(ev(id));toast(`Lembrete enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
  chamar:async(b,[id])=>{const k='chamei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já chamou o time hoje.');return}
   b.disabled=true;store.set(k,Date.now());const n=await fluxo.chamar(ev(id));toast(`Chamado enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
  compartilhar:(b,[id])=>{const e=ev(id),f=lider()&&faltam(e.dt)>=0?faltaResponder(e).map(p=>primeiro(p.nome)):[];
@@ -124,7 +124,7 @@ function definir(e){const g=quemServe(e).filter(p=>p.id&&situacao(e,p)!='nao'),F
  const c=cheia('Quem faz o quê',`<button type="button" class="bt larga" id="fxauto" style="margin:12px 0">${ic('troca','p')}Repartir por mim</button><div id="fxq"></div>`,
   async()=>{await fluxo.definirFuncoes(e,{...e.func,...F},cel!=cel0?cel:'');toast('Pronto. Cada um recebe a sua parte.')});
  const pinta=()=>$('fxq').innerHTML=g.map(p=>{const z=situacao(e,p),a=ultimo(p.id),d=[z=='espera'?'Ainda não confirmou':'',a?`Último culto: ${esc(nomesFuncao(funcaoNo(a,p.id)).toLowerCase())}`:''].filter(Boolean).join('. ');
-  return`<div class="cartao mesa" data-u="${esc(p.id)}"><div class="fila">${av(p.id,'p')}<span class="cresce"><b>${esc(p.nome)}</b>${d?`<br><small class="mut">${d}</small>`:''}</span></div><div class="crits">${fs.map(f=>`<button type="button" class="crit" data-u="${esc(p.id)}" data-f="${esc(f.id)}" aria-pressed="${F[p.id].includes(f.id)}">${esc(f.nome)}</button>`).join('')}<button type="button" class="crit" data-u="${esc(p.id)}" data-cel aria-pressed="${cel==p.id}" ${preso?'disabled':''}>${ic('celular','p')}Celular</button></div></div>`}).join('')+(preso?'<p class="nota">O celular já está com alguém. Para trocar, toque em Desfazer na aba Equipe.</p>':'');
+  return`<div class="cartao mesa" data-u="${esc(p.id)}"><div class="fila">${av(p.id,'p')}<span class="cresce"><b>${esc(p.nome)}</b>${d?`<br><small class="mut">${d}</small>`:''}</span></div><div class="crits">${fs.map(f=>`<button type="button" class="crit" data-u="${esc(p.id)}" data-f="${esc(f.id)}" aria-pressed="${F[p.id].includes(f.id)}">${esc(f.nome)}</button>`).join('')}<button type="button" class="crit" data-u="${esc(p.id)}" data-cel aria-pressed="${cel==p.id}" ${preso?'disabled':''}>${ic('celular','p')}Celular</button></div></div>`}).join('')+(preso?`<p class="nota">${e.cel.out?'O celular já foi devolvido.':'O celular já está com alguém. Para trocar, toque em Desfazer na aba Equipe.'}</p>`:'');
  pinta();
  $('fxauto').onclick=()=>{const n=Object.fromEntries(fs.map(f=>[f.id,0]));
   for(const p of g){const a=ultimo(p.id),ant=a?funcaoNo(a,p.id):[],o=[...fs].sort((x,y)=>n[x.id]-n[y.id]||ant.includes(x.id)-ant.includes(y.id))[0];F[p.id]=[o.id];n[o.id]++}
