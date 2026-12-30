@@ -34,9 +34,9 @@ export async function recusar(e,sub='',motivo=''){motivo=String(motivo).trim().s
  avisar(l);await p}
 // "Já enviei": guarda também a hora (fotosEm, videosEm) para o prazo do envio no jogo; desmarcar zera.
 export const material=(e,k,v)=>acoes.responder(e.id,{[k]:!!v,[k+'Em']:v?Date.now():0});
-// Líder lembra quem ainda não respondeu.
+// Líder lembra quem ainda não respondeu. Devolve também quem não vai ver no celular, por não ter ligado os avisos.
 export async function lembrar(e){const l=faltaResponder(e).filter(p=>p.id!=E.eu.uid);
- const av=l.map(p=>({para:p.id,tipo:'lembrete',titulo:`Falta confirmar ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. É rapidinho.`,rota:'ev/'+e.id}));push.enviar(av);await acoes.avisar(av);return l.length}
+ const av=l.map(p=>({para:p.id,tipo:'lembrete',titulo:`Falta confirmar ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. É rapidinho.`,rota:'ev/'+e.id}));const[sem]=await Promise.all([push.agora(av),acoes.avisar(av)]);return{n:l.length,sem}}
 // Evento aberto: chama todo mundo que ainda não respondeu.
 export async function chamar(e){const l=E.gente.filter(p=>p.id!=E.eu.uid&&!(e.r[p.id]&&'vai'in e.r[p.id]));
  const av=l.map(p=>({para:p.id,tipo:'convite',titulo:`Pode servir ${qd(e)}?`,texto:`${e.nome}, chegada ${hr(e.ch)}. Responda no app.`,rota:'ev/'+e.id}));push.enviar(av);await acoes.avisar(av);return l.length}

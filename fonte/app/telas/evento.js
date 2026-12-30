@@ -109,7 +109,9 @@ export const ao={
  celvolta:(b,[id])=>feito(fluxo.celDesfaz(ev(id)),'Desfeito'),
  // um lembrete por culto a cada 12 horas, para ninguém receber uma fila de avisos iguais
  lembrar:async(b,[id])=>{const k='lembrei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já lembrou esse pessoal hoje.');return}
-  if(navigator.onLine===false){toast('Sem internet. Tente quando voltar.');return}b.disabled=true;store.set(k,Date.now());const n=await fluxo.lembrar(ev(id));toast(`Lembrete enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
+  if(navigator.onLine===false){toast('Sem internet. Tente quando voltar.');return}b.disabled=true;store.set(k,Date.now());const e=ev(id),{n,sem}=await fluxo.lembrar(e),nm=lista(sem.map(nomeDe).map(primeiro));
+  if(!sem.length){toast(`Lembrete enviado para ${n} ${plural(n,'pessoa','pessoas')}`);return}
+  folha(`${nm} não ${plural(sem.length,'vai','vão')} receber no celular`,`Ainda não ${plural(sem.length,'ligou','ligaram')} os avisos. O lembrete ficou guardado dentro do app.`,`<a class="bt p larga" target="_blank" rel="noopener" href="${esc(zap(`Oi! Falta você confirmar presença: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, ${e.nome}, chegada ${hr(e.ch)}.\n${base}#ev/${e.id}\n\nPara receber os avisos no celular: no app, toque na sua foto e depois em Notificações.`))}">Chamar no WhatsApp</a>`)},
  chamar:async(b,[id])=>{const k='chamei.'+id;if(Date.now()-store.get(k,0)<12*36e5){toast('Você já chamou o time hoje.');return}
   b.disabled=true;store.set(k,Date.now());const n=await fluxo.chamar(ev(id));toast(`Chamado enviado para ${n} ${plural(n,'pessoa','pessoas')}`)},
  compartilhar:(b,[id])=>{const e=ev(id),f=lider()&&faltam(e.dt)>=0?faltaResponder(e).map(p=>primeiro(p.nome)):[];

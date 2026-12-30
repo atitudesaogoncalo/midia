@@ -49,6 +49,10 @@ export function enviar(avisos){if(DEMO||!E.eu)return;const g={};
  const l=fila();
  for(const x of Object.values(g)){const para=[...new Set(x.para)];for(let i=0;i<para.length;i+=4)l.push({...x,para:para.slice(i,i+4),em:Date.now(),id:Date.now()+'.'+(++n)})}
  store.set('push.fila',l.slice(-80));esvaziar()}
+// Envia na hora, pessoa por pessoa, e conta quem não tem nenhum celular com os avisos ligados. Rede ruim: vai para a fila.
+export async function agora(avisos){if(DEMO||!E.eu)return[];const sem=[];
+ await Promise.all(avisos.slice(0,12).map(async a=>{try{const r=await chama('/enviar',{para:[a.para],titulo:a.titulo,texto:a.texto||'',rota:a.rota||''});if(r&&r.semAparelho)sem.push(a.para)}catch(e){console.warn('push',e);enviar([a])}}));
+ enviar(avisos.slice(12));return sem}
 export async function esvaziar(){if(rodando||navigator.onLine===false||!E.eu||Date.now()<espera||!fila().length)return;rodando=true;
  try{for(;;){const l=fila();if(!l.length)break;
    const x=l.find(i=>Date.now()-i.em<6*36e5);if(!x){store.set('push.fila',[]);break}

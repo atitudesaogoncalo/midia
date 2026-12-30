@@ -29,7 +29,7 @@ try:
       cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type'}
       if q.method=='OPTIONS':return r.fulfill(status=204,headers=cors)
       if st!=200:return r.fulfill(status=st,headers=cors,content_type='application/json',body='{"erro":"x"}')
-      resp={'chave':CHAVE} if cam=='/chave' else {'ok':True,'agendado':corpo['espera'],'enviados':0,'semAparelho':0} if cam=='/enviar' and (corpo or {}).get('espera') else {'ok':True,'enviados':len((corpo or {}).get('para',[])),'semAparelho':0} if cam=='/enviar' else {'ok':True}
+      resp={'chave':CHAVE} if cam=='/chave' else {'ok':True,'agendado':corpo['espera'],'enviados':0,'semAparelho':1 if (corpo or {}).get('para')==[modo.get('sem')] else 0} if cam=='/enviar' and (corpo or {}).get('espera') else {'ok':True,'enviados':len((corpo or {}).get('para',[])),'semAparelho':1 if (corpo or {}).get('para')==[modo.get('sem')] else 0} if cam=='/enviar' else {'ok':True}
       r.fulfill(status=200,headers=cors,content_type='application/json',body=json.dumps(resp))
     c.route('https://avisos.midia-saogoncalo.workers.dev/**',servidor)
     # script das pastas do Drive, de mentira: cria um link por evento pedido, a não ser que modo['pastas'] mande falhar
@@ -269,6 +269,8 @@ try:
   chk('recado: celular e app avisam as mesmas pessoas',dest==sorted(g.evaluate("Object.values(__t.B.avisos).filter(a=>a.titulo=='Ensaio geral').map(a=>a.para)")),dest)
   limpa();ir(g,'ev/e4/equipe');g.click('[data-a=lembrar]');g.wait_for_timeout(500)
   e=env();chk('lembrete de confirmação chega no celular',len(e)>=1 and all('Falta confirmar' in x['b']['titulo'] for x in e) and 'u1' not in [u for x in e for u in x['b']['para']],e)
+  limpa();modo['sem']='u6';g.evaluate("localStorage.removeItem('midia.lembrei.e4')");ir(g,'inicio');ir(g,'ev/e4/equipe');g.click('[data-a=lembrar]');g.wait_for_timeout(600)
+  chk('lembrar quem não ligou os avisos: o app diz a verdade e oferece o WhatsApp','Sandy não vai receber no celular' in T(g,'#folha') and 'wa.me' in g.get_attribute('#folha a.bt.p','href'),T(g,'#folha'));g.click('#folha [data-fechar]')
   # rede ruim: guarda e manda depois; erro do servidor que não adianta repetir: descarta
   limpa();modo['/enviar']=0;ir(g,'recados/mural');g.click('[data-a=novorecado]');g.wait_for_timeout(300);g.fill('#rt','Fila um');g.fill('#rx','Texto.');g.click('#cheia [data-salvar]');g.wait_for_timeout(700)
   fila=lambda:g.evaluate("JSON.parse(localStorage.getItem('midia.push.fila')||'[]').length")
