@@ -58,16 +58,18 @@ export async function salvarEvento(antes,d){
  if(E.eu.papel!='voluntario')registrar(`${antes?'Editou':'Criou'} o evento ${d.nome} de ${curto(e.dt)}`);
  await avisar(l);return id}
 // Líder define o que cada um faz neste culto. Só quem teve a função mudada recebe aviso.
-export async function definirFuncoes(e,func){const l=[];
- if(e.dt>=hoje())for(const p of quemServe(e)){if(!p.id||situacao(e,p)=='nao')continue;const n=func[p.id]||[];
-  if(n.length&&JSON.stringify([...n].sort())!=JSON.stringify([...funcaoNo(e,p.id)].sort()))l.push({para:p.id,tipo:'escala',titulo:`Sua função ${qd(e)}: ${nomesFuncao(n)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. A sua lista do que fazer está no app.`,rota:'ev/'+e.id+'/checklist'})}
- await acoes.funcoesEvento(e.id,func);registrar(`Definiu as funções de ${e.nome}, ${curto(e.dt)}`);await avisar(l)}
-// ---- celular da mídia. Escolher outra pessoa começa do zero (sem check-in).
-export async function definirCelular(e,u){await acoes.celularEvento(e.id,{resp:u,in:0,out:0,obs:''});registrar(`Celular da mídia de ${e.nome}, ${curto(e.dt)}: ${nomeDe(u)}`);
- await avisar([{para:u,tipo:'escala',titulo:`Você cuida do celular da mídia ${qd(e)}`,texto:`${e.nome}, chegada ${hr(e.ch)}. Faça o check-in quando pegar e o check-out quando devolver.`,rota:'ev/'+e.id}])}
+// cel = uid de quem passa a cuidar do celular da mídia ('' = não mudou). Quem recebe as duas coisas recebe um aviso só.
+export async function definirFuncoes(e,func,cel=''){const l=[],mudou=JSON.stringify(func)!=JSON.stringify(e.func);
+ if(e.dt>=hoje())for(const p of quemServe(e)){if(!p.id||situacao(e,p)=='nao')continue;const n=func[p.id]||[],
+   f=n.length&&JSON.stringify([...n].sort())!=JSON.stringify([...funcaoNo(e,p.id)].sort()),c=p.id==cel;
+  if(f||c)l.push({para:p.id,tipo:'escala',titulo:`Sua parte ${qd(e)}: ${[n.length?nomesFuncao(n):'',c?'celular da mídia':''].filter(Boolean).join(' e ')}`,texto:`${e.nome}, chegada ${hr(e.ch)}. A sua lista está no app.`,rota:'ev/'+e.id+'/checklist'})}
+ if(mudou){await acoes.funcoesEvento(e.id,func);registrar(`Definiu as funções de ${e.nome}, ${curto(e.dt)}`)}
+ if(cel){await acoes.celularEvento(e.id,{resp:cel,in:0,out:0,obs:''});registrar(`Celular da mídia de ${e.nome}, ${curto(e.dt)}: ${nomeDe(cel)}`)}
+ await avisar(l)}
+// ---- celular da mídia
 export const celIn=e=>acoes.marcarCelular(e.id,{in:Date.now(),out:0,obs:''});
 // Só avisa a liderança se tiver recado; o resto ela vê em Admin.
-export async function celOut(e,obs=''){obs=String(obs).trim().slice(0,200);const p=acoes.marcarCelular(e.id,{out:Date.now(),obs});
+export async function celOut(e,obs=''){obs=String(obs).trim().slice(0,200);const p=acoes.marcarCelular(e.id,{...(e.cel.in?{}:{in:Date.now()}),out:Date.now(),obs});
  if(obs)avisar(lideresDe(e).map(u=>({para:u,tipo:'escala',titulo:'Recado sobre o celular da mídia',texto:`${E.eu.nome}: ${obs}`,rota:'ev/'+e.id})));await p}
 export const celDesfaz=e=>acoes.marcarCelular(e.id,e.cel.out?{out:0,obs:''}:{in:0});
 // ---- cadastro: a ficha vai logo depois do cadastro. Se não for (rede caiu no meio), fica no aparelho e é enviada quando a pessoa entrar.

@@ -1,13 +1,16 @@
 // Coisas do aparelho: tema claro/escuro, versão nova, instalação.
 import {store} from './util.js';
-import {mudou} from './dados.js';
+import {mudou,minhasHoje,fimDe} from './dados.js';
 export const V=+VERSAO;
 export const TEMAS={auto:'Automático',light:'Claro',dark:'Escuro'};
-export function tema(t){if(t)store.set('tema',t);t=store.get('tema','auto');if(!TEMAS[t])t='auto';
+let escuro=false;
+export function tema(t){if(t)store.set('tema',t);t=store.get('tema','auto');if(!TEMAS[t])t='auto';const quis=t;if(t=='auto'&&escuro)t='dark';
  if(t=='auto')delete document.documentElement.dataset.tema;else document.documentElement.dataset.tema=t;
  const m=document.querySelectorAll('meta[name=theme-color]');if(m[1]){m[0].content=t=='dark'?'#131110':'#f5f1ea';m[1].content=t=='light'?'#f5f1ea':'#131110'}
- return t}
+ return quis}
 tema();
+// Durante o culto em que a pessoa serve, a tela escurece sozinha (só no Automático): não ilumina a igreja e gasta menos bateria.
+export function noCulto(){const a=Date.now(),x=minhasHoje().some(e=>{const[h,m]=e.cu.split(':').map(Number),i=new Date(e.dt);i.setHours(h,m-10);return a>=i&&a<=fimDe(e)+36e5});if(x!=escuro){escuro=x;tema()}}
 
 // ---- versão nova e instalação
 export const versao={nova:false};

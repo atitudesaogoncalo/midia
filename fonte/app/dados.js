@@ -1,5 +1,5 @@
 // Estado do app e tudo que se calcula a partir dele. Quem grava no banco é o nuvem.js.
-import {store,hhmm,dataDe,hoje,faltam,link,primeiro,lista} from './util.js';
+import {store,hhmm,dataDe,hoje,faltam,link,primeiro,lista,semana,curto} from './util.js';
 
 export const E={
  fase:'carregando', // carregando | fora | cadastro | pendente | bloqueado | dentro | semrede
@@ -24,7 +24,9 @@ const TIMES_PADRAO={
  manha:{nome:'Faíscas',cor:'#e0a100',quando:'1º e 3º domingo, de manhã',semConta:DEMO?[]:['Dio','Rufino','Rafael']},
  sent:{nome:'Sentinelas',cor:'#2a8f9a',quando:'2º e 4º domingo, de manhã',semConta:DEMO?[]:['Thays','Fabio','André','Luani']},
  inc:{nome:'Incendiários',cor:'#d9381e',quando:'1º e 3º domingo, à noite',semConta:DEMO?[]:['Daniel']},
- ecos:{nome:'Ecos',cor:'#8a5fd0',quando:'2º e 4º domingo, à noite',semConta:DEMO?[]:['Sandy']}};
+ ecos:{nome:'Ecos',cor:'#8a5fd0',quando:'2º e 4º domingo, à noite',semConta:DEMO?[]:['Sandy']},
+ // time extra: só para um evento. Não aparece para quem está se cadastrando.
+ ...(DEMO?{}:{virada:{nome:'Virada',cor:'#c2417f',quando:'Só no culto de 31/12',extra:true,semConta:['Raphael','Daniel']}})};
 export const timesPadrao=()=>JSON.parse(JSON.stringify(TIMES_PADRAO));
 const FUNCOES_PADRAO=[{id:'fotografia',nome:'Fotografia'},{id:'stories',nome:'Stories'}];
 // Só o que se faz no dia, em poucas palavras. Combinados (colete, roupa, chegar antes) moram no guia "Os combinados do time".
@@ -66,14 +68,30 @@ export function entregaDe(e,u){const f=funcaoNo(e,u),tf=temFotos(e),tv=!!e.drive
 
 // Metas do dia: a lista pronta para a tela. A última entrega de fotos e a de vídeos são o próprio "Já enviei" da aba Envio
 // (chave 'fotos' ou 'videos'): marcar num lugar marca no outro. O resto fica guardado só no aparelho.
-export function metas(e){const r=resposta(e),m=meuEv(e),f=store.get('chk.'+e.id,[]),liga=m&&r.vai===true,ult={};
+export function metas(e){const am=new Date(e.dt);am.setDate(am.getDate()+1);const amanha=`${semana(am).toLowerCase()}, ${curto(am)}`,r=resposta(e),m=meuEv(e),f=store.get('chk.'+e.id,[]),liga=m&&r.vai===true,ult={};
  const gs=(m?listaDe(e):checklist()).map(g=>({grupo:g.grupo,entrega:/^entrega/i.test(g.grupo),itens:g.itens.map(x=>{const i=itemDe(x),[t,...p]=i.txt.split('|').map(y=>y.trim()),n=/^(\d{1,3})\s+(\S.*)$/.exec(t);
-  return{x,func:i.func,txt:t,prazo:p.join(' '),num:n?n[1]:'',resto:n?n[2]:t,chave:'',ok:f.includes(x)}})}));
+  return{x,func:i.func,txt:t,prazo:p.join(' ').replace(/até o dia seguinte/i,`até ${amanha}`),num:n?n[1]:'',resto:n?n[2]:t,chave:'',ok:f.includes(x)}})}));
  // quem cuida do celular da mídia ganha o check-in como primeira meta e o check-out como última
- if(E.eu&&celResp(e)==E.eu.uid&&gs.length){const mt=(x,k)=>({x:'cel.'+k,func:'',txt:x,prazo:'',num:'',resto:x,chave:k,ok:!!e.cel[k]});gs[0].itens.unshift(mt('Check-in do celular da mídia','in'));gs[gs.length-1].itens.push(mt('Check-out do celular da mídia','out'))}
+ if(E.eu&&celResp(e)==E.eu.uid&&gs.length){const mt=(x,k)=>({x:'cel.'+k,func:'',txt:x,prazo:'',num:'',resto:x,chave:k,ok:!!e.cel[k]});gs[0].itens.unshift(mt('Peguei o celular da mídia','in'));gs[gs.length-1].itens.push(mt('Devolvi o celular da mídia','out'))}
  for(const g of gs)if(g.entrega)for(const i of g.itens){if(i.func=='fotografia'&&temFotos(e))ult.fotos=i;else if(i.func&&i.func!='fotografia'&&e.drive)ult.videos=i}
  if(liga)for(const k in ult){ult[k].chave=k;ult[k].ok=!!r[k]}
  const l=gs.flatMap(g=>g.itens);return{grupos:gs,total:l.length,feitas:l.filter(i=>i.ok).length}}
+
+// Quando o culto costuma terminar: 2 h depois de começar; vigília e Virada (começa às 21h ou mais tarde), 3 h.
+export const fimDe=e=>{const[h,m]=e.cu.split(':').map(Number),t=new Date(e.dt);t.setHours(h+(h>=21?3:2),m);return t.getTime()};
+export const acabou=e=>Date.now()>=fimDe(e);
+// A próxima coisa que EU tenho para fazer num culto meu, uma por vez. null = nada agora (o app fica quieto).
+export function passo(e){const n=faltam(e.dt),r=resposta(e),u=E.eu.uid;
+ if(!respondi(e))return n<0?null:{k:'responder'};
+ if(!r.vai)return null;
+ if(n>0)return briefNovo(e)?{k:'brief'}:null;
+ if(n==0&&!chegou(e,u)&&!acabou(e))return horaDeChegar(e)?{k:'cheguei'}:briefNovo(e)?{k:'brief'}:null;
+ const cel=celResp(e)==u;if(n==0&&cel&&!e.cel.in)return{k:'celin'};
+ if(n<-3)return null;
+ const M=metas(e),antes=M.grupos.filter(g=>!g.entrega).flatMap(g=>g.itens),pronto=n<0||acabou(e)||(antes.length>0&&antes.every(i=>i.ok)),t=entregaDe(e,u),f=t.fotos&&!r.fotos,v=t.videos&&!r.videos;
+ if(pronto&&(f||v))return{k:'enviar',fotos:f,videos:v};
+ if(pronto&&cel&&e.cel.in&&!e.cel.out)return{k:'celout'};
+ return null}
 
 // ---- ficha da pessoa
 export const SEM_CELULA='Ainda não participa';export const IDADE_MIN=15;
@@ -114,7 +132,7 @@ const norm=x=>({id:String(x.id),data:dataOk(x.data),dt:dataDe(dataOk(x.data)),no
  times:[].concat(x.times||[]).filter(k=>T(k)),pessoas:[].concat(x.pessoas||[]).map(String),todos:!!x.todos,
  // "quem": a lista de quem servia, congelada depois que o culto passa (para a mistura dos times não mudar o passado)
  quem:Array.isArray(x.quem)?x.quem.filter(p=>p&&typeof p=='object'&&p.nome).map(p=>({...(p.id?{id:String(p.id)}:{}),nome:String(p.nome),...(p.por?{por:String(p.por)}:{})})):null,
- brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),drive:pastaUnica()&&dataOk(x.data)>=ALBUM_DESDE?pastaUnica():link(x.drive),driveEv:link(x.drive),lr:link(x.lightroom),album:String(x.album||'').replace(/\s+/g,' ').trim().slice(0,80),
+ brief:[].concat(x.brief||[]).map(String).filter(b=>b.trim()),foco:String(x.foco||'').trim().slice(0,120),drive:pastaUnica()&&dataOk(x.data)>=ALBUM_DESDE?pastaUnica():link(x.drive),driveEv:link(x.drive),lr:link(x.lightroom),album:String(x.album||'').replace(/\s+/g,' ').trim().slice(0,80),
  // resposta fora do formato (qualquer coisa que não seja um objeto) é ignorada, para um dado estragado não derrubar a tela de todo mundo
  func:x.func&&typeof x.func=='object'&&!Array.isArray(x.func)?x.func:{},
  r:Object.fromEntries(Object.entries(x.r&&typeof x.r=='object'?x.r:{}).filter(([,v])=>v&&typeof v=='object'&&!Array.isArray(v))),
@@ -139,6 +157,8 @@ export function meuEv(e){if(!E.eu)return false;const u=E.eu.uid;
 // Evento aberto a todos em que eu ainda não respondi.
 export const convite=e=>e.todos&&e.dt>=hoje()&&!meuEv(e)&&!respondi(e);
 export const minhas=()=>futuros().filter(e=>meuEv(e)&&resposta(e).vai!==false);
+// Cultos de hoje em que eu confirmei.
+export const minhasHoje=()=>!E.eu||!E.eventos?[]:EV().filter(e=>faltam(e.dt)==0&&meuEv(e)&&resposta(e).vai===true);
 export const avulsos=e=>e.pessoas.filter(u=>E.gente.some(p=>p.id==u));
 export const rotuloTimes=e=>{const n=avulsos(e).length;return e.times.length?e.times.map(k=>T(k).nome).join(' e '):e.todos?'Todos os times':n?`${n} ${n>1?'pessoas':'pessoa'}`:'A combinar'};
 // Lista de quem serve: {id?,nome,por?}. "por" = está no lugar de alguém. Sem id = ainda sem conta no app.
@@ -208,17 +228,14 @@ export function pendencias(){const l=[],eu=E.eu;if(!eu)return l;
   if(!respondi(e)){if(faltam(e.dt)<=14)l.push({tipo:'confirmar',ev:e,rota:'ev/'+e.id})}
   else if(resposta(e).vai&&briefNovo(e))l.push({tipo:'brief',ev:e,rota:'ev/'+e.id})}
  // material: do fim do culto de hoje até 3 dias depois
- for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||Date.now()>=e.dt.getTime()+(+e.cu.slice(0,2)+1)*36e5))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
- // celular da mídia ainda comigo: uma hora depois do começo do culto, e nos dias seguintes, até o check-out
- for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-7&&e.cel.resp==eu.uid&&e.cel.in&&!e.cel.out&&(n<0||Date.now()>=e.dt.getTime()+(+e.cu.slice(0,2)+1)*36e5))l.push({tipo:'celular',ev:e,rota:'ev/'+e.id})}
+ for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-3&&meuEv(e)&&resposta(e).vai!==false&&materialPendente(e)&&(n<0||acabou(e)))l.push({tipo:'material',ev:e,rota:'ev/'+e.id+'/material'})}
+ // celular da mídia ainda comigo: do fim do culto em diante, até o check-out
+ for(const e of EV()){const n=faltam(e.dt);if(n<=0&&n>=-7&&e.cel.resp==eu.uid&&e.cel.in&&!e.cel.out&&(n<0||acabou(e)))l.push({tipo:'celular',ev:e,rota:'ev/'+e.id})}
  if(fichaFalta())l.push({tipo:'ficha',rota:'perfil/editar'});
- else if(!(eu.funcoes||[]).length)l.push({tipo:'perfil',rota:'perfil'});
  if(lider()){if(E.pend.length)l.push({tipo:'aprovar',n:E.pend.length,rota:'admin/pessoas'});
-  const prox=futuros().filter(e=>faltam(e.dt)<=7).find(e=>faltaResponder(e).some(p=>p.id!=eu.uid));
-  if(prox)l.push({tipo:'cobrar',ev:prox,n:faltaResponder(prox).filter(p=>p.id!=eu.uid).length,rota:'ev/'+prox.id+'/equipe'});
-  // funções por definir, na semana do culto que a pessoa lidera
-  const sf=futuros().filter(e=>faltam(e.dt)<=6&&lideresDe(e).includes(eu.uid)).find(e=>semFuncao(e).length);
-  if(sf)l.push({tipo:'funcoes',ev:sf,rota:'ev/'+sf.id+'/equipe'})}
+  // Tudo o que falta num culto vira UMA linha (sem resposta, sem função, celular), e ela abre onde se resolve.
+  const p=futuros().filter(e=>faltam(e.dt)<=7&&(eu.papel=='admin'||lideresDe(e).includes(eu.uid))).map(e=>[e,oQueFalta(e).filter(x=>x.aba=='equipe')]).find(([,f])=>f.length);
+  if(p)l.push({tipo:'fechar',ev:p[0],n:p[1].length,texto:p[1].map(x=>x.t).join('. '),rota:'ev/'+p[0].id+'/equipe'})}
  return l}
 
 // Confirmados que ainda não sabem o que vão fazer.
@@ -230,9 +247,9 @@ export function oQueFalta(e){const q=quemServe(e),n=l=>lista(l.map(p=>primeiro(p
  if(!q.length)l.push({t:e.todos?'Ninguém confirmou ainda':'Ninguém escalado',aba:'equipe'});
  if(esp.length)l.push({t:`Sem resposta: ${n(esp)}`,aba:'equipe'});
  if(vaga.length)l.push({t:`Sem substituto: ${n(vaga)}`,aba:'equipe'});
- if(sc.length)l.push({t:`Ainda sem conta no app: ${n(sc)}`,aba:'equipe'});
- if(sf.length)l.push({t:`Falta definir a função: ${n(sf)}`,aba:'equipe'});
- if(!celResp(e))l.push({t:'Sem ninguém para cuidar do celular da mídia',aba:'equipe'});
+ if(sc.length)l.push({t:`Sem conta no app: ${n(sc)}`,aba:'equipe'});
+ if(sf.length)l.push({t:`Sem função: ${n(sf)}`,aba:'equipe'});
+ if(!celResp(e))l.push({t:'Celular da mídia sem responsável',aba:'equipe'});
  if(!e.brief.length)l.push({t:'Sem briefing',aba:'brief'});
  if(!e.drive)l.push({t:'Sem pasta de vídeos no Drive',aba:'material'});
  return l}

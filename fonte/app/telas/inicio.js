@@ -1,77 +1,81 @@
-// Início: responde em 3 segundos "quando eu sirvo e o que falta eu fazer".
-import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,hoje,plural,lista,ha,ir} from '../util.js';
-import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,selo,recadosVisiveis,briefNovo,capa,meusTimes,doTime,lideresDoTime,lider,metas,funcaoNo,nomesFuncao,entregaDe,atalhos,celResp,materialPendente,temMaterial,chatNovas,horaDeChegar,chegou} from '../dados.js';
-import {ic,avs,chip,CHIP,sec,toast,feito,euBt,festejar} from '../ui.js';
+// Início: um cartão com a próxima coisa a fazer. No dia do culto, as metas da hora ficam logo embaixo, sem trocar de tela.
+import {esc,store,hr,curto,longo,semana,mes3,faltam,relativo,primeiro,saudacao,fmt,plural,lista,ha,ir} from '../util.js';
+import {E,T,EV,minhas,futuros,convite,resposta,respondi,quemServe,situacao,cobre,nomeDe,rotuloTimes,pendencias,recadosVisiveis,naoLi,briefNovo,capa,lider,metas,passo,acabou,funcaoNo,nomesFuncao,entregaDe,atalhos,celResp,temMaterial,noChat,chatNovas,chegou} from '../dados.js';
+import {ic,avs,CHIP,sec,toast,euBt} from '../ui.js';
 import {ganhoNovo,ultimoLanc} from '../jogo.js';
-import * as fluxo from '../fluxos.js';
 import {recusa} from './evento.js';
 import {versao,atualizar} from '../sistema.js';
 import * as push from '../push.js';
+import * as dia from './dia.js';
 
 const corEv=e=>e.times.length?T(e.times[0]).cor:'var(--acc)';
+// Frase de baixo do cartão, quando não há nada para tocar.
+function calma(e,n){const M=n==0?metas(e):null;
+ if(n==0&&chegou(e,E.eu.uid)){if(M.total&&M.feitas==M.total)return'Tudo entregue. Obrigado por servir!';
+  return acabou(e)?'O seu material já foi. Obrigado!':'Tudo certo. Bom culto!'}
+ return n==0?(([h,m])=>`O botão "Cheguei" abre às ${hr(`${Math.floor((h*60+m-90)/60)}:${String((h*60+m-90)%60).padStart(2,'0')}`)}.`)(e.ch.split(':').map(Number)):'Tudo certo com você.'}
 function heroi(e){const cp=capa(),fundo=cp?` comfoto" style="--foto:url('${esc(cp)}');`:'" style="';
- if(!e)return`<div class="heroi" style="--c:var(--heroi-mut)"><span class="rot">Sua próxima escala</span><div class="quando"><div><b>Sem data marcada</b><span>Quando você for escalado, aparece aqui.</span></div></div><a class="bt" href="#escala">Ver a escala</a></div>`;
- const n=faltam(e.dt),r=resposta(e),resp=respondi(e),no=cobre(e,E.eu.uid),q=quemServe(e).filter(p=>p.id!=E.eu.uid&&situacao(e,p)!='nao'),nomes=q.slice(0,3).map(p=>primeiro(p.nome)),nv=chatNovas(e),veio=chegou(e,E.eu.uid);
+ if(!e)return`<div class="heroi" style="--c:var(--heroi-mut)"><div class="quando"><div><b>Nenhuma data sua por enquanto</b><span>Quando você entrar numa escala, ela aparece aqui.</span></div></div></div>`;
+ const n=faltam(e.dt),resp=respondi(e),no=cobre(e,E.eu.uid),q=quemServe(e).filter(p=>p.id!=E.eu.uid&&situacao(e,p)!='nao'),nomes=q.slice(0,3).map(p=>primeiro(p.nome)),fn=nomesFuncao(funcaoNo(e,E.eu.uid)),cel=celResp(e)==E.eu.uid,p=passo(e),la=n==0&&chegou(e,E.eu.uid);
+ // Perto do culto o que importa é a hora; longe dele, o dia.
+ const [grande,a,b]=la?[hr(e.cu),e.nome,acabou(e)?'Já terminou':'Começo do culto']:n<=1?[hr(e.ch),'Chegada',`${e.nome}, ${hr(e.cu)}`]:[fmt(e.dt,{day:'2-digit'}),`${semana(e.dt)}, ${mes3(e.dt)}`,`${e.nome}, chegada ${hr(e.ch)}`];
  return`<div class="heroi${fundo}--c:${esc(corEv(e))}">
-<span class="rot"><b>${n==0?'Você serve hoje':n==1?'Você serve amanhã':'Você serve'}</b>${n>1?`<span aria-hidden="true">·</span>${relativo(n).toLowerCase()}`:''}</span>
-<a class="quando" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="dia">${fmt(e.dt,{day:'2-digit'})}</span><div><b>${semana(e.dt)}</b><span>${fmt(e.dt,{month:'long'})}, ${esc(e.nome.toLowerCase())}</span></div></a>
-<div class="det"><span>${ic('relogio','p')}Chegada <b>${hr(e.ch)}</b></span><span>${ic('camera','p')}Culto <b>${hr(e.cu)}</b></span><span>${esc(rotuloTimes(e))}</span></div>
-${(fn=>fn?`<span class="fila" id="hfunc">${ic('lista','p')}<span>Sua função: <b>${esc(fn)}</b></span></span>`:r.vai!==false&&n<=6&&!lider()?`<span class="peq" id="hfunc" style="color:var(--heroi-mut)">O líder ainda vai dizer a sua função.</span>`:'')(nomesFuncao(funcaoNo(e,E.eu.uid)))}
-${celResp(e)==E.eu.uid?`<span class="fila" id="hcel">${ic('celular','p')}<span>Você cuida do <b>celular da mídia</b></span></span>`:''}
-${q.length?`<div class="fila">${avs(q,4)}<span class="peq" style="color:var(--heroi-mut)">com ${esc(lista(nomes))}${q.length>3?` e mais ${q.length-3}`:''}</span></div>`:''}
+<a class="quando" href="#ev/${esc(e.id)}" aria-label="${esc(`${e.nome}, ${semana(e.dt)}, chegada ${hr(e.ch)}, culto ${hr(e.cu)}. Abrir`)}"><span class="rot"><b>${n==0?'Hoje':n==1?'Amanhã':relativo(n)}</b>${resp&&!la?`<span class="simh">${ic('certo')}Confirmado</span>`:la?`<span class="simh">${ic('certo')}Você chegou</span>`:''}</span><span class="dia">${esc(grande)}</span><span class="oq"><b>${esc(a)}</b><span>${esc(b)}</span></span>${ic('seta')}</a>
+${fn||cel?`<div class="papeis" id="hfunc">${fn?`<span>${ic('lista','p')}${esc(fn)}</span>`:''}${cel?`<span id="hcel">${ic('celular','p')}Celular da mídia</span>`:''}</div>`:''}
+${n==0&&e.foco&&resp?`<p class="foco" id="hfoco"><small>Se só der para uma coisa</small>${esc(e.foco)}</p>`:q.length?`<div class="fila com">${avs(q,4)}<span class="peq">com ${esc(lista(nomes))}${q.length>3?` e mais ${q.length-3}`:''}</span></div>`:''}
 ${no&&!resp?`<span class="peq">${ic('troca','p')} Você entrou no lugar de ${esc(nomeDe(no)||'alguém que saiu do time')}.</span>`:''}
-${nv?`<a class="peq fila" href="#chat/${esc(e.id)}" style="color:inherit">${ic('recado','p')}<span><b>${nv} ${plural(nv,'mensagem nova','mensagens novas')}</b> na conversa deste culto</span></a>`:''}
-${resp&&horaDeChegar(e)&&!veio?`<div class="bts"><button class="bt p" data-a="cheguei" data-e="${esc(e.id)}">Cheguei</button></div>`:resp?`<div class="fila entre">${veio?chip('Você chegou','ok','certo'):CHIP.sim()}${n==0?'':briefNovo(e)?`<a class="bt m p" href="#ev/${esc(e.id)}/brief">Ler o briefing</a>`:`<a class="bt m" href="#ev/${esc(e.id)}">Ver detalhes</a>`}</div>`
- :`<div class="bts"><button class="bt p" data-a="vou" data-e="${esc(e.id)}">Confirmar presença</button><button class="bt" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button></div>`}
+${p?dia.botao(e,p):`<p class="calma">${calma(e,n)}</p>`}
 </div>`}
+// Três portas do culto, só na véspera e no dia: conversa, briefing e envio.
+function portas(e){const nv=noChat(e)?chatNovas(e):0,l=[];
+ if(noChat(e))l.push(['chat/'+e.id,'recado','Conversa',nv?`<span class="selo">${nv>9?'9+':nv}</span>`:'']);
+ if((e.brief.length||e.foco)&&(passo(e)||{}).k!='brief')l.push(['ev/'+e.id+'/brief','papel','Briefing',briefNovo(e)?'<i class="novo"></i>':'']);
+ if(temMaterial(e)&&faltam(e.dt)<=0)l.push(['ev/'+e.id+'/material','enviar','Envio','']);
+ return l.length?`<div class="portas">${l.map(([h,i,t,s])=>`<a href="#${esc(h)}">${ic(i)}<span>${t}</span>${s}</a>`).join('')}</div>`:''}
+// Metas da hora: só a parte em que a pessoa está. A lista toda fica a um toque.
+function metasHoje(e){const M=metas(e);if(!M.total||M.feitas==M.total)return'';
+ const[hh,mm]=e.cu.split(':').map(Number),ini=new Date(e.dt);ini.setHours(hh,mm);
+ // a parte certa é a da hora: quem não marcou "Antes" não fica preso nela durante o culto. O celular da mídia já tem o botão do cartão.
+ const gs=M.grupos.map(g=>({...g,itens:g.itens.filter(i=>i.chave!='in'&&i.chave!='out')})),aberto=g=>g.itens.some(i=>!i.ok),de=acabou(e)?2:Date.now()>=ini?1:0,g=gs.slice(de).find(aberto)||gs.find(aberto);if(!g)return'';
+
+ return`<div class="sec"><h2>O que fazer</h2><a href="#ev/${esc(e.id)}/checklist">Ver tudo</a></div>`+dia.lista(e,{...M,grupos:[g]})}
 const TAREFA={
- confirmar:p=>({icone:'relogio',cor:'amb',t:'Confirmar presença',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`}),
  brief:p=>({icone:'papel',cor:'acc',t:'Ler o briefing',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${p.ev.nome}`}),
- material:p=>({icone:'camera',cor:'acc',t:(t=>t.fotos&&t.videos?'Enviar fotos e vídeos':t.videos?'Enviar os vídeos':'Enviar as fotos')(entregaDe(p.ev,E.eu.uid)),s:`${p.ev.nome} de ${curto(p.ev.dt)}`}),
+ material:p=>({icone:'camera',cor:'acc',t:(t=>t.fotos&&t.videos?'Enviar fotos e vídeos':t.videos?'Enviar os vídeos':'Enviar as fotos')(entregaDe(p.ev,E.eu.uid)),s:`${p.ev.nome}, ${curto(p.ev.dt)}`}),
  ficha:()=>({icone:'pessoa',cor:'amb',t:'Completar o seu perfil',s:'Idade, célula e Instagram'}),
- celular:p=>({icone:'celular',cor:'acc',t:'Fazer o check-out do celular',s:`${p.ev.nome} de ${curto(p.ev.dt)}`}),
- perfil:()=>({icone:'pessoa',cor:'',t:'Dizer o que você faz',s:'Fotografia, stories ou os dois'}),
- funcoes:p=>({icone:'lista',cor:'acc',t:'Definir quem faz o quê',s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`}),
- aprovar:p=>({icone:'escudo',cor:'acc',t:`${p.n} ${plural(p.n,'cadastro','cadastros')} para aprovar`,s:'Área de admin'}),
- cobrar:p=>({icone:'sino',cor:'amb',t:`${p.n} ${plural(p.n,'pessoa','pessoas')} sem responder`,s:`${semana(p.ev.dt)}, ${curto(p.ev.dt)}. ${rotuloTimes(p.ev)}`})};
-function hojeBloco(e){const M=metas(e),fe=M.feitas;
- return sec('Para o culto de hoje')+`<div class="grade">
-<a class="bloco" href="#ev/${esc(e.id)}/checklist" style="text-decoration:none"><span class="icone ok">${ic('lista')}</span><b>O que fazer</b><small>${fe} de ${M.total} metas</small><div class="barra ok"><i style="width:${M.total?fe/M.total*100:0}%"></i></div></a>
-<a class="bloco" href="#ev/${esc(e.id)}/brief" style="text-decoration:none"><span class="icone acc">${ic('papel')}</span><b>Briefing</b><small>${e.brief.length?`${e.brief.length} ${plural(e.brief.length,'ponto','pontos')}`:'Ainda não saiu'}</small></a>
-${temMaterial(e)?`<a class="bloco" href="#ev/${esc(e.id)}/material" style="text-decoration:none"><span class="icone amb">${ic('camera')}</span><b>Enviar material</b><small>${materialPendente(e)?'Falta enviar':'Tudo enviado'}</small></a>`:''}
-${celResp(e)==E.eu.uid?`<a class="bloco" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="icone ${e.cel.out?'ok':'amb'}">${ic('celular')}</span><b>Celular da mídia</b><small>${e.cel.out?'Devolvido':e.cel.in?'Falta o check-out':'Falta o check-in'}</small></a>`:''}
-<a class="bloco" href="#guias" style="text-decoration:none"><span class="icone">${ic('livro')}</span><b>Guias</b><small>Fotografia e stories</small></a></div>`}
-const vagas=l=>!l.length?'':sec('Vagas abertas')+l.map(e=>`<div class="cartao" style="margin-bottom:8px"><div class="fila"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><div class="cresce"><b>${esc(e.nome)}</b><p class="mut peq">${semana(e.dt)}, chegada ${hr(e.ch)}. Para todos os times.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p m" data-a="vou" data-e="${esc(e.id)}">Eu posso</button><button class="bt m" data-a="naovou" data-e="${esc(e.id)}">Não posso ir</button><a class="bt f m" href="#ev/${esc(e.id)}">Detalhes</a></div></div>`).join('');
+ celular:p=>({icone:'celular',cor:'acc',t:'Devolver o celular da mídia',s:`${p.ev.nome}, ${curto(p.ev.dt)}`}),
+ aprovar:p=>({icone:'escudo',cor:'acc',t:`${p.n} ${plural(p.n,'cadastro','cadastros')} para aprovar`,s:'Toque para liberar o acesso'}),
+ fechar:p=>({icone:'lista',cor:'amb',t:`${p.ev.nome}, ${curto(p.ev.dt)}`,s:p.texto})};
+const vagas=l=>!l.length?'':sec('Quem pode?')+l.map(e=>`<div class="cartao" style="margin-bottom:8px"><a class="fila" href="#ev/${esc(e.id)}" style="text-decoration:none"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="cresce"><b>${esc(e.nome)}</b><br><small class="mut peq">${semana(e.dt)}, chegada ${hr(e.ch)}</small></span>${ic('seta')}</a><div style="margin-top:12px">${dia.botao(e,{k:'responder'})}</div></div>`).join('');
 export function tela(){
- const eu=E.eu,l=minhas(),x=l[0],pend=pendencias().filter(p=>!(x&&(p.tipo=='confirmar'||p.tipo=='brief')&&p.ev.id==x.id)),cv=futuros().filter(convite),s=selo(),rec=recadosVisiveis()[0],tk=meusTimes()[0];
- let h=`<header class="topo"><div class="cresce"><p class="mut peq">${semana(new Date())}, ${longo(new Date())}</p><h1>${saudacao()}, ${esc(primeiro(eu.nome))}</h1></div>${euBt()}</header>`;
- if(versao.nova)h+=`<button class="faixa neutra" data-a="atualizar">${ic('atualiza')}Tem versão nova do app. Toque para atualizar</button>`;
+ const eu=E.eu,l=minhas(),x=l.find(e=>!(faltam(e.dt)==0&&acabou(e)&&!passo(e)))||l[0],n=x?faltam(x.dt):9,vai=x&&resposta(x).vai===true,perto_=n<=1&&vai,cv=futuros().filter(convite),rec=recadosVisiveis()[0];
+ // O que já está no cartão ou na lista de datas não se repete em "Precisa de você".
+ const pp=x?passo(x):null,noCartao=p=>p.tipo=='confirmar'||(x&&p.ev&&p.ev.id==x.id&&(p.tipo=='brief'||(p.tipo=='material'&&pp&&pp.k=='enviar')||(p.tipo=='celular'&&pp&&pp.k=='celout'))),pend=pendencias().filter(p=>!noCartao(p)&&!(n==0&&vai&&p.tipo=='ficha'));
+ let h=`<header class="topo"><div class="cresce">${n==0?'':`<p class="mut peq">${semana(new Date())}, ${longo(new Date())}</p>`}<h1>${saudacao()}, ${esc(primeiro(eu.nome))}</h1></div>${euBt()}</header>`;
+ if(versao.nova)h+=`<button class="faixa neutra" data-a="atualizar">${ic('atualiza')}Tem versão nova. Toque para atualizar</button>`;
  h+=heroi(x);
- // convocação geral desta semana, antes da minha próxima escala: sobe para logo abaixo do cartão
+ if(perto_||(x&&noChat(x)&&chatNovas(x)))h+=portas(x);
  const perto=cv.filter(e=>faltam(e.dt)<=7&&(!x||e.dt<x.dt)).slice(0,2);h+=vagas(perto);
- if(x&&faltam(x.dt)==0&&resposta(x).vai)h+=hojeBloco(x);
- // "Tudo em dia" só quando é verdade: com o cartão de cima esperando resposta (ou briefing), ele já é a pendência.
- const depois=l.filter(e=>!respondi(e)).length,topoPede=perto.length>0||(x&&(!respondi(x)||briefNovo(x)));
- if(pend.length)h+=sec(`Precisa de você (${pend.length})`)+`<div class="lista">${pend.map(p=>{const t=TAREFA[p.tipo](p);return`<a class="lin" href="#${esc(p.rota)}"><span class="icone ${t.cor}">${ic(t.icone)}</span><span class="tx"><b>${esc(t.t)}</b><small>${esc(t.s)}</small></span>${ic('seta')}</a>`}).join('')}</div>`;
- else if(!topoPede)h+=depois?`<a class="cartao toque fila" href="#escala" style="text-decoration:none;margin-top:10px"><span class="icone">${ic('agenda')}</span><div class="cresce"><b>Nada para agora</b><p class="mut peq">${depois} ${plural(depois,'data mais para a frente espera','datas mais para a frente esperam')} a sua resposta.</p></div>${ic('seta')}</a>`
-  :`<div class="cartao fila" style="margin-top:10px"><span class="icone ok">${ic('certo')}</span><div><b>Tudo em dia</b><p class="mut peq">Nada pendente com você agora.</p></div></div>`;
- if(rec)h+=sec('Mural',`<a href="#recados/mural">Ver todos</a>`)+`<a class="cartao toque" href="#recados/mural" style="text-decoration:none"><div class="fila">${rec.fixo?ic('fixo','p'):''}<b class="cresce">${esc(rec.titulo)}</b><span class="mut min">${ha(rec.criado)}</span></div><p class="mut peq" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(rec.texto)}</p><p class="min mut" style="margin-top:8px">${esc(primeiro(rec.nome))}</p></a>`;
- if(l.length>1)h+=sec('Próximas escalas',`<a href="#escala">Ver a escala</a>`)+`<div class="lista">${l.slice(1,4).map(e=>`<a class="lin" href="#ev/${esc(e.id)}"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${semana(e.dt)}, ${hr(e.ch)}</b><small>${esc(e.nome)}. ${esc(rotuloTimes(e))}</small></span>${respondi(e)?CHIP.sim():CHIP.espera()}</a>`).join('')}</div>`;
- h+=vagas(cv.filter(e=>!perto.includes(e)).slice(0,2));
- if(push.convidar()&&(lider()||EV().some(e=>resposta(e).vai)))h+=`<div class="cartao" style="margin-top:10px"><div class="fila"><span class="icone acc">${ic('sino')}</span><div class="cresce"><b>Quer ser avisado no celular?</b><p class="mut peq">Escala nova, mudança de horário e recado da liderança chegam como notificação.</p></div></div><div class="bts" style="margin-top:12px"><button class="bt p" data-a="avisos">Ligar avisos</button><button class="bt" data-a="depois">Agora não</button></div></div>`;
+ if(n==0&&vai)h+=metasHoje(x);
+ if(pend.length)h+=sec('Precisa de você')+`<div class="lista">${pend.map(p=>{const t=TAREFA[p.tipo](p);return`<a class="lin" href="#${esc(p.rota)}"><span class="icone ${t.cor}">${ic(t.icone)}</span><span class="tx"><b>${esc(t.t)}</b><small>${esc(t.s)}</small></span>${ic('seta')}</a>`}).join('')}</div>`;
+ // Avisos no celular: só para quem já disse que vai (ou lidera) e ainda não ligou.
+ if(push.convidar()&&(lider()||EV().some(e=>resposta(e).vai)))h+=push.estado()=='instalar'
+  ?`<button class="cartao toque fila conv" data-a="instalar"><span class="icone acc">${ic('sino')}</span><span class="cresce"><b>Receber os avisos no iPhone</b><br><small class="mut peq">Ponha o app na Tela de Início</small></span>${ic('seta')}</button>`
+  :`<div class="cartao fila conv"><span class="icone acc">${ic('sino')}</span><b class="cresce">Receber os avisos no celular?</b><button class="bt m p" data-a="avisos">Ligar</button><button class="ic" data-a="depois" aria-label="Agora não">${ic('x','p')}</button></div>`;
+ if(rec&&(naoLi(rec)||n>0))h+=`<a class="cartao toque conv" href="#recados/mural" id="hmural"><span class="fila"><span class="icone ${naoLi(rec)?'acc':''}">${ic('megafone')}</span><span class="cresce"><b class="uma">${esc(rec.titulo)}</b><small class="mut peq uma">${esc(primeiro(rec.nome))}, ${ha(rec.criado)}</small></span>${ic('seta')}</span></a>`;
+ // No dia do culto o Início para por aqui: as outras datas ficam na Escala.
+ if(n>0&&l.length>1)h+=sec('Suas próximas datas')+`<div class="lista">${l.filter(e=>e.id!=x.id).slice(0,3).map(e=>`<div class="lin prox"><a href="#ev/${esc(e.id)}"><span class="data"><b>${fmt(e.dt,{day:'2-digit'})}</b><small>${mes3(e.dt)}</small></span><span class="tx"><b>${semana(e.dt)}, ${hr(e.ch)}</b><small>${esc(rotuloTimes(e))}</small></span></a>${respondi(e)?CHIP.sim():`<button class="bt m" data-a="vou" data-e="${esc(e.id)}">Eu vou</button>`}</div>`).join('')}</div>`;
+ if(n>0)h+=vagas(cv.filter(e=>!perto.includes(e)).slice(0,2));
  // Jogo: por 48 horas depois de um lançamento novo, uma faixa discreta. Some ao tocar (e ao abrir o placar).
- const gn=ganhoNovo(store.get('jogo.visto',0));if(gn)h+=`<button class="faixa neutra" data-a="placar">${ic('trofeu')}<span class="cresce">Você ganhou ${gn} ${plural(gn,'ponto','pontos')}. Ver o placar</span>${ic('seta','p')}</button>`;
- if(tk){const g=doTime(tk),ld=lideresDoTime(tk).map(nomeDe).filter(Boolean);
-  h+=sec('Seu time',`<a href="#equipe">Ver a equipe</a>`)+`<a class="cartao toque fila" href="#equipe" style="text-decoration:none">${avs(g,5)}<div class="cresce"><b>${esc(T(tk).nome)}</b><p class="mut peq">${g.length} ${plural(g.length,'pessoa','pessoas')}${ld.length?`. Líder: ${esc(lista(ld.map(primeiro)))}`:''}</p></div>${ic('seta')}</a>`}
- const at=atalhos(),atl=(href,icone,t,ext)=>`<a class="bt m" style="justify-content:flex-start" ${ext?'target="_blank" rel="noopener"':''} href="${esc(href)}">${ic(icone,'p')}${esc(t)}</a>`;
- h+=sec('Atalhos')+`<div class="grade">${eu.papel=='admin'?'':atl('#conversa/'+eu.uid,'recado',eu.papel=='lider'?'Falar com a coordenação':'Falar com a liderança')}${atl('#guias','livro','Guias do time')}${at.map(a=>atl(a.url,'link',a.nome,true)).join('')}</div>`;
+ const gn=ganhoNovo(store.get('jogo.visto',0));if(gn)h+=`<button class="faixa neutra" style="margin-top:10px" data-a="placar">${ic('trofeu')}<span class="cresce">Você ganhou ${gn} ${plural(gn,'ponto','pontos')}</span>${ic('seta','p')}</button>`;
+ const at=atalhos();if(at.length)h+=`<div class="grade" style="margin-top:22px">${at.map(a=>`<a class="bt m" style="justify-content:flex-start" target="_blank" rel="noopener" href="${esc(a.url)}">${ic('link','p')}${esc(a.nome)}</a>`).join('')}</div>`;
  return h}
-export const ao={
- vou:b=>{const e=EV().find(x=>x.id==b.dataset.e);feito(fluxo.confirmar(e),`Presença confirmada: ${semana(e.dt).toLowerCase()}, ${curto(e.dt)}, chegada ${hr(e.ch)}`);festejar()},
+export const muda=dia.muda;
+export const ao={...dia.ao,
  placar:()=>{store.set('jogo.visto',ultimoLanc());ir('jogo')},
  naovou:b=>recusa(EV().find(x=>x.id==b.dataset.e)),
- cheguei:b=>feito(fluxo.cheguei(EV().find(x=>x.id==b.dataset.e)),'Chegada marcada. Bom culto!'),
+ instalar:()=>ir('perfil/instalar'),
  avisos:async b=>{b.disabled=true;b.textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}
-  if(r!='ligado')push.depois();toast(r=='ligado'?'Notificações ligadas. Dá para testar no seu Perfil.':r=='negado'?'O celular bloqueou as notificações. Veja como liberar no seu Perfil.':r=='erro'?'Não deu para ligar agora. Tente pelo seu Perfil.':'Tudo bem. Dá para ligar depois no seu Perfil.');ir('inicio')},
+  if(r!='ligado')push.depois();toast(r=='ligado'?'Avisos ligados neste celular':r=='negado'?'O celular bloqueou. Veja como liberar no seu Perfil.':r=='erro'?'Não deu para ligar agora. Tente pelo seu Perfil.':'Tudo bem. Dá para ligar depois no seu Perfil.');ir('inicio')},
  depois:()=>{push.depois();ir('inicio')},
  atualizar:async()=>{if(await atualizar()===false)toast('A rede está lenta. Tente de novo daqui a pouco.')}};

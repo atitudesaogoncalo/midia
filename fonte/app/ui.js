@@ -69,7 +69,7 @@ export function avs(l,max=5){const v=l.slice(0,max),r=l.length-v.length;return`<
 export const chipTime=k=>T(k)?`<span class="chip time" style="--c:${esc(T(k).cor)}">${esc(T(k).nome)}</span>`:'';
 export const ponto=k=>T(k)?`<i class="ponto" style="--c:${esc(T(k).cor)}"></i>`:'';
 export const chip=(t,tipo='',icone='')=>`<span class="chip ${tipo}">${icone?ic(icone):''}${esc(t)}</span>`;
-export const CHIP={sim:()=>chip('Confirmado','ok','certo'),nao:()=>chip('Não vai','nao','x'),espera:()=>chip('Falta confirmar','amb','relogio')};
+export const CHIP={sim:()=>chip('Confirmado','ok','certo'),nao:()=>chip('Não vai','nao','x'),espera:()=>chip('Sem resposta','amb','relogio')};
 export const vazio=(icone,titulo,texto='',acao='')=>`<div class="vazio"><span class="icone">${ic(icone)}</span><b>${esc(titulo)}</b>${texto?`<span>${esc(texto)}</span>`:''}${acao}</div>`;
 export const topo=(titulo,{volta='',acoes=''}={})=>`<header class="topo">${volta?`<a class="volta" href="#${esc(volta)}" aria-label="Voltar">${ic('volta')}</a>`:''}<h1>${esc(titulo)}</h1>${acoes}</header>`;
 // Avatar no canto das telas principais: é a porta do Perfil (que saiu da barra de baixo).
@@ -101,10 +101,10 @@ addEventListener('hashchange',()=>{for(const d of[$('folha'),$('cheia')])if(d&&d
 // Esc ou o "voltar" do Android num formulário já preenchido: não joga fora sem avisar.
 document.addEventListener('cancel',e=>{const d=e.target;if(d.id=='cheia'&&d.dataset.sujo&&d.dataset.sujo!='2'){e.preventDefault();d.dataset.sujo='2';const p=$('cheiaerr');if(p){p.textContent='Você tem alterações não salvas. Toque em Salvar, ou em Cancelar para descartar.';p.scrollIntoView({block:'nearest'})}}},true);
 let tt;export function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
- e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
+ e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,Math.max(2600,t.length*65))}
 // Pergunta antes de ação que não tem volta.
 export function confirmar(titulo,texto,rotulo,perigo=true){return new Promise(r=>{const c=folha(titulo,texto,`<button class="bt ${perigo?'perigo':'p'} larga" id="simconf">${esc(rotulo)}</button>`,'Cancelar');
  let ok=false;$('simconf').onclick=()=>{ok=true;fechar()};$('folha').addEventListener('close',()=>r(ok),{once:true})})}
-// Mostra o retorno na hora (o banco guarda e envia depois se estiver sem internet) e só reclama se der erro de verdade.
-export function feito(p,msg){toast(navigator.onLine===false?'Sem conexão. Fica guardado e é enviado quando a internet voltar.':msg);Promise.resolve(p).catch(erroTela)}
+// Sem mensagem = a própria tela já mostra que deu certo. Mostra o retorno na hora (o banco guarda e envia depois se estiver sem internet) e só reclama se der erro de verdade.
+export function feito(p,msg){if(navigator.onLine===false)toast('Sem internet. Guardei e envio quando ela voltar.');else if(msg)toast(msg);Promise.resolve(p).catch(erroTela)}
 export const erroTela=e=>toast(e&&e.code=='permission-denied'?'Só a liderança faz isso. Se precisar, fale com a coordenação.':'Não salvou. Confira a internet.');

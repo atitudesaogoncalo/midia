@@ -29,7 +29,7 @@ ${calendario(todos)}
 <p class="leg" style="justify-content:center"><span><i style="background:var(--ink);border-radius:50%"></i>Você serve</span><span><i style="background:var(--mut);border-radius:50%;width:6px;height:6px"></i>Tem culto</span></p>`;
  if(dia)h+=`<div class="fila entre" style="margin-top:14px"><b>${semana(new Date(dia+'T12:00'))}, ${fmt(new Date(dia+'T12:00'),{day:'numeric',month:'long'})}</b><button class="lk peq" data-a="dia" data-d="">Ver o mês todo</button></div>`;
  else if(antes.length&&!passados)h+=`<button class="lk peq" data-a="passados" style="margin-top:8px">Mostrar ${antes.length} ${plural(antes.length,'anterior','anteriores')}</button>`;
- if(!vis.length)h+=vazio('agenda',minhas?'Você não tem datas marcadas':'Nenhum evento neste mês',minhas?'Quando seu time for escalado, as datas aparecem aqui. Em "Todas" você vê os cultos dos outros times.':'',L?`<button class="bt m" data-a="novo" style="margin-top:8px">${ic('mais','p')}Criar evento</button>`:'');
+ if(!vis.length)h+=vazio('agenda',minhas?'Você não tem datas marcadas':'Nenhum evento neste mês',minhas?'Os cultos dos outros times estão em "Todas".':'',L?`<button class="bt m" data-a="novo" style="margin-top:8px">${ic('mais','p')}Criar evento</button>`:'');
  let mh='';
  for(const d of[...new Set(vis.map(e=>e.data))]){const ev=vis.filter(e=>e.data==d),dt=ev[0].dt,algumMeu=ev.some(meu);
   if(minhas&&!dia&&chaveMes(dt)!=mh){mh=chaveMes(dt);const n=vis.filter(e=>chaveMes(e.dt)==mh&&meu(e)).length;h+=`<h3 class="mesh">${mesAno(dt)}${n?`<small>você serve ${n} ${plural(n,'vez','vezes')}</small>`:''}</h3>`}

@@ -21,10 +21,10 @@ Todo mundo faz um pouco: foto e stories. O líder do seu time distribui no dia.
 {id:'entrega',cat:'comeco',ordem:4,titulo:'O que entregar depois do culto',resumo:'Prazos das fotos e dos vídeos',corpo:`# Fotos
 1. 15 fotos destaque até 20 minutos depois do culto.
 2. As outras 45 até o dia seguinte.
-3. Suba no álbum do dia. O link fica na tela do culto, em Envio.
+3. No culto, abra Envio: o app copia o nome do álbum e abre o Lightroom.
 # Vídeos
-1. Suba os brutos na pasta do dia. O link também fica na tela do culto.
-2. Marque "Já enviei" para o líder acompanhar.`},
+1. Em Envio, o app copia o nome da sua pasta e abre o Drive. Crie a pasta e suba os vídeos.
+2. Marque "Já enviei".`},
 {id:'foto-momentos',cat:'foto',ordem:1,titulo:'Os três momentos do culto',resumo:'O que não pode faltar nas fotos',corpo:`Um culto bem coberto tem começo, meio e fim.
 1. Antes: o templo e as pessoas chegando.
 2. Durante: o altar e a adoração.

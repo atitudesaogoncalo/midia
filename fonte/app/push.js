@@ -33,7 +33,7 @@ export async function desligar(){store.set('push.on',0);if(DEMO)return;
 export function conferir(){if(estado()!='ligado'||Date.now()-store.get('push.sinc',0)<20*36e5||navigator.onLine===false)return;
  store.set('push.sinc',Date.now());registrar().catch(e=>console.warn('push',e))}
 // Convite do Início: aparece para quem ainda não ligou, e some por 3 semanas quando a pessoa toca em "Agora não".
-export const convidar=()=>estado()=='desligado'&&Date.now()-store.get('push.depois',0)>21*864e5;
+export const convidar=()=>['desligado','instalar'].includes(estado())&&Date.now()-store.get('push.depois',0)>21*864e5;
 export const depois=()=>store.set('push.depois',Date.now());
 // Teste: o servidor espera 10 segundos antes de enviar, para dar tempo de fechar o app e ver a notificação chegar com ele fechado.
 export const ESPERA=10;

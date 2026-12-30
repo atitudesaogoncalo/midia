@@ -11,8 +11,7 @@ export function todos(){const m=new Map(PADRAO.map(g=>[g.id,g]));for(const g of 
  return[...m.values()].filter(g=>!g.oculto&&g.titulo&&(g.cat!='lider'||lider())).sort((a,b)=>(a.ordem||99)-(b.ordem||99)||String(a.titulo).localeCompare(b.titulo,'pt'))}
 export const guiaDe=id=>todos().find(g=>g.id==id);
 export const lido=id=>!!store.get('guia.'+id,0);
-const tempo=g=>{const n=String(g.corpo||'').split(/\s+/).length;return n<60?'1 min':Math.round(n/90)+' min'};
-const cartao=g=>`<a class="lin" href="#guia/${esc(g.id)}"><span class="icone ${lido(g.id)?'ok':''}">${ic(lido(g.id)?'certo':'papel')}</span><span class="tx"><b>${esc(g.titulo)}</b><small>${esc(g.resumo||'')}</small></span><small class="mut min" style="white-space:nowrap">${tempo(g)}</small></a>`;
+const cartao=g=>`<a class="lin" href="#guia/${esc(g.id)}"><span class="icone ${lido(g.id)?'ok':''}">${ic(lido(g.id)?'certo':'papel')}</span><span class="tx"><b>${esc(g.titulo)}</b><small>${esc(g.resumo||'')}</small></span>${ic('seta')}</a>`;
 export function tela(){const l=todos(),x=minhas()[0],hj=x&&faltam(x.dt)<=1&&resposta(x).vai!==false;
  let h=`<header class="topo"><h1>Guias</h1>${admin()?`<button class="bt m" data-a="novo">${ic('mais','p')}Novo</button>`:''}${euBt()}</header>
 <label class="busca"><span class="mut">${ic('busca','p')}</span><input id="gb" type="search" placeholder="Buscar nos guias" value="${esc(busca)}" data-m="busca" autocomplete="off" aria-label="Buscar nos guias"></label><div id="gl">${corpo(l,x,hj)}</div>`;
@@ -21,12 +20,9 @@ function corpo(l,x,hj){
  if(busca.trim()){const q=busca.trim().toLowerCase(),r=l.filter(g=>(g.titulo+' '+g.resumo+' '+g.corpo).toLowerCase().includes(q));
   return r.length?`<div class="lista" style="margin-top:14px">${r.map(cartao).join('')}</div>`:vazio('busca','Nada encontrado','Tente outra palavra.')}
  let h='';
- if(hj){const M=metas(x),fe=M.feitas;
-  h+=`<a class="heroi" href="#ev/${esc(x.id)}/checklist" style="text-decoration:none;margin-top:14px;--c:var(--ok)"><span class="rot"><b>${faltam(x.dt)==0?'Você serve hoje':'Você serve amanhã'}</b></span><div class="quando"><div><b>O que fazer</b><span>As suas metas: ${fe} de ${M.total}.</span></div></div><div class="barra ok" style="background:#ffffff26"><i style="width:${M.total?fe/M.total*100:0}%"></i></div></a>`}
  const tr=l.filter(g=>g.cat=='comeco'),fe=tr.filter(g=>lido(g.id)).length,prox=tr.find(g=>!lido(g.id));
- if(tr.length&&prox)h+=`<div class="cartao" style="margin-top:14px"><div class="fila"><span class="icone acc">${ic('foguete')}</span><div class="cresce"><b>Começando no time</b><p class="mut peq">${fe} de ${tr.length} ${plural(tr.length,'passo','passos')} ${plural(fe,'feito','feitos')}</p></div></div><div class="barra" style="margin:12px 0"><i style="width:${fe/tr.length*100}%"></i></div><a class="bt p larga" href="#guia/${esc(prox.id)}">${fe?'Continuar':'Começar'}: ${esc(prox.titulo)}</a></div>`;
  for(const[k,nome,icone]of CATS){const g=l.filter(z=>z.cat==k);if(!g.length)continue;
-  h+=sec(nome,k=='comeco'&&!prox?`<span class="chip ok">${ic('certo')}Trilha completa</span>`:'')+`<div class="lista">${g.map(cartao).join('')}</div>`}
+  h+=sec(nome,k=='comeco'?(prox?`<span class="mut peq">${fe} de ${tr.length} lidos</span>`:`<span class="chip ok">${ic('certo')}Tudo lido</span>`):'')+`<div class="lista">${g.map(cartao).join('')}</div>`}
  const o=l.filter(z=>!CATS.some(c=>c[0]==z.cat));if(o.length)h+=sec('Outros')+`<div class="lista">${o.map(cartao).join('')}</div>`;
  return h}
 export const muda={};
