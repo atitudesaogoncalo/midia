@@ -112,3 +112,10 @@ O service worker já mostra notificação e abre a tela certa, mas o envio preci
 - **Segundo toque nervoso** no mesmo lugar em 450 ms é ignorado depois de ações que trocam o botão (`MUDAM`).
 - **Abertura sem internet**: quem já entrou no aparelho abre com o login guardado em segundos (`nuvem.js`, `jaEntrou`).
 - Não publicar no dia do culto: com rede ruim, a página nova pode chegar sem o script novo.
+
+## Versão 25: avisos obrigatórios
+- No celular, o app só abre com as notificações ligadas (`telas/trava.js`, tela `#trava` por cima de tudo). No iPhone fora da Tela de Início, pede para instalar antes do login.
+- Não tranca: computador, celular que não recebe avisos, sem internet, ou quando a pessoa permitiu e o registro falhou (`push.falta`; o app tenta de novo a cada 3 minutos). O registro espera no máximo 20 s.
+- Chave de emergência: Admin > Ajustes > Avisos obrigatórios (`config/app.avisosLivres = true` solta todo mundo).
+- App Store: a regra 4.5.4 da Apple não aceita notificação obrigatória. Se um dia o app for para a loja, desligar esta regra antes.
+- Nos testes o banco falso começa com `avisosLivres:true`; os testes da tranca apagam esse campo.

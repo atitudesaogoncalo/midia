@@ -3,6 +3,8 @@
 import {E} from './dados.js';
 import {acoes} from './nuvem.js';
 import {store,ios,instalado} from './util.js';
+// Celular de verdade (no computador os avisos são opcionais).
+export const celular=ios||/Android/i.test(navigator.userAgent);
 export const SERVIDOR=DEMO?'':'https://avisos.midia-saogoncalo.workers.dev';
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const deb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))};
@@ -22,15 +24,20 @@ async function registrar(){if(DEMO)return;const reg=await navigator.serviceWorke
  // assinatura feita com outra chave de servidor não serve mais: refaz
  if(sub&&sub.options&&sub.options.applicationServerKey&&b64u(sub.options.applicationServerKey)!=chave){await sub.unsubscribe();sub=null}
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:deb64u(chave)});
- await chama('/assinar',{sub:sub.toJSON()});store.set('push.on',1);store.set('push.sinc',Date.now())}
+ await chama('/assinar',{sub:sub.toJSON()});store.set('push.on',1);store.del('push.falta');store.set('push.sinc',Date.now())}
+// A pessoa permitiu, mas o registro falhou (rede ou servidor): não é culpa dela. O app tenta de novo sozinho, a cada 3 minutos.
+export const pendente=()=>!DEMO&&suporta()&&Notification.permission=='granted'&&store.get('push.falta',0)>0;
+let refaz=0;
 // Ligar: precisa nascer de um toque da pessoa (o celular só mostra o pedido de permissão assim).
 export async function ligar(){if(DEMO){store.set('push.on',1);return'ligado'}if(!suporta())return estado();
  const p=await Notification.requestPermission();if(p!='granted')return estado();
- await registrar();return'ligado'}
+ // no máximo 20 s: se o aparelho travar no registro, a pessoa entra e o app termina depois (pendente)
+ try{await Promise.race([registrar(),new Promise((_,n)=>setTimeout(()=>n(new Error('demorou')),20000))])}catch(e){store.set('push.falta',Date.now());throw e}return'ligado'}
 export async function desligar(){store.set('push.on',0);if(DEMO)return;
  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await chama('/sair',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){console.warn('push',e)}}
 // Uma vez por dia, com as notificações ligadas, confere se o registro deste aparelho continua valendo (o celular troca de tempos em tempos).
-export function conferir(){if(estado()!='ligado'||Date.now()-store.get('push.sinc',0)<20*36e5||navigator.onLine===false)return;
+export function conferir(){if(pendente()&&navigator.onLine!==false&&Date.now()-refaz>18e4){refaz=Date.now();registrar().catch(e=>console.warn('push',e));return}
+ if(estado()!='ligado'||Date.now()-store.get('push.sinc',0)<20*36e5||navigator.onLine===false)return;
  store.set('push.sinc',Date.now());registrar().catch(e=>console.warn('push',e))}
 // Convite do Início: aparece para quem ainda não ligou, e some por 3 semanas quando a pessoa toca em "Agora não".
 export const convidar=()=>['desligado','instalar'].includes(estado())&&Date.now()-store.get('push.depois',0)>21*864e5;

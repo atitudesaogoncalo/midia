@@ -5,8 +5,10 @@ import {acoes,erro} from '../nuvem.js';
 import {folha,fechar,opcao} from '../ui.js';
 import {sair as sairDaConta,cadastrar} from '../fluxos.js';
 import * as ficha from './ficha.js';
+import * as trava from './trava.js';
+import {estado} from '../push.js';
 
-let pintado='',escolha=[],nota=0;
+let pintado='',escolha=[],nota=0,semInstalar=false;
 const sair='<button class="bt f larga" id="psair" style="margin-top:8px">Sair da conta</button>';
 export function pintar(){
  const p=$('porta'),c=$('portac'),f=E.fase,chave=f+(E.eu?E.eu.nome:'')+(E.lento?'lento':'')+(f=='cadastro'?ordem().map(k=>k+T(k).nome).join():'');
@@ -14,6 +16,8 @@ export function pintar(){
  if(chave!=pintado){pintado=chave;
   if(f=='carregando'||f=='dentro')c.innerHTML=f=='dentro'&&E.lento?'<p class="mut">Está demorando para carregar. Confira a internet.</p><button class="bt larga" id="pde" style="margin-top:14px">Tentar de novo</button>':'';
   else if(f=='semrede')c.innerHTML='<p class="mut">Sem internet. Abra de novo com conexão para entrar.</p><button class="bt larga" id="pde" style="margin-top:14px">Tentar de novo</button>';
+  // iPhone no Safari: instala primeiro, senão a pessoa faz o login duas vezes (o app instalado não aproveita o do Safari)
+  else if(f=='fora'&&!DEMO&&!semInstalar&&estado()=='instalar')c.innerHTML=`<h2>Instale antes de entrar</h2>${trava.PASSOS(trava.INSTALAR)}<p class="nota" style="margin-top:14px">Já instalou? Feche esta página e abra pelo ícone.</p><button class="bt f larga" id="pni" style="margin-top:10px">Não consigo instalar</button>`;
   else if(f=='fora')c.innerHTML=`<div class="bts"><button class="bt p" id="pg">Entrar com Google</button><button class="bt" id="pe">Entrar com e-mail e senha</button></div><p class="aviso" id="perr"></p><p class="nota" style="margin-top:18px">Só para o time de mídia da igreja.</p>`;
   else if(f=='cadastro'){const jaNome=$('pn')?$('pn').value:null,antes=$('fxn')?{nasc:$('fxn').value,celula:$('fxs').checked?SEM_CELULA:$('fxc').value,insta:$('fxi').value.replace(/^@/,'')}:null;escolha=escolha.filter(k=>ordem().includes(k));
    c.innerHTML=`<h2>Quem é você?</h2><form id="pf"><label class="campo">Como o time te chama<input id="pn" required maxlength="40" autocomplete="given-name" value="${esc(primeiro(E.user.nome))}"></label>${ficha.campos(antes)}<h3 style="margin:20px 0 4px;font-size:14px;color:var(--mut);font-weight:550">Seu time (se já souber)</h3><div id="pt"></div><button class="bt p larga" style="margin-top:14px">Enviar cadastro</button><p class="aviso" id="perr"></p></form>${sair}`;
@@ -25,10 +29,11 @@ export function pintar(){
   else if(f=='bloqueado')c.innerHTML=`<h2>Acesso pausado</h2><p class="mut" style="margin-top:6px">${esc(E.eu.nome)}, o seu acesso ao app está pausado. Fale com a liderança da mídia.</p>${sair}`;
   if($('pg'))$('pg').onclick=()=>acoes.entrarGoogle().catch(x=>$('perr').textContent=erro(x));
   if($('pe'))$('pe').onclick=entrar;
+  if($('pni'))$('pni').onclick=()=>{semInstalar=true;pintado='';pintar()};
   if($('psair'))$('psair').onclick=()=>sairDaConta();
   if($('pde'))$('pde').onclick=()=>location.reload()}
  if(f=='dentro')escolha=[];
- feliz()}
+ feliz();if(trava.pintar())$('app').inert=true}
 function entrar(){
  folha('Entrar','',`<form id="ef"><label class="campo">E-mail<input id="em" type="email" required autocomplete="email" inputmode="email"></label><label class="campo">Senha<input id="es" type="password" required minlength="6" autocomplete="current-password"></label><p class="aviso" id="eerr"></p><button class="bt p larga" style="margin-top:14px">Entrar</button><button class="bt larga" type="button" id="ec" style="margin-top:8px">Criar conta com esses dados</button><button class="bt f larga" type="button" id="er">Esqueci a senha</button></form>`);
  const v=()=>[$('em').value.trim(),$('es').value],ok=r=>r.then(fechar).catch(e=>$('eerr').textContent=erro(e));

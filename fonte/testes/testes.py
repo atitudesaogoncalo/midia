@@ -299,6 +299,26 @@ try:
   ir(g,'perfil');chk('e o perfil continua mostrando desligado','Receba os avisos' in T(g),T(g))
   limpa();g=abre('u3',push='default');chk('líder vê o convite mesmo sem ter confirmado nada','Receber os avisos no celular?' in T(g),T(g))
   er[er0:]=[x for x in er[er0:] if not x.startswith('Failed to load resource')]
+  # ---------- 13b. avisos obrigatórios
+  er1=len(er);tr=lambda g:(g.evaluate("(()=>{delete __t.B.config.avisosLivres;__t.sinc()})()"),g.wait_for_timeout(400))
+  limpa();g=abre('u2',push='default');chk('avisos opcionais: sem tranca',g.is_hidden('#trava'));tr(g)
+  chk('obrigatório: tranca o app inteiro até ligar',g.is_visible('#trava') and 'Ligue os avisos para usar o app' in T(g,'#trava') and g.evaluate("document.getElementById('app').inert")==True,T(g,'#trava'))
+  ir(g,'escala');chk('trocar de tela não escapa',g.is_visible('#trava') and g.evaluate("document.getElementById('app').inert")==True)
+  g.click('#tvl');g.wait_for_timeout(700);chk('ligou: o app abre sozinho',g.is_hidden('#trava') and g.evaluate("document.getElementById('app').inert")==False and len([p for p in pedidos if p['c']=='/assinar'])==1,pedidos)
+  ir(g,'perfil');g.click('[data-a=notif]');g.wait_for_timeout(300);chk('com a regra ligada não dá para desligar pelo app',g.locator('#nd').count()==0 and g.locator('#nt').count()==1);g.click('#folha [data-fechar]')
+  g=abre('u2',push='default',resp='denied');tr(g);g.click('#tvl');g.wait_for_timeout(500);chk('não permitiu: ensina a liberar nos Ajustes',g.is_visible('#trava') and 'Os avisos estão bloqueados' in T(g,'#trava') and 'Mídia SG' in T(g,'#trava') and g.locator('#tvr').count()==1,T(g,'#trava'))
+  limpa();modo['/assinar']=500;g=abre('u2',push='default');tr(g);g.click('#tvl');g.wait_for_timeout(700);chk('permitiu, mas o servidor falhou: não tranca',g.is_hidden('#trava') and 'termina de ligar sozinho' in toast(g),(T(g,'#trava'),toast(g)))
+  modo.clear();g.clock.fast_forward(200000);ir(g,'escala');g.wait_for_timeout(700);chk('e termina de ligar sozinho depois',g.evaluate("localStorage.getItem('midia.push.on')")=='1' and g.is_hidden('#trava'))
+  g=abre('u2',push='default');tr(g);g.evaluate("Object.defineProperty(navigator.serviceWorker,'ready',{get:()=>new Promise(()=>{}),configurable:true})");g.click('#tvl');g.wait_for_timeout(300);g.clock.fast_forward(21000);g.wait_for_timeout(500);chk('aparelho travou no registro: entra em 20 s',g.is_hidden('#trava'),T(g,'#trava'))
+  g=abre('u2',push='default');g.context.set_offline(True);tr(g);chk('sem internet não tranca',g.is_hidden('#trava'));g.context.set_offline(False);g.wait_for_timeout(200);g.evaluate("__t.sinc()");g.wait_for_timeout(400);chk('a internet voltou: aí pede',g.is_visible('#trava'))
+  g=abre('u1',push='default');ir(g,'admin/ajustes');g.click('[data-a=etrava]');g.wait_for_timeout(300);g.click('#simconf');g.wait_for_timeout(500);chk('coordenação liga a regra nos Ajustes',g.evaluate("__t.B.config.avisosLivres")==False and g.is_visible('#trava'),g.evaluate("JSON.stringify(__t.B.config)"))
+  # iPhone no Safari, sem o app instalado: instala antes do login
+  c=b.new_context(viewport={'width':360,'height':740},user_agent=UA,locale='pt-BR',service_workers='block');c.add_init_script("delete window.PushManager;delete window.Notification");g=c.new_page();g.goto('http://localhost:8131/?quem=fora');g.wait_for_timeout(500)
+  chk('iPhone sem instalar: mostra como instalar, sem botão de entrar','Instale antes de entrar' in T(g,'#porta') and g.locator('#pg').count()==0,T(g,'#porta'))
+  g.click('#pni');g.wait_for_timeout(200);chk('não consegue instalar: chega no login',g.locator('#pg').count()==1)
+  g.goto('http://localhost:8131/?quem=u2');g.wait_for_timeout(500);tr(g);chk('já com conta, no Safari: pede para instalar','Falta instalar o app' in T(g,'#trava'),T(g,'#trava'))
+  c=b.new_context(viewport={'width':1200,'height':800},locale='pt-BR',service_workers='block');g=c.new_page();g.goto('http://localhost:8131/?quem=u1');g.wait_for_timeout(500);tr(g);chk('no computador não tranca',g.is_hidden('#trava'))
+  er[er1:]=[x for x in er[er1:] if not x.startswith('Failed to load resource')]
   # ---------- 14. conversa do evento e "cheguei"
   er0=len(er);limpa();g=abre('u2',rota='ev/e7');t=T(g)
   chk('tela do culto tem a entrada da conversa','Conversa' in t and g.locator('#irchat').count()==1,t)

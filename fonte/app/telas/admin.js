@@ -9,6 +9,7 @@ import {QR} from '../qr.js';
 import {editarEvento} from './evento.js';
 import {editarGuia} from './guias.js';
 import {novoRecado} from './recados.js';
+import {obrigatorio} from './trava.js';
 import * as pastas from '../pastas.js';
 import * as celular from './celular.js';
 import {linhasFicha} from './perfil.js';
@@ -139,6 +140,7 @@ ${linha({attrs:'data-a="evideos"',icone:'video',titulo:'Pasta dos vídeos brutos
 ${linha({attrs:'data-a="ecapa"',icone:'imagem',titulo:'Foto da tela inicial',sub:E.config.capa?'Foto definida. Toque para trocar':'Uma foto do time no cartão do próximo culto'})}
 ${E.jogo===null?linha({attrs:'data-a="jcomecar"',icone:'trofeu',titulo:'Começar o jogo',sub:'Pontos, placar e loja'}):''}
 ${possoLigar()?linha({attrs:'data-a="jpausa"',icone:'trofeu',titulo:ativo()?'Pausar o jogo':'Ligar o jogo',sub:ativo()?'Pontos, placar e loja somem para o time':'Está pausado. Os pontos estão guardados'}):''}
+${linha({attrs:'data-a="etrava"',icone:'sino',titulo:'Avisos obrigatórios',sub:obrigatorio()?'Ligado: no celular, o app só abre com os avisos ligados':'Desligado: cada um escolhe'})}
 ${linha({attrs:'data-a="eatalhos"',icone:'link',titulo:'Atalhos da tela inicial',sub:atalhos().length?esc(lista(atalhos().map(a=>a.nome))):'Nenhum. Ex.: Lightroom, Drive, Instagram'})}
 </div>`}
 
@@ -183,6 +185,7 @@ export const ao={...fechar_.ao,
   async()=>{const v=$('vx').value.trim();if(v&&!link(v))throw{mensagem:'O link precisa começar com https://'};await acoes.config({pastaVideos:v});toast(v?'Pasta salva':'Pasta removida')}),
  ecapa:()=>cheia('Foto da tela inicial',`<label class="campo">Link da imagem<input id="cx" type="url" inputmode="url" placeholder="https://" value="${esc(E.config.capa||'')}"></label><p class="nota" style="margin-top:8px">Cole o link direto de uma foto (termina em .jpg ou .png), por exemplo uma foto do Flickr da igreja. Ela aparece escurecida atrás do cartão do próximo culto de todo mundo. Deixe vazio para tirar.</p>`,
   async()=>{const v=$('cx').value.trim();if(v&&!link(v))throw{mensagem:'O link precisa começar com https://'};await acoes.config({capa:v});toast(v?'Foto salva':'Foto removida')}),
+ etrava:async()=>{const on=obrigatorio();if(!await confirmar(on?'Deixar os avisos opcionais?':'Exigir os avisos ligados?',on?'Quem estiver com os avisos desligados ou bloqueados volta a conseguir usar o app.':'No celular, o app só abre depois que a pessoa ligar os avisos.',on?'Deixar opcional':'Exigir',false))return;await acoes.config({avisosLivres:on});toast(on?'Avisos opcionais':'Avisos obrigatórios')},
  eatalhos:()=>texto('Atalhos da tela inicial','Um por linha: Nome | https://link',(E.config.atalhos||[]).map(a=>a.nome+' | '+a.url).join('\n'),'Aparecem como botões no fim da tela inicial de todo mundo.',
   async v=>{const l=[];for(const s of v.split('\n').map(x=>x.trim()).filter(Boolean)){const[n,u]=s.split('|').map(x=>(x||'').trim());if(!n||!link(u))throw{mensagem:`Confira esta linha: "${s}". Precisa ser Nome | https://link`};l.push({nome:n.slice(0,24),url:link(u)})}
    await acoes.config({atalhos:l.slice(0,6)});toast('Atalhos salvos')})};

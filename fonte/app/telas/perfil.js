@@ -9,16 +9,17 @@ import {sair,foto as gravarFoto} from '../fluxos.js';
 import {ativo,ehJuiz,saldo,faixa,equipDe} from '../jogo.js';
 import {chipFaixa} from './jogo.js';
 import * as ficha from './ficha.js';
+import {obrigatorio} from './trava.js';
 
 // Notificações neste aparelho: a linha muda conforme a situação, e o toque abre o que dá para fazer.
 const PUSH={ligado:'Ligadas neste celular',desligado:'Receba os avisos da mídia no celular',instalar:'No iPhone, funciona com o app na Tela de Início',negado:'Bloqueadas neste celular',sem:'Este navegador não recebe avisos'};
 const passos=l=>`<ol class="passos">${l.map(x=>`<li><span>${x}</span></li>`).join('')}</ol>`;
 function notificacoes(){const s=push.estado();
- if(s=='ligado'){folha('Notificações','Você recebe neste celular: escala nova, mudança de data ou horário, recado da liderança e mensagem para você.',`<button class="bt p larga" id="nt" style="margin-top:14px">Mandar um teste para mim</button><button class="bt larga" id="nd" style="margin-top:8px">Desligar neste celular</button>`);
+ if(s=='ligado'){folha('Notificações','Você recebe neste celular: escala nova, mudança de data ou horário, recado da liderança e mensagem para você.',`<button class="bt p larga" id="nt" style="margin-top:14px">Mandar um teste para mim</button>${push.celular&&obrigatorio()?'':'<button class="bt larga" id="nd" style="margin-top:8px">Desligar neste celular</button>'}`);
   $('nt').onclick=async()=>{$('nt').disabled=true;$('nt').textContent='Pedindo ao servidor...';try{const r=await push.teste();
     if(r.agendado||r.enviados)folha('Feche o app agora',`A notificação de teste chega em ${push.ESPERA} segundos. Pode fechar o app de verdade (arrastar para cima) ou bloquear a tela.`,'<p class="nota">Não chegou? Veja se o celular está em modo Foco ou Não Perturbe, e se as notificações do app estão permitidas nos ajustes do aparelho.</p>');
-    else{toast('O servidor não achou este celular. Desligue e ligue de novo.');$('nt').disabled=false;$('nt').textContent='Mandar um teste para mim'}}catch{toast('Não deu para enviar. Confira a internet.');if($('nt')){$('nt').disabled=false;$('nt').textContent='Mandar um teste para mim'}}};
-  $('nd').onclick=async()=>{await push.desligar();fechar();toast('Notificações desligadas neste celular');ir('perfil')}}
+    else{await push.ligar();toast('Este celular foi ligado de novo. Mande outro teste.');$('nt').disabled=false;$('nt').textContent='Mandar um teste para mim'}}catch{toast('Não deu para enviar. Confira a internet.');if($('nt')){$('nt').disabled=false;$('nt').textContent='Mandar um teste para mim'}}};
+  if($('nd'))$('nd').onclick=async()=>{await push.desligar();fechar();toast('Notificações desligadas neste celular');ir('perfil')}}
  else if(s=='desligado'){folha('Notificações','Escala nova, mudança de data ou horário, recado da liderança e mensagem para você chegam no celular, mesmo com o app fechado.',`<button class="bt p larga" id="nl" style="margin-top:14px">Ligar notificações</button><p class="nota" style="margin-top:10px">O celular vai perguntar se você permite. Toque em Permitir.</p>`);
   $('nl').onclick=async()=>{$('nl').disabled=true;$('nl').textContent='Ligando...';let r;try{r=await push.ligar()}catch(e){console.warn(e);r='erro'}fechar();
    toast(r=='ligado'?'Notificações ligadas':r=='negado'?'O celular bloqueou as notificações':r=='erro'?'Não deu para ligar agora. Confira a internet.':'Notificações não foram ligadas');ir('perfil')}}

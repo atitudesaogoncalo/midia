@@ -32,7 +32,7 @@ const B=DEMO?banco():{
   e9:dia('2027-01-10','Noite','17:00','18:00',{times:['ecos']}),
   e10:dia('2027-01-17','Manhã','09:00','10:00',{times:['manha']}),
   e11:dia('2027-01-17','Noite','17:00','18:00',{times:['inc']})},
- avisos:{},conversas:{},msgs:{},chat:{},recados:{},guias:{},config:{},humor:{},log:[],
+ avisos:{},conversas:{},msgs:{},chat:{},recados:{},guias:{},config:{avisosLivres:true},humor:{},log:[],
  // jogo: config/jogo (null = ainda não começou), livro de pontos, carteiras, placar por temporada e cultos fechados
  jogo:null,lancamentos:{},carteiras:{},placar:{},fechamentos:{}};
 let n=0,eu=null,aberta='',chatAb='';const novoId=p=>p+(++n);
@@ -45,7 +45,7 @@ function sinc(){
  if(E.fase!='dentro'){Object.assign(E,{ficha:undefined,fichas:{},gente:[],pend:[],bloq:[],eventos:null,avisos:[],conversas:[],msgs:{},chat:{},guias:[],recados:[],config:E.fase=='cadastro'?copia({times:B.config.times,ordem:B.config.ordem}):{},humor:null,humores:[],jogo:undefined,carteira:null,lancamentos:[],placar:null,fechamentos:{},carteiras:null});mudou();return}
  const l=lista(B.pessoas).sort((a,b)=>a.nome.localeCompare(b.nome,'pt')),lid=E.eu.papel!='voluntario';
  E.gente=l.filter(p=>p.status=='ativo');E.pend=l.filter(p=>p.status=='pendente');E.bloq=l.filter(p=>p.status=='bloqueado');
- E.eventos=lista(B.eventos);E.config=copia(B.config);E.genteOk=true;
+ E.eventos=lista(B.eventos);E.config=copia(B.config);E.genteOk=true;E.cfgOk=true;
  E.avisos=lista(B.avisos).filter(a=>a.para==eu).sort((a,b)=>b.criado-a.criado);
  E.conversas=lista(B.conversas).filter(c=>c.uid==eu||(E.eu.papel=='admin'&&(B.pessoas[c.uid]||{}).papel!='admin')||(E.eu.papel=='lider'&&(B.pessoas[c.uid]||{}).papel=='voluntario')).sort((a,b)=>b.atualizado-a.atualizado);
  E.msgs=aberta?{[aberta]:copia(B.msgs[aberta]||[])}:{};
